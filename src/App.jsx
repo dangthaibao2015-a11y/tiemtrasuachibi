@@ -13,8 +13,8 @@ import {
   EXPENSIVE_QUOTES,
   FLAVORS,
   GAME_CONSTANTS,
-  ICE_LEVELS,
   GOOD_4STAR_QUOTES,
+  ICE_LEVELS,
   PRAISE_QUOTES,
   RANDOM_EOD_EVENTS,
   RANDOM_SHOP_NAMES,
@@ -23,9 +23,9 @@ import {
   TIMEOUT_QUOTES,
   TOPPINGS,
   createInitialGameState,
+  evaluatePriceRatio,
   formatTimeMMSS,
   formatVND,
-  evaluatePriceRatio,
 } from './data/gameConfig';
 import { sound } from './utils/sound';
 
@@ -75,15 +75,17 @@ export default function App() {
   const [muted, setMuted] = useState(false);
 
   const [timeLeft, setTimeLeft] = useState(GAME_CONSTANTS.SHIFT_DURATION_SEC);
-  const [customer, setCustomer] = useState(null);
-  const [customerMood, setCustomerMood] = useState('happy');
-  const [statusBanner, setStatusBanner] = useState('Sẵn sàng mở quán! Kiểm tra kho topping và set giá bán nhé.');
+  // Hàng chờ tối đa 5 khách: queue[0] là người đang đứng trước quầy
+  const [queue, setQueue] = useState([]);
+  const [walkAwayGuest, setWalkAwayGuest] = useState(null);
+  const [statusBanner, setStatusBanner] = useState('Sẵn sàng mở quán! Kiểm tra kho topping và bảng giá nhé.');
   const [daySummary, setDaySummary] = useState(EMPTY_SUMMARY);
   const [dayReviews, setDayReviews] = useState([]);
   const [eodEvent, setEodEvent] = useState(null);
 
   const [drinkCat, setDrinkCat] = useState('milktea');
 
+  // State ly đang pha hiện tại
   const [cupFlavor, setCupFlavor] = useState('classic');
   const [pourLevel, setPourLevel] = useState(0);
   const [isPouring, setIsPouring] = useState(false);
@@ -100,6 +102,9 @@ export default function App() {
   const pourLastTsRef = useRef(null);
   const pourTickCounterRef = useRef(0);
   const usedTankForCurrentCupRef = useRef(false);
+
+  const activeCustomer = queue[0] || null;
+  const activeDrink = activeCustomer ? activeCustomer.drinks.find((d) => !d.done) || null : null;
 
   const avgRating = game.ratingCount > 0 ? game.ratingSum / game.ratingCount : 5.0;
   const unlockedFlavorList = Object.values(FLAVORS).filter((f) => game.unlockedFlavors[f.id]);
@@ -134,10 +139,14 @@ export default function App() {
     setCupIce(0);
     setCupToppings([]);
     setIsPouring(false);
-    setCheckingBank(false);
-    setBankVerified(false);
     usedTankForCurrentCupRef.current = false;
   }, []);
+
+  const resetOrderSession = useCallback(() => {
+    resetCup();
+    setCheckingBank(false);
+    setBankVerified(false);
+  }, [resetCup]);
 
   const addReview = useCallback((customerName, stars, text) => {
     const newRev = {
@@ -208,103 +217,153 @@ export default function App() {
     });
   };
 
+  // Sinh khách mới vào hàng chờ (tối đa 5 người)
   const spawnCustomer = useCallback(() => {
-    const availableFlavors = Object.values(FLAVORS).filter((f) => game.unlockedFlavors[f.id]);
-    // Khách ưu tiên chọn các món có giá hợp lý hơn món bị hét giá quá cao
-    const weightedFlavors = [];
-    availableFlavors.forEach((f) => {
-      const p = game.flavorPrices?.[f.id] ?? f.defaultPrice ?? 32000;
-      const m = f.marketPrice || f.defaultPrice || 32000;
-      const r = p / m;
-      const weight = r <= 1.15 ? 4 : r <= 1.35 ? 2 : 1;
-      for (let w = 0; w < weight; w++) weightedFlavors.push(f);
-    });
-    const wantFlavorObj =
-      weightedFlavors[Math.floor(Math.random() * weightedFlavors.length)] || availableFlavors[0] || FLAVORS.classic;
+    setQueue((prevQueue) => {
+      if (prevQueue.length >= GAME_CONSTANTS.MAX_QUEUE_SIZE) return prevQueue;
 
-    const drinkPrice = game.flavorPrices?.[wantFlavorObj.id] ?? wantFlavorObj.defaultPrice ?? 32000;
-    const marketDrinkPrice = wantFlavorObj.marketPrice || wantFlavorObj.defaultPrice || 32000;
-
-    const eligibleToppings = TOPPINGS.filter(
-      (t) => game.unlockedToppings[t.id] && wantFlavorObj.allowedGroups.includes(t.group)
-    );
-    const fallbackToppings = TOPPINGS.filter((t) => game.unlockedToppings[t.id]);
-    const poolTops = eligibleToppings.length > 0 ? eligibleToppings : fallbackToppings;
-
-    const wantToppings = [];
-    const count = Math.min(poolTops.length, Math.random() < 0.45 ? 2 : 1);
-    const shuffledTops = [...poolTops].sort(() => Math.random() - 0.5);
-    for (let i = 0; i < count; i++) {
-      wantToppings.push(shuffledTops[i].id);
-    }
-
-    const toppingSum = wantToppings.reduce((s, tid) => s + (game.toppingPrices?.[tid] ?? 7000), 0);
-    const marketToppingSum = wantToppings.reduce((s, tid) => {
-      const tObj = TOPPINGS.find((x) => x.id === tid);
-      return s + (tObj?.marketPrice ?? 7000);
-    }, 0);
-
-    const totalOrderPrice = drinkPrice + toppingSum;
-    const fairOrderPrice = marketDrinkPrice + marketToppingSum;
-    const priceRatio = totalOrderPrice / fairOrderPrice;
-
-    const priceInfo = evaluatePriceRatio(priceRatio);
-    const lowRatingPenalty = avgRating < 3.2 ? 0.22 : 0;
-    const walkAwayRate = Math.min(
-      0.99,
-      priceInfo.walkAwayChance + (game.hasSign ? 0 : 0.16) + (game.trendingBuff < 0 ? 0.12 : 0) + lowRatingPenalty
-    );
-
-    let pool = CUSTOMER_ARCHETYPES;
-    if (priceRatio <= 0.95) {
-      pool = [CUSTOMER_ARCHETYPES[0], CUSTOMER_ARCHETYPES[0], CUSTOMER_ARCHETYPES[2], CUSTOMER_ARCHETYPES[1], CUSTOMER_ARCHETYPES[4]];
-    } else if (priceRatio > 1.35) {
-      pool = [CUSTOMER_ARCHETYPES[0], CUSTOMER_ARCHETYPES[1], CUSTOMER_ARCHETYPES[1], CUSTOMER_ARCHETYPES[4], CUSTOMER_ARCHETYPES[3]];
-    }
-    const archetype = pool[Math.floor(Math.random() * pool.length)];
-
-    // TikToker chịu chi hơn khách thường một chút (+15% biên độ), nhưng hét giá quá cao vẫn bỏ đi
-    const effectiveWalkAway = archetype.isReviewer
-      ? priceRatio > 1.45
-        ? Math.min(0.88, walkAwayRate * 0.85)
-        : 0.08
-      : walkAwayRate;
-
-    if (priceRatio > 1.15 && Math.random() < effectiveWalkAway) {
-      const complain = EXPENSIVE_QUOTES[Math.floor(Math.random() * EXPENSIVE_QUOTES.length)];
-      setCustomer({
-        archetype,
-        walkedAway: true,
-        quote: complain,
-        patienceLeft: 3,
-        maxPatience: 3,
+      const availableFlavors = Object.values(FLAVORS).filter((f) => game.unlockedFlavors[f.id]);
+      const weightedFlavors = [];
+      availableFlavors.forEach((f) => {
+        const p = game.flavorPrices?.[f.id] ?? f.defaultPrice ?? 32000;
+        const m = f.marketPrice || f.defaultPrice || 32000;
+        const r = p / m;
+        const weight = r <= 1.15 ? 4 : r <= 1.35 ? 2 : 1;
+        for (let w = 0; w < weight; w++) weightedFlavors.push(f);
       });
-      setCustomerMood('expensive');
-      setStatusBanner(`${archetype.name} thấy ${wantFlavorObj.short} tổng ${formatVND(totalOrderPrice)} mắc quá nên quay xe bỏ đi!`);
-      return;
-    }
 
-    const wantIce = ICE_LEVELS[Math.floor(Math.random() * ICE_LEVELS.length)].level;
+      const pickFlavor = () =>
+        weightedFlavors[Math.floor(Math.random() * weightedFlavors.length)] || availableFlavors[0] || FLAVORS.classic;
 
-    const isTransfer = !archetype.isAppOrder && (archetype.highTransferRisk ? Math.random() < 0.45 : Math.random() < 0.15);
-    const isFakeTransfer = isTransfer && (archetype.highTransferRisk ? Math.random() < 0.4 : Math.random() < 0.22);
+      // Khách có thể mua 1, 2 hoặc 3 ly cùng lúc
+      const rollCount = Math.random();
+      let cupCount = 1;
+      if (game.day === 1) {
+        cupCount = rollCount < 0.68 ? 1 : rollCount < 0.92 ? 2 : 3;
+      } else {
+        cupCount = rollCount < 0.48 ? 1 : rollCount < 0.82 ? 2 : 3;
+      }
 
-    resetCup();
-    setCustomerMood('happy');
-    setCustomer({
-      archetype,
-      walkedAway: false,
-      quote: archetype.quotes[Math.floor(Math.random() * archetype.quotes.length)],
-      wantFlavor: wantFlavorObj.id,
-      wantIce,
-      wantToppings,
-      isAppOrder: Boolean(archetype.isAppOrder),
-      isTransfer,
-      isFakeTransfer,
-      patienceLeft: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
-      maxPatience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
+      const drinks = [];
+      let totalOrderPrice = 0;
+      let fairOrderPrice = 0;
+
+      for (let c = 0; c < cupCount; c++) {
+        const flv = pickFlavor();
+        const dPrice = game.flavorPrices?.[flv.id] ?? flv.defaultPrice ?? 32000;
+        const mDrinkPrice = flv.marketPrice || flv.defaultPrice || 32000;
+
+        const eligibleToppings = TOPPINGS.filter(
+          (t) => game.unlockedToppings[t.id] && flv.allowedGroups.includes(t.group)
+        );
+        const fallbackToppings = TOPPINGS.filter((t) => game.unlockedToppings[t.id]);
+        const poolTops = eligibleToppings.length > 0 ? eligibleToppings : fallbackToppings;
+
+        const wantToppings = [];
+        const tCount = Math.min(poolTops.length, Math.random() < 0.45 ? 2 : 1);
+        const shuffledTops = [...poolTops].sort(() => Math.random() - 0.5);
+        for (let i = 0; i < tCount; i++) {
+          wantToppings.push(shuffledTops[i].id);
+        }
+
+        const tSum = wantToppings.reduce((s, tid) => s + (game.toppingPrices?.[tid] ?? 7000), 0);
+        const mTSum = wantToppings.reduce((s, tid) => {
+          const tObj = TOPPINGS.find((x) => x.id === tid);
+          return s + (tObj?.marketPrice ?? 7000);
+        }, 0);
+
+        totalOrderPrice += dPrice + tSum;
+        fairOrderPrice += mDrinkPrice + mTSum;
+
+        drinks.push({
+          id: `cup_${c}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          wantFlavor: flv.id,
+          wantIce: ICE_LEVELS[Math.floor(Math.random() * ICE_LEVELS.length)].level,
+          wantToppings,
+          done: false,
+          pourOk: false,
+        });
+      }
+
+      const priceRatio = totalOrderPrice / fairOrderPrice;
+      const priceInfo = evaluatePriceRatio(priceRatio);
+      const lowRatingPenalty = avgRating < 3.2 ? 0.22 : 0;
+      const walkAwayRate = Math.min(
+        0.99,
+        priceInfo.walkAwayChance + (game.hasSign ? 0 : 0.16) + (game.trendingBuff < 0 ? 0.12 : 0) + lowRatingPenalty
+      );
+
+      let pool = CUSTOMER_ARCHETYPES;
+      if (priceRatio <= 0.95) {
+        pool = [CUSTOMER_ARCHETYPES[0], CUSTOMER_ARCHETYPES[0], CUSTOMER_ARCHETYPES[2], CUSTOMER_ARCHETYPES[1], CUSTOMER_ARCHETYPES[4]];
+      } else if (priceRatio > 1.35) {
+        pool = [CUSTOMER_ARCHETYPES[0], CUSTOMER_ARCHETYPES[1], CUSTOMER_ARCHETYPES[1], CUSTOMER_ARCHETYPES[4], CUSTOMER_ARCHETYPES[3]];
+      }
+      const archetype = pool[Math.floor(Math.random() * pool.length)];
+
+      const effectiveWalkAway = archetype.isReviewer
+        ? priceRatio > 1.45
+          ? Math.min(0.88, walkAwayRate * 0.85)
+          : 0.08
+        : walkAwayRate;
+
+      if (priceRatio > 1.15 && Math.random() < effectiveWalkAway) {
+        const complain = EXPENSIVE_QUOTES[Math.floor(Math.random() * EXPENSIVE_QUOTES.length)];
+        const firstDrinkName = FLAVORS[drinks[0].wantFlavor]?.short || 'nước';
+        setStatusBanner(
+          `${archetype.name} thấy đơn ${cupCount} ly (${firstDrinkName}...) tổng ${formatVND(totalOrderPrice)} mắc quá nên quay xe bỏ đi!`
+        );
+        if (prevQueue.length === 0) {
+          setWalkAwayGuest({ archetype, quote: complain });
+        }
+        return prevQueue;
+      }
+
+      setWalkAwayGuest(null);
+
+      // Tính thời gian chờ:
+      // - Người đầu hàng chờ: 25-30s cho ly 1, mỗi ly mua thêm +15s
+      // - Mỗi người đứng sau trong hàng chờ: bằng thời gian còn lại của người đứng ngay trước + 15s (+ 15s cho mỗi ly mua thêm)
+      const firstCupBase =
+        GAME_CONSTANTS.CUSTOMER_PATIENCE_MIN +
+        Math.floor(Math.random() * (GAME_CONSTANTS.CUSTOMER_PATIENCE_MAX - GAME_CONSTANTS.CUSTOMER_PATIENCE_MIN + 1));
+      const extraCupsBonus = (cupCount - 1) * GAME_CONSTANTS.EXTRA_CUP_PATIENCE_SEC;
+
+      let assignedPatience = firstCupBase + extraCupsBonus;
+      if (prevQueue.length > 0) {
+        const personAhead = prevQueue[prevQueue.length - 1];
+        assignedPatience = personAhead.patienceLeft + GAME_CONSTANTS.QUEUE_STEP_PATIENCE_SEC + extraCupsBonus;
+      }
+
+      const isTransfer =
+        !archetype.isAppOrder && (archetype.highTransferRisk ? Math.random() < 0.45 : Math.random() < 0.15);
+      const isFakeTransfer = isTransfer && (archetype.highTransferRisk ? Math.random() < 0.4 : Math.random() < 0.22);
+
+      const newCustomer = {
+        uid: `cust_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        archetype,
+        quote: archetype.quotes[Math.floor(Math.random() * archetype.quotes.length)],
+        drinks,
+        isAppOrder: Boolean(archetype.isAppOrder),
+        isTransfer,
+        isFakeTransfer,
+        patienceLeft: assignedPatience,
+        maxPatience: assignedPatience,
+      };
+
+      if (prevQueue.length === 0) {
+        resetOrderSession();
+      }
+      return [...prevQueue, newCustomer];
     });
-  }, [avgRating, game.flavorPrices, game.hasSign, game.toppingPrices, game.trendingBuff, game.unlockedFlavors, game.unlockedToppings, resetCup]);
+  }, [avgRating, game.day, game.flavorPrices, game.hasSign, game.toppingPrices, game.trendingBuff, game.unlockedFlavors, game.unlockedToppings, resetOrderSession]);
+
+  // Tự ẩn khách quay xe nếu có khách mới vào
+  useEffect(() => {
+    if (!walkAwayGuest) return;
+    const t = setTimeout(() => setWalkAwayGuest(null), 2600);
+    return () => clearTimeout(t);
+  }, [walkAwayGuest]);
 
   const startShift = () => {
     sound.init();
@@ -313,16 +372,18 @@ export default function App() {
     setDaySummary(EMPTY_SUMMARY);
     setDayReviews([]);
     setEodEvent(null);
-    setCustomer(null);
+    setQueue([]);
+    setWalkAwayGuest(null);
     setUrbanAlert(0);
     urbanTriggeredRef.current = false;
-    resetCup();
-    setStatusBanner(`Mở bán Ngày ${game.day}! Nhấn ĐÈ vào bình nước đúng vị để rót tới 70% -> Đá -> Topping -> Giao!`);
+    resetOrderSession();
+    setStatusBanner(`Mở bán Ngày ${game.day}! Hàng chờ tối đa 5 khách — đè bình phát sáng để rót 70%!`);
   };
 
   const finishShift = useCallback(() => {
     setIsPouring(false);
-    setCustomer(null);
+    setQueue([]);
+    setWalkAwayGuest(null);
     setUrbanAlert(0);
 
     let pickedEvent = null;
@@ -384,41 +445,63 @@ export default function App() {
     return () => clearTimeout(t);
   }, [phase, urbanAlert]);
 
+  // Spawn khách liên tục vào hàng chờ cho đến khi đủ 5 người
   useEffect(() => {
-    if (phase !== 'playing' || customer) return;
+    if (phase !== 'playing' || queue.length >= GAME_CONSTANTS.MAX_QUEUE_SIZE) return;
     const priceInfo = evaluatePriceRatio(avgMenuRatio);
     let delay = priceInfo.spawnMs;
     if (!game.hasSign) delay *= 1.3;
-    if (game.trendingBuff > 0) delay *= 0.7;
+    if (game.trendingBuff > 0) delay *= 0.72;
     if (game.trendingBuff < 0 || avgRating < 3.2) delay *= 1.3;
 
-    const actualDelay = priceInfo.tier === 'skyhigh' ? delay : Math.max(850, delay * 0.55);
+    // Nếu quán đang trống (0 khách) thì khách tới nhanh hơn; nếu đã có người xếp hàng thì giãn nhịp ra
+    const actualDelay =
+      queue.length === 0
+        ? priceInfo.tier === 'skyhigh'
+          ? Math.round(delay * 0.75)
+          : Math.max(900, Math.round(delay * 0.4))
+        : priceInfo.tier === 'skyhigh'
+        ? Math.round(delay * 1.2)
+        : Math.max(3800, Math.round(delay * 1.45));
+
     const t = setTimeout(() => spawnCustomer(), actualDelay);
     return () => clearTimeout(t);
-  }, [avgMenuRatio, avgRating, customer, game.hasSign, game.trendingBuff, phase, spawnCustomer]);
+  }, [avgMenuRatio, avgRating, game.hasSign, game.trendingBuff, phase, queue.length, spawnCustomer]);
 
+  // Đếm ngược kiên nhẫn cho TOÀN BỘ hàng chờ cùng lúc
   useEffect(() => {
-    if (phase !== 'playing' || !customer) return;
+    if (phase !== 'playing' || queue.length === 0) return;
     const t = setInterval(() => {
-      setCustomer((prev) => {
-        if (!prev) return null;
-        const nextP = prev.patienceLeft - 1;
-        if (nextP <= 0) {
-          if (!prev.walkedAway) {
+      setQueue((prevQueue) => {
+        if (prevQueue.length === 0) return prevQueue;
+        let frontLeft = false;
+        const nextQueue = [];
+
+        prevQueue.forEach((cust, idx) => {
+          const nextP = cust.patienceLeft - 1;
+          if (nextP <= 0) {
             sound.playFail();
             const timeoutMsg = TIMEOUT_QUOTES[Math.floor(Math.random() * TIMEOUT_QUOTES.length)];
-            addReview(prev.archetype.name, 1, timeoutMsg);
-            setStatusBanner(`${prev.archetype.name} chờ lâu quá nên đánh giá 1⭐ rồi bỏ đi!`);
+            addReview(cust.archetype.name, 1, timeoutMsg);
+            setStatusBanner(
+              idx === 0
+                ? `${cust.archetype.name} chờ lâu quá nên đánh giá 1⭐ rồi bỏ đi!`
+                : `Khách xếp hàng (${cust.archetype.name}) đợi lâu quá bỏ về và đánh 1⭐!`
+            );
+            if (idx === 0) frontLeft = true;
+          } else {
+            nextQueue.push({ ...cust, patienceLeft: nextP });
           }
-          return null;
+        });
+
+        if (frontLeft) {
+          resetOrderSession();
         }
-        if (!prev.walkedAway && nextP <= prev.maxPatience * 0.3) setCustomerMood('angry');
-        else if (!prev.walkedAway && nextP <= prev.maxPatience * 0.6) setCustomerMood('waiting');
-        return { ...prev, patienceLeft: nextP };
+        return nextQueue;
       });
     }, 1000);
     return () => clearInterval(t);
-  }, [addReview, customer, phase]);
+  }, [addReview, phase, queue.length, resetOrderSession]);
 
   useEffect(() => {
     if (!isPouring || phase !== 'playing') {
@@ -426,7 +509,7 @@ export default function App() {
       pourLastTsRef.current = null;
       return;
     }
-    const speedPerSec = game.upgrades.smooth_tap ? 34 : 50;
+    const speedPerSec = game.upgrades.smooth_tap ? 35 : 52;
     const step = (ts) => {
       if (!pourLastTsRef.current) pourLastTsRef.current = ts;
       const dt = (ts - pourLastTsRef.current) / 1000;
@@ -510,127 +593,178 @@ export default function App() {
   };
 
   const handleCheckBank = () => {
-    if (!customer || checkingBank || bankVerified) return;
+    if (!activeCustomer || checkingBank || bankVerified) return;
     setCheckingBank(true);
     setStatusBanner('Đang mở app ngân hàng kiểm tra tiền về...');
     setTimeout(() => {
       setCheckingBank(false);
       setBankVerified(true);
-      if (customer.isFakeTransfer) {
+      if (activeCustomer.isFakeTransfer) {
         sound.playFail();
-        setCustomerMood('shocked');
         setStatusBanner('PHÁT HIỆN BILL CHUYỂN KHOẢN GIẢ! Bấm "Đuổi khách lừa đảo" ngay!');
       } else {
         sound.playTingTing();
         setStatusBanner('Tiền đã ting-ting về tài khoản thật! Giao ly thôi!');
       }
-    }, 1400);
+    }, 1200);
   };
 
   const handleKickScammer = () => {
     sound.playWin();
     setStatusBanner('Đã tống cổ kẻ dùng bill giả, bảo toàn ly nước!');
-    setCustomer(null);
-    resetCup();
+    setQueue((prev) => prev.slice(1));
+    resetOrderSession();
   };
 
   const handleServeCup = () => {
-    if (!customer || customer.walkedAway) return;
+    if (!activeCustomer) return;
 
-    const baseCost = GAME_CONSTANTS.BASE_CUP_COST;
-    const cupPrice = game.flavorPrices?.[customer.wantFlavor] ?? FLAVORS[customer.wantFlavor]?.defaultPrice ?? 32000;
-    const toppingTotal = customer.wantToppings.reduce((sum, tid) => sum + (game.toppingPrices?.[tid] ?? 7000), 0);
-    const totalBill = cupPrice + toppingTotal;
-
-    if (customer.isTransfer && customer.isFakeTransfer && !bankVerified && !game.upgrades.transfer_speaker) {
-      sound.playFail();
-      setGame((prev) => ({ ...prev, money: prev.money - baseCost }));
-      setDaySummary((prev) => ({
-        ...prev,
-        ingredientCost: prev.ingredientCost + baseCost,
-        scamLoss: prev.scamLoss + totalBill,
-      }));
-      setStatusBanner(`BỊ LỪA RỒI! ${customer.archetype.name} đưa bill giả rồi chuồn mất! Mất trắng ${formatVND(totalBill)}!`);
-      setCustomer(null);
-      resetCup();
-      return;
-    }
+    const undoneDrinks = activeCustomer.drinks.filter((d) => !d.done);
+    if (undoneDrinks.length === 0) return;
 
     const minZone = game.upgrades.smooth_tap ? GAME_CONSTANTS.TARGET_POUR_MIN - 3 : GAME_CONSTANTS.TARGET_POUR_MIN;
     const maxZone = game.upgrades.smooth_tap ? GAME_CONSTANTS.TARGET_POUR_MAX + 3 : GAME_CONSTANTS.TARGET_POUR_MAX;
 
-    const errors = [];
-    if (cupFlavor !== customer.wantFlavor) errors.push(`sai vị (${FLAVORS[customer.wantFlavor].short})`);
-    if (cupIce !== customer.wantIce) errors.push('sai mức đá');
+    const checkDrinkErrors = (targetDrink) => {
+      const errs = [];
+      if (cupFlavor !== targetDrink.wantFlavor) errs.push(`sai vị (${FLAVORS[targetDrink.wantFlavor].short})`);
+      if (cupIce !== targetDrink.wantIce) errs.push('sai mức đá');
+      const toppingsMatch =
+        targetDrink.wantToppings.every((t) => cupToppings.includes(t)) &&
+        cupToppings.length === targetDrink.wantToppings.length;
+      if (!toppingsMatch) errs.push('sai/thiếu topping');
+      if (pourLevel < 45 || pourLevel > 90) errs.push('rót nước quá lệch vạch 70%');
+      return errs;
+    };
 
-    const toppingsMatch =
-      customer.wantToppings.every((t) => cupToppings.includes(t)) &&
-      cupToppings.length === customer.wantToppings.length;
-    if (!toppingsMatch) errors.push('sai/thiếu topping');
+    // Cho phép khớp bất kỳ ly nào chưa xong trong order (linh hoạt nếu người chơi lỡ pha ly 2 trước ly 1)
+    let matchedDrink = undoneDrinks.find((d) => checkDrinkErrors(d).length === 0) || null;
+    const completedSoFar = activeCustomer.drinks.filter((d) => d.done).length;
 
-    const pourOk = pourLevel >= minZone && pourLevel <= maxZone;
-    if (pourLevel < 45 || pourLevel > 90) {
-      errors.push('rót nước quá lệch vạch 70%');
-    }
+    // Nếu làm sai -> Khách chửi thẳng mặt, 0đ toàn bộ đơn & đánh giá 1⭐
+    if (!matchedDrink) {
+      const primaryTarget = undoneDrinks[0];
+      const errors = checkDrinkErrors(primaryTarget);
+      const wastedCupsCost = (completedSoFar + 1) * GAME_CONSTANTS.BASE_CUP_COST;
 
-    if (errors.length > 0) {
       sound.playFail();
       const scold = SCOLD_QUOTES[Math.floor(Math.random() * SCOLD_QUOTES.length)];
-      const reasonText = `Sai: ${errors.join(', ')}.`;
-      addReview(customer.archetype.name, 1, `${scold} (${reasonText})`);
+      const reasonText = `Sai ly ${completedSoFar + 1}: ${errors.join(', ')}.`;
+      addReview(activeCustomer.archetype.name, 1, `${scold} (${reasonText})`);
 
       setGame((prev) => ({
         ...prev,
-        money: prev.money - baseCost,
-        trendingBuff: customer.archetype.isReviewer ? -1 : prev.trendingBuff,
+        money: prev.money - wastedCupsCost,
+        trendingBuff: activeCustomer.archetype.isReviewer ? -1 : prev.trendingBuff,
       }));
       setDaySummary((prev) => ({
         ...prev,
         cupsRejected: prev.cupsRejected + 1,
-        ingredientCost: prev.ingredientCost + baseCost,
+        ingredientCost: prev.ingredientCost + wastedCupsCost,
       }));
 
-      setCustomerMood('angry');
-      setStatusBanner(`💢 ${customer.archetype.name} CHỬI & KHÔNG TRẢ TIỀN (0đ): "${scold}" [${reasonText}] -> 1⭐!`);
-      setCustomer(null);
-      resetCup();
+      setStatusBanner(`💢 ${activeCustomer.archetype.name} CHỬI & KHÔNG TRẢ TIỀN (0đ): "${scold}" [${reasonText}] -> 1⭐!`);
+      setQueue((prev) => prev.slice(1));
+      resetOrderSession();
       return;
     }
 
-    const stars = pourOk ? 5 : 4;
-    const flavorBonus = FLAVORS[cupFlavor]?.bonusTip || 0;
-    let tip = stars === 5 ? 8000 + flavorBonus : 2000;
+    const pourOk = pourLevel >= minZone && pourLevel <= maxZone;
+
+    // Nếu khách mua 2-3 ly và vẫn còn ly chưa pha xong -> Đánh dấu xong ly này, pha tiếp ly kế
+    if (undoneDrinks.length > 1) {
+      sound.playTingTing();
+      setQueue((prev) => {
+        if (prev.length === 0) return prev;
+        const first = prev[0];
+        const updatedDrinks = first.drinks.map((d) =>
+          d.id === matchedDrink.id ? { ...d, done: true, pourOk } : d
+        );
+        return [{ ...first, drinks: updatedDrinks }, ...prev.slice(1)];
+      });
+      resetCup();
+      setStatusBanner(
+        `👍 Xong ly ${completedSoFar + 1}/${activeCustomer.drinks.length} cho ${activeCustomer.archetype.name}! Làm tiếp ${undoneDrinks.length - 1} ly còn lại nhé!`
+      );
+      return;
+    }
+
+    // Đã hoàn thành TẤT CẢ các ly của khách này -> Tính tiền cả đơn!
+    const allDrinks = activeCustomer.drinks.map((d) =>
+      d.id === matchedDrink.id ? { ...d, done: true, pourOk } : d
+    );
+    const totalDrinkPrice = allDrinks.reduce(
+      (sum, d) => sum + (game.flavorPrices?.[d.wantFlavor] ?? FLAVORS[d.wantFlavor]?.defaultPrice ?? 32000),
+      0
+    );
+    const totalToppingPrice = allDrinks.reduce(
+      (sum, d) =>
+        sum + d.wantToppings.reduce((tSum, tid) => tSum + (game.toppingPrices?.[tid] ?? 7000), 0),
+      0
+    );
+    const totalBill = totalDrinkPrice + totalToppingPrice;
+    const totalBaseCost = allDrinks.length * GAME_CONSTANTS.BASE_CUP_COST;
+
+    // Kiểm tra bill chuyển khoản giả khi giao đơn
+    if (
+      activeCustomer.isTransfer &&
+      activeCustomer.isFakeTransfer &&
+      !bankVerified &&
+      !game.upgrades.transfer_speaker
+    ) {
+      sound.playFail();
+      setGame((prev) => ({ ...prev, money: prev.money - totalBaseCost }));
+      setDaySummary((prev) => ({
+        ...prev,
+        ingredientCost: prev.ingredientCost + totalBaseCost,
+        scamLoss: prev.scamLoss + totalBill,
+      }));
+      setStatusBanner(
+        `BỊ LỪA RỒI! ${activeCustomer.archetype.name} đưa bill giả lấy luôn ${allDrinks.length} ly rồi chuồn mất! Mất trắng ${formatVND(totalBill)}!`
+      );
+      setQueue((prev) => prev.slice(1));
+      resetOrderSession();
+      return;
+    }
+
+    const allPourOk = allDrinks.every((d) => d.pourOk);
+    const stars = allPourOk ? 5 : 4;
+    const flavorBonusSum = allDrinks.reduce((sum, d) => sum + (FLAVORS[d.wantFlavor]?.bonusTip || 0), 0);
+    let tip = (stars === 5 ? 7000 : 2000) * allDrinks.length + flavorBonusSum;
     let trendMsg = '';
 
-    if (customer.archetype.isReviewer && stars === 5) {
+    if (activeCustomer.archetype.isReviewer && stars === 5) {
       setGame((prev) => ({ ...prev, trendingBuff: 1 }));
       tip += 15000;
       trendMsg = ` 🔥 Vy Review khen ${displayShopName} 5⭐ -> LÊN XU HƯỚNG!`;
     }
 
-    const appFee = customer.isAppOrder ? Math.round(totalBill * GAME_CONSTANTS.APP_COMMISSION_RATE) : 0;
-    const netEarned = totalBill + tip - appFee - baseCost;
+    const appFee = activeCustomer.isAppOrder ? Math.round(totalBill * GAME_CONSTANTS.APP_COMMISSION_RATE) : 0;
+    const netEarned = totalBill + tip - appFee - totalBaseCost;
 
     sound.playTingTing();
-    const praise = stars === 5 ? PRAISE_QUOTES[Math.floor(Math.random() * PRAISE_QUOTES.length)] : GOOD_4STAR_QUOTES[Math.floor(Math.random() * GOOD_4STAR_QUOTES.length)];
-    addReview(customer.archetype.name, stars, praise);
+    const praise =
+      stars === 5
+        ? PRAISE_QUOTES[Math.floor(Math.random() * PRAISE_QUOTES.length)]
+        : GOOD_4STAR_QUOTES[Math.floor(Math.random() * GOOD_4STAR_QUOTES.length)];
+    addReview(activeCustomer.archetype.name, stars, praise);
 
     setGame((prev) => ({ ...prev, money: prev.money + netEarned }));
     setDaySummary((prev) => ({
       ...prev,
-      cupsSold: prev.cupsSold + 1,
-      revenue: prev.revenue + cupPrice,
-      toppingRevenue: prev.toppingRevenue + toppingTotal,
+      cupsSold: prev.cupsSold + allDrinks.length,
+      revenue: prev.revenue + totalDrinkPrice,
+      toppingRevenue: prev.toppingRevenue + totalToppingPrice,
       tips: prev.tips + tip,
       appFee: prev.appFee + appFee,
-      ingredientCost: prev.ingredientCost + baseCost,
+      ingredientCost: prev.ingredientCost + totalBaseCost,
     }));
 
     setStatusBanner(
-      `✅ Giao chuẩn ${stars}⭐! Thu ${formatVND(totalBill)} (Ly ${formatVND(cupPrice)} + Topping ${formatVND(toppingTotal)})${tip > 0 ? ` + Tip ${formatVND(tip)}` : ''}${appFee > 0 ? ` (-${formatVND(appFee)} phí App)` : ''}.${trendMsg}`
+      `✅ Giao đủ ${allDrinks.length} ly (${stars}⭐)! Thu ${formatVND(totalBill)}${tip > 0 ? ` + Tip ${formatVND(tip)}` : ''}${appFee > 0 ? ` (-${formatVND(appFee)} phí App)` : ''}.${trendMsg}`
     );
-    setCustomer(null);
-    resetCup();
+    setQueue((prev) => prev.slice(1));
+    resetOrderSession();
   };
 
   const handleSaveShopName = () => {
@@ -712,11 +846,24 @@ export default function App() {
     setDaySummary(EMPTY_SUMMARY);
     setDayReviews([]);
     setEodEvent(null);
-    setCustomer(null);
-    resetCup();
+    setQueue([]);
+    setWalkAwayGuest(null);
+    resetOrderSession();
   };
 
-  const autoDetectedFake = Boolean(customer && customer.isTransfer && customer.isFakeTransfer && game.upgrades.transfer_speaker);
+  const autoDetectedFake = Boolean(
+    activeCustomer && activeCustomer.isTransfer && activeCustomer.isFakeTransfer && game.upgrades.transfer_speaker
+  );
+
+  const activeMood = activeCustomer
+    ? activeCustomer.isTransfer && activeCustomer.isFakeTransfer && (bankVerified || autoDetectedFake)
+      ? 'shocked'
+      : activeCustomer.patienceLeft <= activeCustomer.maxPatience * 0.35
+      ? 'angry'
+      : activeCustomer.patienceLeft <= activeCustomer.maxPatience * 0.65
+      ? 'waiting'
+      : 'happy'
+    : 'happy';
 
   return (
     <div className="app-shell">
@@ -818,7 +965,7 @@ export default function App() {
               </div>
               <div style={{ fontSize: 12.5, color: '#78350f', lineHeight: 1.45, marginTop: 3 }}>
                 {!game.hasSign && <div style={{ color: '#dc2626', fontWeight: 700 }}>⚠️ Đang mất bảng hiệu! Vào Shop làm lại nhé.</div>}
-                1 ngày = <strong>5 phút</strong> · 1 ly = <strong>45 giây</strong> · Làm sai khách chửi & 0đ.
+                1 ngày = <strong>5 phút</strong> · Hàng chờ tối đa <strong>5 khách</strong> · Khách mua <strong>1–3 ly</strong>!
               </div>
             </div>
           </div>
@@ -877,10 +1024,10 @@ export default function App() {
         </section>
       )}
 
-      {/* MÀN HÌNH BÁN HÀNG (TỐI ƯU MOBILE) */}
+      {/* MÀN HÌNH BÁN HÀNG (TỐI ƯU MOBILE + HÀNG CHỜ 5 KHÁCH + ĐƠN 1-3 LY) */}
       {phase === 'playing' && (
         <main>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', background: '#ffffff', border: '1px solid #fed7aa', borderRadius: 10, padding: '5px 9px', marginBottom: 8, fontSize: 12, fontWeight: 700 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', background: '#ffffff', border: '1px solid #fed7aa', borderRadius: 10, padding: '5px 9px', marginBottom: 7, fontSize: 12, fontWeight: 700 }}>
             <span>⏱️ <strong style={{ color: timeLeft <= 20 ? '#dc2626' : '#ea580c' }}>{formatTimeMMSS(timeLeft)}</strong></span>
             <span>
               ✅ <strong style={{ color: '#16a34a' }}>{daySummary.cupsSold} ly</strong> · 💢 {daySummary.cupsRejected}
@@ -902,58 +1049,115 @@ export default function App() {
             </button>
           </div>
 
-          {/* KHU VỰC KHÁCH + ORDER GỌN */}
+          {/* THANH HÀNG CHỜ (MAX 5 KHÁCH) */}
+          <div className="queue-bar">
+            <span style={{ fontSize: 10.5, fontWeight: 900, color: '#9a3412', flexShrink: 0 }}>
+              👥 Hàng chờ ({queue.length}/{GAME_CONSTANTS.MAX_QUEUE_SIZE}):
+            </span>
+            {queue.length === 0 ? (
+              <span style={{ fontSize: 11, color: '#9a3412', fontStyle: 'italic' }}>Trống</span>
+            ) : (
+              queue.map((c, idx) => {
+                const isUrgent = c.patienceLeft <= 10;
+                return (
+                  <div
+                    key={c.uid}
+                    className={`queue-slot ${idx === 0 ? 'queue-slot-active' : ''} ${isUrgent ? 'queue-slot-urgent' : ''}`}
+                  >
+                    <span>#{idx + 1}</span>
+                    <span style={{ maxWidth: 64, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {c.archetype.name.split(' ')[0]} {c.archetype.name.split(' ')[1] || ''}
+                    </span>
+                    {c.drinks.length > 1 && (
+                      <span style={{ background: '#ea580c', color: '#fff', borderRadius: 5, padding: '0 4px', fontSize: 9.5 }}>
+                        {c.drinks.length}ly
+                      </span>
+                    )}
+                    <span style={{ color: isUrgent ? '#dc2626' : '#15803d' }}>{c.patienceLeft}s</span>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* KHU VỰC KHÁCH ĐANG PHỤC VỤ + TEM BILL 1–3 LY */}
           <div className="customer-card">
-            {customer ? (
+            {activeCustomer ? (
               <>
                 <div style={{ textAlign: 'center', flexShrink: 0 }}>
-                  <ChibiCustomer archetype={customer.archetype} mood={customerMood} size={74} />
+                  <ChibiCustomer archetype={activeCustomer.archetype} mood={activeMood} size={72} />
                   <div style={{ fontSize: 10, fontWeight: 800, color: '#7c2d12', maxWidth: 78, lineHeight: 1.15 }}>
-                    {customer.archetype.name}
+                    {activeCustomer.archetype.name}
                   </div>
                 </div>
 
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 11.5, fontStyle: 'italic', marginBottom: 4, color: '#431407' }}>“{customer.quote}”</div>
+                  <div style={{ fontSize: 11.5, fontStyle: 'italic', marginBottom: 4, color: '#431407' }}>
+                    “{activeCustomer.quote}”
+                  </div>
 
-                  {!customer.walkedAway && (
-                    <div className="receipt-ticket">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, fontWeight: 800, marginBottom: 2 }}>
-                        <span style={{ color: '#c2410c', fontSize: 12.5 }}>{FLAVORS[customer.wantFlavor].name}</span>
-                        <span style={{ color: customer.patienceLeft <= 10 ? '#dc2626' : '#0f172a' }}>
-                          {customer.patienceLeft}s
-                        </span>
-                      </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, fontSize: 11, fontWeight: 800 }}>
-                        <span>🧊 {ICE_LEVELS.find((i) => i.level === customer.wantIce)?.label}</span>
-                        <span>•</span>
-                        <span>
-                          {customer.wantToppings.map((tid) => {
+                  <div className="receipt-ticket">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, fontWeight: 800, borderBottom: '1px dashed #cbd5e1', paddingBottom: 2 }}>
+                      <span style={{ color: '#c2410c' }}>
+                        {activeCustomer.isAppOrder ? '📱 ĐƠN APP' : '🧾 ORDER'} · {activeCustomer.drinks.length} LY
+                      </span>
+                      <span style={{ color: activeCustomer.patienceLeft <= 10 ? '#dc2626' : '#0f172a' }}>
+                        ⏱️ {activeCustomer.patienceLeft}s
+                      </span>
+                    </div>
+
+                    <div className="receipt-cup-list">
+                      {activeCustomer.drinks.map((d, dIdx) => {
+                        const isTarget = activeDrink && activeDrink.id === d.id;
+                        const iceLabel = ICE_LEVELS.find((i) => i.level === d.wantIce)?.label;
+                        const topText = d.wantToppings
+                          .map((tid) => {
                             const t = TOPPINGS.find((x) => x.id === tid);
                             return `${t.icon}${t.short}`;
-                          }).join(' + ')}
-                        </span>
-                      </div>
-                    </div>
-                  )}
+                          })
+                          .join('+');
 
-                  {!customer.walkedAway && (
-                    <div style={{ height: 5, background: '#fed7aa', borderRadius: 99, overflow: 'hidden', marginTop: 5 }}>
-                      <div style={{ height: '100%', width: `${(customer.patienceLeft / customer.maxPatience) * 100}%`, background: customer.patienceLeft <= 10 ? '#ef4444' : '#22c55e', transition: 'width 0.4s linear' }} />
+                        return (
+                          <div
+                            key={d.id}
+                            className={`receipt-cup-item ${
+                              d.done ? 'receipt-cup-done' : isTarget ? 'receipt-cup-active' : 'receipt-cup-pending'
+                            }`}
+                          >
+                            {d.done ? '✅' : isTarget ? '👉' : '⏳'} Ly {dIdx + 1}:{' '}
+                            <strong>{FLAVORS[d.wantFlavor].short}</strong> · {iceLabel} · {topText}
+                          </div>
+                        );
+                      })}
                     </div>
-                  )}
+                  </div>
 
-                  {!customer.walkedAway && customer.isTransfer && (
+                  <div style={{ height: 5, background: '#fed7aa', borderRadius: 99, overflow: 'hidden', marginTop: 5 }}>
+                    <div
+                      style={{
+                        height: '100%',
+                        width: `${Math.min(100, (activeCustomer.patienceLeft / activeCustomer.maxPatience) * 100)}%`,
+                        background: activeCustomer.patienceLeft <= 10 ? '#ef4444' : '#22c55e',
+                        transition: 'width 0.4s linear',
+                      }}
+                    />
+                  </div>
+
+                  {activeCustomer.isTransfer && (
                     <div style={{ marginTop: 5, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                       {autoDetectedFake ? (
                         <>
                           <span style={{ fontSize: 11, fontWeight: 800, color: '#dc2626' }}>🔊 BILL GIẢ!</span>
                           <button onClick={handleKickScammer} style={kickBtn}>Đuổi ngay!</button>
                         </>
-                      ) : bankVerified && customer.isFakeTransfer ? (
+                      ) : bankVerified && activeCustomer.isFakeTransfer ? (
                         <button onClick={handleKickScammer} style={kickBtn}>🚫 Đuổi bill giả!</button>
                       ) : !bankVerified && !game.upgrades.transfer_speaker ? (
-                        <button disabled={checkingBank} onClick={handleCheckBank} style={{ padding: '4px 9px', borderRadius: 7, border: 'none', background: '#2563eb', color: '#fff', fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
+                        <button
+                          disabled={checkingBank}
+                          onClick={handleCheckBank}
+                          style={{ padding: '4px 9px', borderRadius: 7, border: 'none', background: '#2563eb', color: '#fff', fontWeight: 700, fontSize: 11, cursor: 'pointer' }}
+                        >
                           {checkingBank ? 'Đang check...' : '🔍 Check app CK'}
                         </button>
                       ) : (
@@ -961,6 +1165,13 @@ export default function App() {
                       )}
                     </div>
                   )}
+                </div>
+              </>
+            ) : walkAwayGuest ? (
+              <>
+                <ChibiCustomer archetype={walkAwayGuest.archetype} mood="expensive" size={70} />
+                <div style={{ flex: 1, fontSize: 12, fontStyle: 'italic', color: '#b91c1c', fontWeight: 700 }}>
+                  “{walkAwayGuest.quote}”
                 </div>
               </>
             ) : (
@@ -987,15 +1198,16 @@ export default function App() {
                   <button onClick={resetCup} style={{ flex: 0.75, padding: '7px 3px', borderRadius: 7, border: '1px solid #cbd5e1', background: '#f8fafc', color: '#475569', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>
                     🗑️
                   </button>
-                  <button disabled={!customer || customer.walkedAway} onClick={handleServeCup} style={{ flex: 2, padding: '7px 4px', borderRadius: 7, border: 'none', background: '#16a34a', color: '#fff', fontSize: 12, fontWeight: 800, cursor: 'pointer' }}>
-                    ✅ Giao Ly
+                  <button disabled={!activeCustomer} onClick={handleServeCup} style={{ flex: 2, padding: '7px 4px', borderRadius: 7, border: 'none', background: '#16a34a', color: '#fff', fontSize: 12, fontWeight: 800, cursor: 'pointer' }}>
+                    {activeCustomer && activeCustomer.drinks.length > 1
+                      ? `✅ Giao Ly ${activeCustomer.drinks.filter((d) => d.done).length + 1}/${activeCustomer.drinks.length}`
+                      : '✅ Giao Ly'}
                   </button>
                 </div>
               </div>
 
-              {/* CỘT PHẢI: HƯỚNG DẪN RÓT + DÃY BÌNH CÓ VÒI */}
+              {/* CỘT PHẢI: HƯỚNG DẪN RÓT + DÃY BÌNH CÓ VÒI (GIỮ NHẮC BÀI VIỀN CAM) */}
               <div style={{ minWidth: 0 }}>
-                {/* HƯỚNG DẪN RÕ RÀNG NHẤN VÀO ĐÂU ĐỂ ĐỔ TRÀ SỮA */}
                 <div
                   style={{
                     fontSize: 11,
@@ -1013,15 +1225,31 @@ export default function App() {
                 </div>
 
                 <div style={{ display: 'flex', gap: 4, marginBottom: 5 }}>
-                  {DRINK_CATEGORIES.map((c) => (
-                    <button
-                      key={c.id}
-                      onClick={() => setDrinkCat(c.id)}
-                      style={{ flex: 1, padding: '4px 3px', borderRadius: 7, border: 'none', fontSize: 10.5, fontWeight: 800, cursor: 'pointer', background: drinkCat === c.id ? '#ea580c' : '#ffedd5', color: drinkCat === c.id ? '#fff' : '#7c2d12', whiteSpace: 'nowrap' }}
-                    >
-                      {c.label}
-                    </button>
-                  ))}
+                  {DRINK_CATEGORIES.map((c) => {
+                    const hasHintInTab = Boolean(
+                      activeDrink && pourLevel === 0 && FLAVORS[activeDrink.wantFlavor]?.category === c.id
+                    );
+                    return (
+                      <button
+                        key={c.id}
+                        onClick={() => setDrinkCat(c.id)}
+                        style={{
+                          flex: 1,
+                          padding: '4px 3px',
+                          borderRadius: 7,
+                          border: hasHintInTab && drinkCat !== c.id ? '1.5px solid #ea580c' : 'none',
+                          fontSize: 10.5,
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                          background: drinkCat === c.id ? '#ea580c' : '#ffedd5',
+                          color: drinkCat === c.id ? '#fff' : '#7c2d12',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {c.label}{hasHintInTab && drinkCat !== c.id ? ' •' : ''}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <div className="dispenser-row">
@@ -1034,7 +1262,7 @@ export default function App() {
                         unlocked={Boolean(game.unlockedFlavors[f.id])}
                         tankLeft={game.tankLevels[f.id] ?? GAME_CONSTANTS.TANK_MAX_USES}
                         activePouring={isPouring && cupFlavor === f.id}
-                        highlightHint={Boolean(customer && !customer.walkedAway && pourLevel === 0 && customer.wantFlavor === f.id)}
+                        highlightHint={Boolean(activeDrink && pourLevel === 0 && activeDrink.wantFlavor === f.id)}
                         onStartPour={handleStartPour}
                         onStopPour={() => setIsPouring(false)}
                         onRefillTank={handleRefillTank}
@@ -1096,7 +1324,7 @@ export default function App() {
           <ChibiCustomer isBoss mood="shocked" size={115} />
           <h2 style={{ fontSize: 21, margin: '8px 0', color: '#b91c1c' }}>💸 {displayShopName} PHÁ SẢN Ở NGÀY {game.day}!</h2>
           <p style={{ fontSize: 13.5, color: '#431407', lineHeight: 1.55, maxWidth: 460, margin: '0 auto 14px' }}>
-            Quỹ của bạn đã cạn ({formatVND(game.money)}). Rút kinh nghiệm pha chuẩn và bớt sa đà sới bài nha!
+            Quỹ của bạn đã cạn ({formatVND(game.money)}) và hết sạch nguyên liệu bán tiếp!
           </p>
           <button onClick={handleResetAll} style={{ padding: '11px 22px', borderRadius: 11, border: 'none', background: '#ea580c', color: '#fff', fontWeight: 800, fontSize: 14.5, cursor: 'pointer' }}>
             🔄 Mở Quán Lại Từ Đầu

@@ -15,7 +15,11 @@ export const GAME_CONSTANTS = {
   MIN_RESERVE_MONEY: 100000, // Luôn giữ lại ít nhất 100k để mở quán tiếp
   MILESTONE_MONEY: 2000000,
   SHIFT_DURATION_SEC: 300, // 5 phút mỗi ngày (300 giây)
-  CUSTOMER_PATIENCE_SEC: 45, // 45 giây cho mỗi ly
+  CUSTOMER_PATIENCE_MIN: 25, // Người đầu tiên: 25-30s cho ly đầu
+  CUSTOMER_PATIENCE_MAX: 30,
+  EXTRA_CUP_PATIENCE_SEC: 15, // Mỗi ly mua thêm được +15s
+  QUEUE_STEP_PATIENCE_SEC: 15, // Mỗi người đứng sau trong hàng chờ chỉ được +15s
+  MAX_QUEUE_SIZE: 5, // Hàng chờ tối đa 5 khách
   MIN_PRICE: 15000,
   MAX_PRICE: 80000,
   MIN_TOPPING_PRICE: 3000,
@@ -250,7 +254,7 @@ export const CUSTOMER_ARCHETYPES = [
     shirt: '#3b82f6',
     hair: '#1e293b',
     skin: '#fde2c4',
-    patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
+    patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_MAX,
     isReviewer: false,
     quotes: [
       'Cô ơi cho con 1 ly uống tan trường nha!',
@@ -268,7 +272,7 @@ export const CUSTOMER_ARCHETYPES = [
     shirt: '#ec4899',
     hair: '#451a03',
     skin: '#fce1c6',
-    patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
+    patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_MAX,
     isReviewer: false,
     quotes: [
       'Cho chị 1 ly tỉnh táo chạy deadline với em!',
@@ -286,7 +290,7 @@ export const CUSTOMER_ARCHETYPES = [
     shirt: '#16a34a',
     hair: '#0f172a',
     skin: '#e9c39b',
-    patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
+    patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_MAX,
     isReviewer: false,
     isAppOrder: true,
     quotes: [
@@ -304,7 +308,7 @@ export const CUSTOMER_ARCHETYPES = [
     shirt: '#a855f7',
     hair: '#9d174d',
     skin: '#fff0db',
-    patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
+    patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_MAX,
     isReviewer: true,
     quotes: [
       'Hello mấy bà! Nay tui đi test thử quán trà sữa vỉa hè này nha!',
@@ -321,7 +325,7 @@ export const CUSTOMER_ARCHETYPES = [
     shirt: '#334155',
     hair: '#18181b',
     skin: '#f3cfb3',
-    patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
+    patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_MAX,
     isReviewer: false,
     highTransferRisk: true,
     quotes: [
