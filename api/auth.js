@@ -70,13 +70,14 @@ export default async function handler(req, res) {
       const rows = await sql`
         INSERT INTO shop_users (username, password_hash, shop_name, day, money, rating_sum, rating_count, game_state, updated_at)
         VALUES (${username}, ${pwHash}, ${shopName}, ${day}, ${money}, ${ratingSum}, ${ratingCount}, ${JSON.stringify(initialState)}::jsonb, NOW())
-        RETURNING username, shop_name, day, money, rating_sum, rating_count, game_state
+        RETURNING username, is_admin, shop_name, day, money, rating_sum, rating_count, game_state
       `;
       const user = rows[0];
       return res.status(200).json({
         ok: true,
         user: {
           username: user.username,
+          isAdmin: Boolean(user.is_admin),
           gameState: { ...(user.game_state || {}), shopName: user.shop_name, day: user.day, money: Number(user.money), ratingSum: user.rating_sum, ratingCount: user.rating_count },
         },
       });
@@ -84,7 +85,7 @@ export default async function handler(req, res) {
 
     // login
     const rows = await sql`
-      SELECT username, password_hash, shop_name, day, money, rating_sum, rating_count, game_state
+      SELECT username, password_hash, is_admin, shop_name, day, money, rating_sum, rating_count, game_state
       FROM shop_users
       WHERE username = ${username}
     `;

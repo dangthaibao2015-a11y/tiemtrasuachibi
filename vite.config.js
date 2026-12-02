@@ -24,6 +24,7 @@ async function ensureLocalSchema(sql) {
       id SERIAL PRIMARY KEY,
       username VARCHAR(40) UNIQUE NOT NULL,
       password_hash TEXT NOT NULL,
+  is_admin BOOLEAN NOT NULL DEFAULT FALSE,
       shop_name VARCHAR(80) NOT NULL DEFAULT 'Tiệm Trà Sữa Chibi',
       day INTEGER NOT NULL DEFAULT 1,
       money BIGINT NOT NULL DEFAULT 500000,
@@ -33,6 +34,7 @@ async function ensureLocalSchema(sql) {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
+  await sql`ALTER TABLE shop_users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE`;
   await sql`
     CREATE TABLE IF NOT EXISTS casino_table_players (
       username VARCHAR(40) PRIMARY KEY,
@@ -139,13 +141,14 @@ function localNeonMiddleware(env) {
           const rows = await sql`
             INSERT INTO shop_users (username, password_hash, shop_name, day, money, rating_sum, rating_count, game_state, updated_at)
             VALUES (${username}, ${pwHash}, ${shopName}, ${day}, ${money}, ${ratingSum}, ${ratingCount}, ${JSON.stringify(initialState)}::jsonb, NOW())
-            RETURNING username, shop_name, day, money, rating_sum, rating_count, game_state
+            RETURNING username, is_admin, shop_name, day, money, rating_sum, rating_count, game_state
           `;
           const user = rows[0];
           return sendJson(res, 200, {
             ok: true,
             user: {
               username: user.username,
+              isAdmin: Boolean(user.is_admin),
               gameState: {
                 ...(user.game_state || {}),
                 shopName: user.shop_name,
@@ -159,7 +162,7 @@ function localNeonMiddleware(env) {
         }
 
         const rows = await sql`
-          SELECT username, password_hash, shop_name, day, money, rating_sum, rating_count, game_state
+          SELECT username, password_hash, is_admin, shop_name, day, money, rating_sum, rating_count, game_state
           FROM shop_users
           WHERE username = ${username}
         `;
@@ -512,6 +515,7 @@ function localNeonMiddleware(env) {
           notice,
           users: rows.map((r) => ({
             username: r.username,
+            isAdmin: Boolean(r.is_admin),
             shopName: r.shop_name,
             day: Number(r.day || 1),
             money: Number(r.money || 0),

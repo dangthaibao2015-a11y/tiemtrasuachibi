@@ -110,7 +110,7 @@ export default async function handler(req, res) {
     }
 
     const rows = await sql`
-      SELECT username, shop_name, day, money, rating_sum, rating_count, updated_at
+      SELECT username, is_admin, shop_name, day, money, rating_sum, rating_count, updated_at
       FROM shop_users
       ORDER BY updated_at DESC
       LIMIT 50

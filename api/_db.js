@@ -21,6 +21,7 @@ export async function ensureSchema(sql) {
       id SERIAL PRIMARY KEY,
       username VARCHAR(40) UNIQUE NOT NULL,
       password_hash TEXT NOT NULL,
+  is_admin BOOLEAN NOT NULL DEFAULT FALSE,
       shop_name VARCHAR(80) NOT NULL DEFAULT 'Tiệm Trà Sữa Chibi',
       day INTEGER NOT NULL DEFAULT 1,
       money BIGINT NOT NULL DEFAULT 500000,
@@ -30,6 +31,7 @@ export async function ensureSchema(sql) {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
+  await sql`ALTER TABLE shop_users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE`;
   await sql`
     CREATE TABLE IF NOT EXISTS casino_table_players (
       username VARCHAR(40) PRIMARY KEY,

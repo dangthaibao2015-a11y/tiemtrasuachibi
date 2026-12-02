@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { FLAVORS, TOPPINGS, TOPPING_GROUPS, UPGRADES, formatVND } from '../data/gameConfig';
 import { sound } from '../utils/sound';
 
-export default function ShopModal({ state, onBuyIce, onBuyTopping, onBuyFlavor, onBuyUpgrade, onClose }) {
+export default function ShopModal({ state, isAdmin = false, onOpenAdmin, onBuyIce, onBuyTopping, onBuyFlavor, onBuyUpgrade, onClose }) {
   const [tab, setTab] = useState('toppings');
   const [groupFilter, setGroupFilter] = useState('all');
 
@@ -20,7 +20,18 @@ export default function ShopModal({ state, onBuyIce, onBuyTopping, onBuyFlavor, 
               Ngày {state.day} · Quỹ: <strong style={{ color: '#15803d', fontSize: 15 }}>{formatVND(state.money)}</strong> · Đá: <strong>{state.iceStock ?? 0}</strong>
             </div>
           </div>
-          <button onClick={onClose} style={closeBtn}>Đóng ✕</button>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {isAdmin && onOpenAdmin && (
+              <button
+                type="button"
+                onClick={onOpenAdmin}
+                style={{ ...closeBtn, background: '#fed7aa', borderColor: '#ea580c', color: '#7c2d12' }}
+              >
+                🛠️ Quản lý
+              </button>
+            )}
+            <button onClick={onClose} style={closeBtn}>Đóng ✕</button>
+          </div>
         </div>
 
         <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>

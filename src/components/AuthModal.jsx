@@ -7,10 +7,11 @@ export default function AuthModal({
   neonReady,
   currentGameState,
   forceLogin = true,
+  initialMode = 'login',
   onAuthSuccess,
   onClose,
 }) {
-  const [mode, setMode] = useState('login'); // 'login' | 'register' | 'change_pass'
+  const [mode, setMode] = useState(initialMode); // 'login' | 'register' | 'change_pass'
   const [username, setUsername] = useState(currentUser || '');
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -69,7 +70,7 @@ export default function AuthModal({
           )}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 5, marginBottom: 12 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: currentUser ? '1fr 1fr 1fr' : '1fr 1fr', gap: 5, marginBottom: 12 }}>
           <button
             type="button"
             onClick={() => { setMode('login'); setErrorMsg(''); setSuccessMsg(''); }}
@@ -84,13 +85,15 @@ export default function AuthModal({
           >
             Tạo TK mới
           </button>
-          <button
-            type="button"
-            onClick={() => { setMode('change_pass'); setErrorMsg(''); setSuccessMsg(''); }}
-            style={{ ...tabBtn, background: mode === 'change_pass' ? '#ea580c' : '#ffedd5', color: mode === 'change_pass' ? '#fff' : '#7c2d12' }}
-          >
-            Đổi mật khẩu
-          </button>
+          {currentUser && (
+            <button
+              type="button"
+              onClick={() => { setMode('change_pass'); setErrorMsg(''); setSuccessMsg(''); }}
+              style={{ ...tabBtn, background: mode === 'change_pass' ? '#ea580c' : '#ffedd5', color: mode === 'change_pass' ? '#fff' : '#7c2d12' }}
+            >
+              Đổi mật khẩu
+            </button>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -165,30 +168,32 @@ export default function AuthModal({
           </button>
         </form>
 
-        {/* Hướng dẫn quên mật khẩu nhắn Zalo */}
-        <div
-          style={{
-            marginTop: 12,
-            background: '#eff6ff',
-            border: '1.5px solid #93c5fd',
-            borderRadius: 10,
-            padding: '8px 10px',
-            fontSize: 12,
-            color: '#1e3a8a',
-            lineHeight: 1.45,
-          }}
-        >
-          <strong>❓ Quên mật khẩu?</strong> Nhắn Zalo{' '}
-          <a
-            href="https://zalo.me/0345235272"
-            target="_blank"
-            rel="noreferrer"
-            style={{ color: '#2563eb', fontWeight: 900, textDecoration: 'underline' }}
+        {/* Khi chưa login (quên mật khẩu) hiện hướng dẫn nhắn Zalo 0345235272 */}
+        {!currentUser && mode !== 'change_pass' && (
+          <div
+            style={{
+              marginTop: 12,
+              background: '#eff6ff',
+              border: '1.5px solid #93c5fd',
+              borderRadius: 10,
+              padding: '8px 10px',
+              fontSize: 12,
+              color: '#1e3a8a',
+              lineHeight: 1.45,
+            }}
           >
-            0345235272
-          </a>{' '}
-          để admin reset lại thành <strong>12345</strong>, sau đó vào mục <strong>Đổi mật khẩu</strong> để đặt pass mới nhé!
-        </div>
+            <strong>❓ Quên mật khẩu?</strong> Chưa đăng nhập được thì nhắn Zalo{' '}
+            <a
+              href="https://zalo.me/0345235272"
+              target="_blank"
+              rel="noreferrer"
+              style={{ color: '#2563eb', fontWeight: 900, textDecoration: 'underline' }}
+            >
+              0345235272
+            </a>{' '}
+            để reset lại thành <strong>12345</strong>; đăng nhập xong vào phần tài khoản để <strong>Đổi mật khẩu</strong> nhé!
+          </div>
+        )}
       </div>
     </div>
   );

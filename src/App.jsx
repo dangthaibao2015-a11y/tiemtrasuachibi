@@ -83,6 +83,7 @@ export default function App() {
   const [nameInput, setNameInput] = useState(() => loadSavedState().shopName || '');
 
   const [username, setUsername] = useState(getSavedSessionUser);
+  const [isAdmin, setIsAdmin] = useState(() => localStorage.getItem('chibi_milktea_admin_v6') === '1');
   const [neonReady, setNeonReady] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
   const [showAdmin, setShowAdmin] = useState(false);
@@ -904,8 +905,16 @@ export default function App() {
   };
 
   const handleAuthSuccess = (userObj) => {
+    const adminFlag = Boolean(userObj.isAdmin);
     setUsername(userObj.username);
+    setIsAdmin(adminFlag);
     setSavedSessionUser(userObj.username);
+    try {
+      if (adminFlag) localStorage.setItem('chibi_milktea_admin_v6', '1');
+      else localStorage.removeItem('chibi_milktea_admin_v6');
+    } catch {
+      // ignore
+    }
     if (userObj.gameState && Object.keys(userObj.gameState).length > 0) {
       const base = createInitialGameState();
       const merged = {
@@ -929,7 +938,9 @@ export default function App() {
 
   const handleLogout = () => {
     setUsername('');
+    setIsAdmin(false);
     setSavedSessionUser('');
+    try { localStorage.removeItem('chibi_milktea_admin_v6'); } catch {}
     setShowAuth(true);
   };
 
@@ -988,13 +999,15 @@ export default function App() {
           >
             🏆 Top
           </button>
-          <button
-            onClick={() => setShowAdmin(true)}
-            style={{ ...statPill, border: 'none', cursor: 'pointer', background: '#fed7aa', color: '#7c2d12' }}
-            title="Bơm tiền vui vẻ"
-          >
-            🛠️ Bơm
-          </button>
+          {(isAdmin || !neonReady) && (
+            <button
+              onClick={() => setShowAdmin(true)}
+              style={{ ...statPill, border: 'none', cursor: 'pointer', background: '#fed7aa', color: '#7c2d12' }}
+              title="Trang quản lý Admin"
+            >
+              🛠️ Admin
+            </button>
+          )}
           <button
             onClick={() => setShowAuth(true)}
             style={{ ...statPill, border: 'none', cursor: 'pointer', background: '#fff', color: '#9a3412' }}
@@ -1519,6 +1532,8 @@ export default function App() {
 
       {showShop && (
         <ShopModal
+          isAdmin={isAdmin}
+          onOpenAdmin={() => { setShowShop(false); setShowAdmin(true); }}
           state={game}
           onBuyIce={handleBuyIce}
           onBuyTopping={handleBuyTopping}
