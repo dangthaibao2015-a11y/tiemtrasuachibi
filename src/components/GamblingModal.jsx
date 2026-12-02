@@ -5,6 +5,15 @@ import { sound } from '../utils/sound';
 const SUITS = ['♠', '♣', '♦', '♥'];
 const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 
+const BAU_CUA_ITEMS = [
+  { id: 'bau', name: 'Bầu', icon: '🍐' },
+  { id: 'cua', name: 'Cua', icon: '🦀' },
+  { id: 'tom', name: 'Tôm', icon: '🦐' },
+  { id: 'ca', name: 'Cá', icon: '🐟' },
+  { id: 'ga', name: 'Gà', icon: '🐓' },
+  { id: 'nai', name: 'Nai', icon: '🦌' },
+];
+
 function createShuffledDeck() {
   const deck = [];
   for (const suit of SUITS) {
@@ -79,19 +88,52 @@ function CardView({ card, hidden = false }) {
 }
 
 export default function GamblingModal({ money, onApplyResult, onClose }) {
-  const [gameType, setGameType] = useState('baicao');
+  const [gameType, setGameType] = useState('baucua'); // 'baucua' | 'baicao' | 'xidach'
   const [bet, setBet] = useState(50000);
-  const [resultMsg, setResultMsg] = useState('Chọn mức cược rồi thử vận may cuối ngày!');
+  const [resultMsg, setResultMsg] = useState('Chọn trò chơi và mức cược để thử vận may cuối ngày!');
 
+  // Bầu Cua state
+  const [pickedMascot, setPickedMascot] = useState('bau');
+  const [dice, setDice] = useState([BAU_CUA_ITEMS[0], BAU_CUA_ITEMS[1], BAU_CUA_ITEMS[2]]);
+
+  // Bài Cào state
   const [bcPlayer, setBcPlayer] = useState([]);
   const [bcDealer, setBcDealer] = useState([]);
 
+  // Xì Dách state
   const [xdDeck, setXdDeck] = useState([]);
   const [xdPlayer, setXdPlayer] = useState([]);
   const [xdDealer, setXdDealer] = useState([]);
   const [xdPhase, setXdPhase] = useState('idle');
 
   const effectiveBet = bet === 'ALL_IN' ? money : Math.min(bet, money);
+
+  const playBauCua = () => {
+    if (money <= 0 || effectiveBet <= 0) {
+      setResultMsg('Hết tiền rồi chủ quán ơi!');
+      return;
+    }
+    sound.playDice();
+    const rolled = [
+      BAU_CUA_ITEMS[Math.floor(Math.random() * 6)],
+      BAU_CUA_ITEMS[Math.floor(Math.random() * 6)],
+      BAU_CUA_ITEMS[Math.floor(Math.random() * 6)],
+    ];
+    setDice(rolled);
+
+    const matches = rolled.filter((d) => d.id === pickedMascot).length;
+    const pickedObj = BAU_CUA_ITEMS.find((x) => x.id === pickedMascot);
+    if (matches > 0) {
+      sound.playWin();
+      const winAmt = effectiveBet * matches;
+      onApplyResult(winAmt);
+      setResultMsg(`TRÚNG ${matches} CON ${pickedObj.name.toUpperCase()} ${pickedObj.icon}! Ăn +${formatVND(winAmt)}`);
+    } else {
+      sound.playFail();
+      onApplyResult(-effectiveBet);
+      setResultMsg(`TRẬT RỒI! Không có ${pickedObj.name} nào -> Mất -${formatVND(effectiveBet)}`);
+    }
+  };
 
   const playBaiCao = () => {
     if (money <= 0 || effectiveBet <= 0) {
@@ -229,7 +271,7 @@ export default function GamblingModal({ money, onApplyResult, onClose }) {
       <div style={modalStyle} className="pop-in">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: 19, color: '#fef08a' }}>🃏 Sới Bài Cuối Ngày</h2>
+            <h2 style={{ margin: 0, fontSize: 19, color: '#fef08a' }}>🎲 Sới Đỏ Đen Cuối Ngày</h2>
             <div style={{ fontSize: 13, color: '#bbf7d0' }}>Quỹ: <strong>{formatVND(money)}</strong></div>
           </div>
           <button disabled={xdPhase === 'playing'} onClick={onClose} style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid #86efac', background: '#14532d', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
@@ -237,24 +279,89 @@ export default function GamblingModal({ money, onApplyResult, onClose }) {
           </button>
         </div>
 
-        <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-          <button disabled={xdPhase === 'playing'} onClick={() => setGameType('baicao')} style={{ flex: 1, padding: 9, borderRadius: 9, border: 'none', fontWeight: 700, cursor: 'pointer', background: gameType === 'baicao' ? '#facc15' : '#14532d', color: gameType === 'baicao' ? '#422006' : '#dcfce7' }}>
-            Bài Cào (3 Lá)
-          </button>
-          <button disabled={xdPhase === 'playing'} onClick={() => { setGameType('xidach'); setXdPhase('idle'); }} style={{ flex: 1, padding: 9, borderRadius: 9, border: 'none', fontWeight: 700, cursor: 'pointer', background: gameType === 'xidach' ? '#facc15' : '#14532d', color: gameType === 'xidach' ? '#422006' : '#dcfce7' }}>
-            Xì Dách VN
-          </button>
+        {/* 3 Trò: Bầu Cua / Bài Cào / Xì Dách */}
+        <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
+          {[
+            { id: 'baucua', label: '🦀 Bầu Cua' },
+            { id: 'baicao', label: '🃏 Bài Cào' },
+            { id: 'xidach', label: '♠️ Xì Dách' },
+          ].map((g) => (
+            <button
+              key={g.id}
+              disabled={xdPhase === 'playing'}
+              onClick={() => {
+                setGameType(g.id);
+                if (g.id === 'xidach') setXdPhase('idle');
+              }}
+              style={{
+                flex: 1,
+                padding: '9px 4px',
+                borderRadius: 9,
+                border: 'none',
+                fontWeight: 800,
+                fontSize: 12.5,
+                cursor: 'pointer',
+                background: gameType === g.id ? '#facc15' : '#14532d',
+                color: gameType === g.id ? '#422006' : '#dcfce7',
+              }}
+            >
+              {g.label}
+            </button>
+          ))}
         </div>
 
-        <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
+        {/* Mức cược */}
+        <div style={{ display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
           {[50000, 100000, 200000, 'ALL_IN'].map((amt) => (
-            <button key={amt} disabled={xdPhase === 'playing'} onClick={() => setBet(amt)} style={{ flex: 1, minWidth: 74, padding: '7px 8px', borderRadius: 8, border: bet === amt ? '2px solid #fde047' : '1px solid #166534', background: bet === amt ? '#ca8a04' : '#052e16', color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+            <button key={amt} disabled={xdPhase === 'playing'} onClick={() => setBet(amt)} style={{ flex: 1, minWidth: 72, padding: '7px 6px', borderRadius: 8, border: bet === amt ? '2px solid #fde047' : '1px solid #166534', background: bet === amt ? '#ca8a04' : '#052e16', color: '#fff', fontWeight: 700, fontSize: 11.5, cursor: 'pointer' }}>
               {amt === 'ALL_IN' ? 'ALL-IN 🔥' : formatVND(amt)}
             </button>
           ))}
         </div>
 
-        {gameType === 'baicao' ? (
+        {gameType === 'baucua' && (
+          <div style={tableFelt}>
+            {/* 3 viên xúc xắc kết quả */}
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginBottom: 12 }}>
+              {dice.map((d, i) => (
+                <div key={i} style={{ width: 58, height: 58, borderRadius: 12, background: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(0,0,0,0.3)' }}>
+                  <span style={{ fontSize: 28, lineHeight: 1 }}>{d.icon}</span>
+                  <span style={{ fontSize: 10, fontWeight: 800, color: '#0f172a' }}>{d.name}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Chọn cửa đặt */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 12 }}>
+              {BAU_CUA_ITEMS.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => setPickedMascot(item.id)}
+                  style={{
+                    padding: '8px 4px',
+                    borderRadius: 10,
+                    border: pickedMascot === item.id ? '2.5px solid #fde047' : '1px solid #10b981',
+                    background: pickedMascot === item.id ? '#ca8a04' : '#064e3b',
+                    color: '#fff',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                  }}
+                >
+                  <span style={{ fontSize: 24 }}>{item.icon}</span>
+                  <span style={{ fontSize: 11, fontWeight: 800 }}>{item.name}</span>
+                </button>
+              ))}
+            </div>
+
+            <button disabled={money <= 0} onClick={playBauCua} style={{ width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer' }}>
+              🎲 Xóc Bầu Cua ({formatVND(effectiveBet)})
+            </button>
+          </div>
+        )}
+
+        {gameType === 'baicao' && (
           <div style={tableFelt}>
             <div style={{ marginBottom: 10 }}>
               <div style={{ fontSize: 12, color: '#bbf7d0', marginBottom: 4 }}>Nhà cái {bcDealer.length > 0 ? `(${evalBaiCao(bcDealer).label})` : ''}</div>
@@ -272,7 +379,9 @@ export default function GamblingModal({ money, onApplyResult, onClose }) {
               Chia 3 lá Bài Cào ({formatVND(effectiveBet)})
             </button>
           </div>
-        ) : (
+        )}
+
+        {gameType === 'xidach' && (
           <div style={tableFelt}>
             <div style={{ marginBottom: 10 }}>
               <div style={{ fontSize: 12, color: '#bbf7d0', marginBottom: 4 }}>Nhà cái {xdPhase === 'done' && xdDealer.length > 0 ? `(${evalXiDach(xdDealer).label})` : ''}</div>

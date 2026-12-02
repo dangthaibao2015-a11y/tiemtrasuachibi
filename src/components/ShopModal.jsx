@@ -4,7 +4,9 @@ import { sound } from '../utils/sound';
 
 export default function ShopModal({ state, onBuyTopping, onBuyFlavor, onBuyUpgrade, onClose }) {
   const [tab, setTab] = useState('toppings');
-  const [groupFilter, setGroupFilter] = useState('pearl');
+  const [groupFilter, setGroupFilter] = useState('all');
+
+  const filteredToppings = groupFilter === 'all' ? TOPPINGS : TOPPINGS.filter((t) => t.group === groupFilter);
 
   return (
     <div style={overlayStyle}>
@@ -34,28 +36,22 @@ export default function ShopModal({ state, onBuyTopping, onBuyFlavor, onBuyUpgra
         {tab === 'toppings' && (
           <>
             <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 10 }}>
+              <button onClick={() => setGroupFilter('all')} style={{ padding: '4px 8px', borderRadius: 7, border: 'none', fontSize: 11, fontWeight: 700, cursor: 'pointer', background: groupFilter === 'all' ? '#9a3412' : '#fed7aa', color: groupFilter === 'all' ? '#fff' : '#7c2d12' }}>
+                Tất cả
+              </button>
               {TOPPING_GROUPS.map((g) => (
                 <button
                   key={g.id}
                   onClick={() => setGroupFilter(g.id)}
-                  style={{
-                    padding: '5px 9px',
-                    borderRadius: 8,
-                    border: 'none',
-                    fontSize: 11.5,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    background: groupFilter === g.id ? '#9a3412' : '#fed7aa',
-                    color: groupFilter === g.id ? '#fff' : '#7c2d12',
-                  }}
+                  style={{ padding: '4px 8px', borderRadius: 7, border: 'none', fontSize: 11, fontWeight: 700, cursor: 'pointer', background: groupFilter === g.id ? '#9a3412' : '#fed7aa', color: groupFilter === g.id ? '#fff' : '#7c2d12' }}
                 >
                   {g.label}
                 </button>
               ))}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9 }}>
-              {TOPPINGS.filter((t) => t.group === groupFilter).map((t) => {
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              {filteredToppings.map((t) => {
                 const qty = state.stock[t.id] || 0;
                 const isDayLocked = state.day < t.unlockDay;
                 const canAfford = state.money >= t.packPrice && !isDayLocked;
@@ -75,8 +71,8 @@ export default function ShopModal({ state, onBuyTopping, onBuyFlavor, onBuyUpgra
                       gap: 3,
                     }}
                   >
-                    <div style={{ fontSize: 32, lineHeight: 1.1 }}>{isDayLocked ? '🔒' : t.icon}</div>
-                    <div style={{ fontWeight: 800, fontSize: 13 }}>{t.name}</div>
+                    <div style={{ fontSize: 30, lineHeight: 1.1 }}>{isDayLocked ? '🔒' : t.icon}</div>
+                    <div style={{ fontWeight: 800, fontSize: 12.5 }}>{t.name}</div>
                     {isDayLocked ? (
                       <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700 }}>Mở từ Ngày {t.unlockDay}</div>
                     ) : (
@@ -86,22 +82,8 @@ export default function ShopModal({ state, onBuyTopping, onBuyFlavor, onBuyUpgra
                     )}
                     <button
                       disabled={!canAfford}
-                      onClick={() => {
-                        sound.playTingTing();
-                        onBuyTopping(t);
-                      }}
-                      style={{
-                        marginTop: 4,
-                        width: '100%',
-                        padding: '7px',
-                        borderRadius: 8,
-                        border: 'none',
-                        background: isDayLocked ? '#94a3b8' : canAfford ? '#16a34a' : '#cbd5e1',
-                        color: '#fff',
-                        fontWeight: 700,
-                        fontSize: 12,
-                        cursor: canAfford ? 'pointer' : 'not-allowed',
-                      }}
+                      onClick={() => { sound.playTingTing(); onBuyTopping(t); }}
+                      style={{ marginTop: 4, width: '100%', padding: '7px', borderRadius: 8, border: 'none', background: isDayLocked ? '#94a3b8' : canAfford ? '#16a34a' : '#cbd5e1', color: '#fff', fontWeight: 700, fontSize: 12, cursor: canAfford ? 'pointer' : 'not-allowed' }}
                     >
                       {isDayLocked ? `Chờ Ngày ${t.unlockDay}` : `Nhập ${formatVND(t.packPrice)}`}
                     </button>
@@ -125,27 +107,14 @@ export default function ShopModal({ state, onBuyTopping, onBuyFlavor, onBuyUpgra
                     <div>
                       <div style={{ fontWeight: 800, fontSize: 13.5 }}>{f.name}</div>
                       <div style={{ fontSize: 11.5, color: '#78350f' }}>
-                        {isDayLocked ? `Mở bán từ Ngày ${f.unlockDay}` : `Tip thêm: +${formatVND(f.bonusTip)} khi pha chuẩn`}
+                        {isDayLocked ? `Mở bán từ Ngày ${f.unlockDay}` : `Tip thêm: +${formatVND(f.bonusTip)}`}
                       </div>
                     </div>
                   </div>
                   <button
                     disabled={!canAfford}
-                    onClick={() => {
-                      sound.playWin();
-                      onBuyFlavor(f);
-                    }}
-                    style={{
-                      padding: '8px 11px',
-                      borderRadius: 8,
-                      border: 'none',
-                      background: owned ? '#94a3b8' : isDayLocked ? '#94a3b8' : canAfford ? '#2563eb' : '#cbd5e1',
-                      color: '#fff',
-                      fontWeight: 700,
-                      fontSize: 12,
-                      cursor: canAfford ? 'pointer' : 'not-allowed',
-                      whiteSpace: 'nowrap',
-                    }}
+                    onClick={() => { sound.playWin(); onBuyFlavor(f); }}
+                    style={{ padding: '8px 11px', borderRadius: 8, border: 'none', background: owned || isDayLocked ? '#94a3b8' : canAfford ? '#2563eb' : '#cbd5e1', color: '#fff', fontWeight: 700, fontSize: 12, cursor: canAfford ? 'pointer' : 'not-allowed', whiteSpace: 'nowrap' }}
                   >
                     {owned ? 'Đã mở' : isDayLocked ? `Ngày ${f.unlockDay}` : `Mở ${formatVND(f.unlockPrice)}`}
                   </button>
@@ -168,21 +137,8 @@ export default function ShopModal({ state, onBuyTopping, onBuyFlavor, onBuyUpgra
                   </div>
                   <button
                     disabled={!canAfford}
-                    onClick={() => {
-                      sound.playWin();
-                      onBuyUpgrade(u);
-                    }}
-                    style={{
-                      padding: '8px 11px',
-                      borderRadius: 8,
-                      border: 'none',
-                      background: owned ? '#94a3b8' : canAfford ? '#2563eb' : '#cbd5e1',
-                      color: '#fff',
-                      fontWeight: 700,
-                      fontSize: 12,
-                      cursor: canAfford ? 'pointer' : 'not-allowed',
-                      whiteSpace: 'nowrap',
-                    }}
+                    onClick={() => { sound.playWin(); onBuyUpgrade(u); }}
+                    style={{ padding: '8px 11px', borderRadius: 8, border: 'none', background: owned ? '#94a3b8' : canAfford ? '#2563eb' : '#cbd5e1', color: '#fff', fontWeight: 700, fontSize: 12, cursor: canAfford ? 'pointer' : 'not-allowed', whiteSpace: 'nowrap' }}
                   >
                     {owned ? 'Đã có' : `Mua ${formatVND(u.price)}`}
                   </button>

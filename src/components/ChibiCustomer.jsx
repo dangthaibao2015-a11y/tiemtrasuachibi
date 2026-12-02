@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function ChibiCustomer({ archetype, mood = 'happy', size = 110, isBoss = false }) {
+export default function ChibiCustomer({ archetype, mood = 'happy', size = 100, isBoss = false }) {
   const hair = isBoss ? '#3b1d0c' : archetype?.hair || '#1e293b';
   const skin = isBoss ? '#fde2c4' : archetype?.skin || '#fde2c4';
   const shirt = isBoss ? '#f97316' : archetype?.shirt || '#3b82f6';

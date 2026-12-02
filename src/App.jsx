@@ -14,11 +14,10 @@ import {
   ICE_LEVELS,
   PRAISE_QUOTES,
   RANDOM_EOD_EVENTS,
+  RANDOM_SHOP_NAMES,
   SAVE_KEY,
   SCOLD_QUOTES,
-  SUGAR_LEVELS,
   TOPPINGS,
-  TOPPING_GROUPS,
   createInitialGameState,
   formatVND,
   getPriceEvaluation,
@@ -59,7 +58,8 @@ function loadSavedState() {
 
 export default function App() {
   const [game, setGame] = useState(loadSavedState);
-  const [phase, setPhase] = useState('prep');
+  const [phase, setPhase] = useState(() => (loadSavedState().shopName ? 'prep' : 'naming'));
+  const [nameInput, setNameInput] = useState(() => loadSavedState().shopName || '');
   const [showShop, setShowShop] = useState(false);
   const [showGambling, setShowGambling] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -72,26 +72,18 @@ export default function App() {
   const [dayReviews, setDayReviews] = useState([]);
   const [eodEvent, setEodEvent] = useState(null);
 
-  // Tab chọn dãy bình & tab khay inox
   const [drinkCat, setDrinkCat] = useState('milktea');
-  const [topGroup, setTopGroup] = useState('pearl');
 
-  // State ly đang pha (Chuẩn barista)
-  const [cupSize, setCupSize] = useState('M');
-  const [cupSugar, setCupSugar] = useState(50);
+  // State ly đang pha (Gọn 4 bước: Rót bình -> Đá -> Topping -> Giao)
   const [cupFlavor, setCupFlavor] = useState('classic');
   const [pourLevel, setPourLevel] = useState(0);
   const [isPouring, setIsPouring] = useState(false);
   const [cupIce, setCupIce] = useState(0);
   const [cupToppings, setCupToppings] = useState([]);
-  const [torched, setTorched] = useState(false);
-  const [lidType, setLidType] = useState('none'); // 'none' | 'seal' | 'dome'
 
-  // Thanh toán chuyển khoản giả
   const [checkingBank, setCheckingBank] = useState(false);
   const [bankVerified, setBankVerified] = useState(false);
 
-  // QTE Đô thị
   const [urbanAlert, setUrbanAlert] = useState(0);
   const urbanTriggeredRef = useRef(false);
 
@@ -101,6 +93,7 @@ export default function App() {
   const usedTankForCurrentCupRef = useRef(false);
 
   const avgRating = game.ratingCount > 0 ? game.ratingSum / game.ratingCount : 5.0;
+  const displayShopName = game.shopName || 'Tiệm Trà Sữa Chibi';
 
   useEffect(() => {
     try {
@@ -111,13 +104,9 @@ export default function App() {
   }, [game]);
 
   const resetCup = useCallback(() => {
-    setCupSize('M');
-    setCupSugar(0);
     setPourLevel(0);
     setCupIce(0);
     setCupToppings([]);
-    setTorched(false);
-    setLidType('none');
     setIsPouring(false);
     setCheckingBank(false);
     setBankVerified(false);
@@ -136,9 +125,9 @@ export default function App() {
 
   const spawnCustomer = useCallback(() => {
     const priceInfo = getPriceEvaluation(game.price);
-    const lowRatingPenalty = avgRating < 3.2 ? 0.25 : 0;
+    const lowRatingPenalty = avgRating < 3.2 ? 0.22 : 0;
     const walkAwayRate =
-      priceInfo.walkAwayChance + (game.hasSign ? 0 : 0.18) + (game.trendingBuff < 0 ? 0.15 : 0) + lowRatingPenalty;
+      priceInfo.walkAwayChance + (game.hasSign ? 0 : 0.16) + (game.trendingBuff < 0 ? 0.12 : 0) + lowRatingPenalty;
 
     let pool = CUSTOMER_ARCHETYPES;
     if (game.price < 30000) {
@@ -165,7 +154,6 @@ export default function App() {
     const availableFlavors = Object.values(FLAVORS).filter((f) => game.unlockedFlavors[f.id]);
     const wantFlavorObj = availableFlavors[Math.floor(Math.random() * availableFlavors.length)] || FLAVORS.classic;
 
-    // Lọc topping phù hợp với nhóm nước (combo thông minh)
     const eligibleToppings = TOPPINGS.filter(
       (t) => game.unlockedToppings[t.id] && wantFlavorObj.allowedGroups.includes(t.group)
     );
@@ -179,12 +167,11 @@ export default function App() {
       wantToppings.push(shuffledTops[i].id);
     }
 
-    const wantSize = Math.random() < 0.4 ? 'L' : 'M';
-    const wantSugar = SUGAR_LEVELS[Math.floor(Math.random() * SUGAR_LEVELS.length)].level;
     const wantIce = ICE_LEVELS[Math.floor(Math.random() * ICE_LEVELS.length)].level;
 
-    const isTransfer = !archetype.isAppOrder && (archetype.highTransferRisk ? Math.random() < 0.75 : Math.random() < 0.25);
-    const isFakeTransfer = isTransfer && (archetype.highTransferRisk ? Math.random() < 0.65 : Math.random() < 0.35);
+    // Giảm tỷ lệ khách lừa bill giả cho đỡ ức chế
+    const isTransfer = !archetype.isAppOrder && (archetype.highTransferRisk ? Math.random() < 0.45 : Math.random() < 0.15);
+    const isFakeTransfer = isTransfer && (archetype.highTransferRisk ? Math.random() < 0.4 : Math.random() < 0.22);
 
     resetCup();
     setCustomerMood('happy');
@@ -192,8 +179,6 @@ export default function App() {
       archetype,
       walkedAway: false,
       quote: archetype.quotes[Math.floor(Math.random() * archetype.quotes.length)],
-      wantSize,
-      wantSugar,
       wantFlavor: wantFlavorObj.id,
       wantIce,
       wantToppings,
@@ -216,7 +201,7 @@ export default function App() {
     setUrbanAlert(0);
     urbanTriggeredRef.current = false;
     resetCup();
-    setStatusBanner(`Ngày ${game.day} mở bán! Nhớ làm đúng tem bill: sai là khách chửi & không trả tiền đâu nha!`);
+    setStatusBanner(`${displayShopName} mở bán Ngày ${game.day}! Đè vòi rót 70% -> Đá -> Topping -> Giao!`);
   };
 
   const finishShift = useCallback(() => {
@@ -224,8 +209,9 @@ export default function App() {
     setCustomer(null);
     setUrbanAlert(0);
 
+    // Giảm xác suất biến cố cuối ngày xuống 22% (ít bị trừ tiền bất ngờ hơn)
     let pickedEvent = null;
-    if (Math.random() < 0.6) {
+    if (Math.random() < 0.22) {
       pickedEvent = RANDOM_EOD_EVENTS[Math.floor(Math.random() * RANDOM_EOD_EVENTS.length)];
       setEodEvent(pickedEvent);
       setGame((prev) => ({
@@ -258,7 +244,8 @@ export default function App() {
         }
         return prev - 1;
       });
-      if (!urbanTriggeredRef.current && game.hasSign && Math.random() < 0.04) {
+      // Giảm tần suất QTE đô thị (chỉ 1.5%/giây, tối đa 1 lần/ca)
+      if (!urbanTriggeredRef.current && game.hasSign && Math.random() < 0.015) {
         urbanTriggeredRef.current = true;
         setUrbanAlert(3);
         sound.playSiren();
@@ -287,11 +274,11 @@ export default function App() {
     if (phase !== 'playing' || customer) return;
     const priceInfo = getPriceEvaluation(game.price);
     let delay = priceInfo.spawnMs;
-    if (!game.hasSign) delay *= 1.35;
+    if (!game.hasSign) delay *= 1.3;
     if (game.trendingBuff > 0) delay *= 0.7;
-    if (game.trendingBuff < 0 || avgRating < 3.2) delay *= 1.35;
+    if (game.trendingBuff < 0 || avgRating < 3.2) delay *= 1.3;
 
-    const t = setTimeout(() => spawnCustomer(), Math.max(900, delay * 0.45));
+    const t = setTimeout(() => spawnCustomer(), Math.max(850, delay * 0.45));
     return () => clearTimeout(t);
   }, [avgRating, customer, game.hasSign, game.price, game.trendingBuff, phase, spawnCustomer]);
 
@@ -304,8 +291,8 @@ export default function App() {
         if (nextP <= 0) {
           if (!prev.walkedAway) {
             sound.playFail();
-            addReview(prev.archetype.name, 1, 'Chờ lâu muốn xỉu mà chưa có nước, bỏ về luôn!');
-            setStatusBanner(`${prev.archetype.name} chờ lâu quá nên chửi 1 sao rồi bỏ đi!`);
+            addReview(prev.archetype.name, 1, 'Chờ lâu quá chưa có nước, bỏ về luôn!');
+            setStatusBanner(`${prev.archetype.name} chờ lâu quá nên đánh giá 1⭐ rồi bỏ đi!`);
           }
           return null;
         }
@@ -369,11 +356,6 @@ export default function App() {
     setStatusBanner(`Đã ủ mẻ mới đầy bình ${FLAVORS[flavorId].short} (-${formatVND(GAME_CONSTANTS.REFILL_TANK_COST)})!`);
   };
 
-  const handlePumpSugar = () => {
-    sound.playPump();
-    setCupSugar((prev) => (prev === 0 ? 50 : prev === 50 ? 100 : 0));
-  };
-
   const handleAddIce = () => {
     sound.playIce();
     setCupIce((prev) => (prev >= 3 ? 0 : prev + 1));
@@ -426,7 +408,7 @@ export default function App() {
         sound.playTingTing();
         setStatusBanner('Tiền đã ting-ting về tài khoản thật! Giao ly thôi!');
       }
-    }, 1500);
+    }, 1400);
   };
 
   const handleKickScammer = () => {
@@ -436,14 +418,12 @@ export default function App() {
     resetCup();
   };
 
-  // GIAO LY: LÀM SAI -> KHÁCH CHỬI THẲNG MẶT, KHÔNG TRẢ TIỀN (0đ) & ĐÁNH GIÁ 1-2 SAO!
   const handleServeCup = () => {
     if (!customer || customer.walkedAway) return;
 
-    const baseCost = cupSize === 'L' ? GAME_CONSTANTS.BASE_CUP_COST_L : GAME_CONSTANTS.BASE_CUP_COST_M;
-    const cupPrice = customer.wantSize === 'L' ? game.price + GAME_CONSTANTS.SIZE_L_EXTRA : game.price;
+    const baseCost = GAME_CONSTANTS.BASE_CUP_COST;
+    const cupPrice = game.price;
 
-    // Kiểm tra bill giả chưa check
     if (customer.isTransfer && customer.isFakeTransfer && !bankVerified && !game.upgrades.transfer_speaker) {
       sound.playFail();
       setGame((prev) => ({ ...prev, money: prev.money - baseCost }));
@@ -458,40 +438,24 @@ export default function App() {
       return;
     }
 
-    // Kiểm tra chi tiết từng tiêu chí pha chế
     const minZone = game.upgrades.smooth_tap ? GAME_CONSTANTS.TARGET_POUR_MIN - 3 : GAME_CONSTANTS.TARGET_POUR_MIN;
     const maxZone = game.upgrades.smooth_tap ? GAME_CONSTANTS.TARGET_POUR_MAX + 3 : GAME_CONSTANTS.TARGET_POUR_MAX;
 
     const errors = [];
-    if (cupSize !== customer.wantSize) errors.push(`sai Size (đặt ${customer.wantSize})`);
     if (cupFlavor !== customer.wantFlavor) errors.push(`sai vị (${FLAVORS[customer.wantFlavor].short})`);
-    if (cupSugar !== customer.wantSugar) errors.push(`sai đường (${customer.wantSugar}%)`);
-    if (cupIce !== customer.wantIce) errors.push(`sai đá`);
+    if (cupIce !== customer.wantIce) errors.push('sai mức đá');
 
     const toppingsMatch =
       customer.wantToppings.every((t) => cupToppings.includes(t)) &&
       cupToppings.length === customer.wantToppings.length;
     if (!toppingsMatch) errors.push('sai/thiếu topping');
 
-    if (customer.wantToppings.includes('brulee') && !torched) {
-      errors.push('quên khò lửa kem trứng');
-    }
-
-    const needsDome = customer.wantToppings.some((tid) => TOPPINGS.find((x) => x.id === tid)?.needsDomeLid);
-    if (lidType === 'none') {
-      errors.push('chưa đóng nắp');
-    } else if (needsDome && lidType !== 'dome') {
-      errors.push('dập màng làm bẹp kem (phải đậy Nắp cầu)');
-    } else if (!needsDome && lidType !== 'seal') {
-      errors.push('ly thường phải Dập màng kín');
-    }
-
     const pourOk = pourLevel >= minZone && pourLevel <= maxZone;
     if (pourLevel < 45 || pourLevel > 90) {
       errors.push('rót nước quá lệch vạch 70%');
     }
 
-    // NẾU CÓ LỖI SAI -> KHÁCH CHỬI & KHÔNG TRẢ TIỀN (0đ) + ĐÁNH GIÁ 1 SAO
+    // LÀM SAI -> KHÁCH CHỬI, KHÔNG TRẢ TIỀN (0đ) & ĐÁNH GIÁ 1⭐
     if (errors.length > 0) {
       sound.playFail();
       const scold = SCOLD_QUOTES[Math.floor(Math.random() * SCOLD_QUOTES.length)];
@@ -510,13 +474,12 @@ export default function App() {
       }));
 
       setCustomerMood('angry');
-      setStatusBanner(`💢 ${customer.archetype.name} CHỬI & KHÔNG TRẢ TIỀN (0đ): "${scold}" [${reasonText}] -> Đánh giá 1⭐!`);
+      setStatusBanner(`💢 ${customer.archetype.name} CHỬI & KHÔNG TRẢ TIỀN (0đ): "${scold}" [${reasonText}] -> 1⭐!`);
       setCustomer(null);
       resetCup();
       return;
     }
 
-    // LÀM ĐÚNG ORDER -> NHẬN TIỀN + ĐÁNH GIÁ 4-5 SAO
     const stars = pourOk ? 5 : 4;
     const flavorBonus = FLAVORS[cupFlavor]?.bonusTip || 0;
     let tip = stars === 5 ? 8000 + flavorBonus : 2000;
@@ -525,7 +488,7 @@ export default function App() {
     if (customer.archetype.isReviewer && stars === 5) {
       setGame((prev) => ({ ...prev, trendingBuff: 1 }));
       tip += 15000;
-      trendMsg = ' 🔥 Vy Review chấm 5⭐ -> LÊN XU HƯỚNG!';
+      trendMsg = ` 🔥 Vy Review khen ${displayShopName} 5⭐ -> LÊN XU HƯỚNG!`;
     }
 
     const appFee = customer.isAppOrder ? Math.round(cupPrice * GAME_CONSTANTS.APP_COMMISSION_RATE) : 0;
@@ -550,6 +513,18 @@ export default function App() {
     );
     setCustomer(null);
     resetCup();
+  };
+
+  const handleSaveShopName = () => {
+    const cleaned = nameInput.trim() || 'Tiệm Trà Sữa Chibi';
+    setGame((prev) => ({ ...prev, shopName: cleaned }));
+    setNameInput(cleaned);
+    setPhase('prep');
+  };
+
+  const handleRandomName = () => {
+    const picked = RANDOM_SHOP_NAMES[Math.floor(Math.random() * RANDOM_SHOP_NAMES.length)];
+    setNameInput(picked);
   };
 
   const handleBuyTopping = (t) => {
@@ -606,7 +581,8 @@ export default function App() {
   const handleResetAll = () => {
     localStorage.removeItem(SAVE_KEY);
     setGame(createInitialGameState());
-    setPhase('prep');
+    setNameInput('');
+    setPhase('naming');
     setDaySummary(EMPTY_SUMMARY);
     setDayReviews([]);
     setEodEvent(null);
@@ -617,13 +593,13 @@ export default function App() {
   const autoDetectedFake = Boolean(customer && customer.isTransfer && customer.isFakeTransfer && game.upgrades.transfer_speaker);
 
   return (
-    <div style={{ maxWidth: 880, margin: '0 auto', padding: '12px 10px 32px' }}>
+    <div style={{ maxWidth: 880, margin: '0 auto', padding: '10px 10px 30px' }}>
       {/* HEADER */}
       <header
         style={{
           background: 'linear-gradient(90deg, #fb923c, #f97316)',
-          borderRadius: 16,
-          padding: '11px 15px',
+          borderRadius: 15,
+          padding: '10px 14px',
           color: '#fff',
           display: 'flex',
           flexWrap: 'wrap',
@@ -635,8 +611,8 @@ export default function App() {
         }}
       >
         <div>
-          <div style={{ fontSize: 11, fontWeight: 700, opacity: 0.92 }}>QUÁN TRÀ SỮA CHIBI · VÔ HẠN NGÀY</div>
-          <h1 style={{ margin: '1px 0 0', fontSize: 19 }}>🧋 Tiệm Trà Sữa Barista Vỉa Hè</h1>
+          <div style={{ fontSize: 10.5, fontWeight: 700, opacity: 0.92 }}>TIỆM TRÀ SỮA CHIBI · VÔ HẠN NGÀY</div>
+          <h1 style={{ margin: '1px 0 0', fontSize: 19 }}>🧋 {displayShopName}</h1>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
@@ -652,9 +628,47 @@ export default function App() {
         </div>
       </header>
 
+      {/* MÀN HÌNH ĐẶT TÊN QUÁN */}
+      {phase === 'naming' && (
+        <section className="pop-in" style={{ background: '#ffffff', border: '3px solid #fb923c', borderRadius: 18, padding: 24, textAlign: 'center', maxWidth: 480, margin: '24px auto' }}>
+          <ChibiCustomer isBoss mood="happy" size={120} />
+          <h2 style={{ margin: '8px 0 6px', fontSize: 22, color: '#7c2d12' }}>Đặt Tên Quán Trà Sữa Của Bạn</h2>
+          <p style={{ margin: '0 0 16px', fontSize: 13.5, color: '#9a3412' }}>
+            Tên quán sẽ hiện trên bảng hiệu và sổ đánh giá của khách hàng!
+          </p>
+          <input
+            type="text"
+            maxLength={32}
+            placeholder="Ví dụ: Trà Sữa Cô Ba..."
+            value={nameInput}
+            onChange={(e) => setNameInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') handleSaveShopName(); }}
+            style={{
+              width: '100%',
+              padding: '12px 14px',
+              borderRadius: 10,
+              border: '2px solid #fdba74',
+              fontSize: 15,
+              fontWeight: 700,
+              color: '#431407',
+              marginBottom: 10,
+              outline: 'none',
+            }}
+          />
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button onClick={handleRandomName} style={{ flex: 1, padding: '11px', borderRadius: 10, border: '2px solid #fb923c', background: '#ffedd5', color: '#9a3412', fontWeight: 800, cursor: 'pointer' }}>
+              🎲 Gợi ý tên
+            </button>
+            <button onClick={handleSaveShopName} style={{ flex: 1.4, padding: '11px', borderRadius: 10, border: 'none', background: '#16a34a', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
+              Khai Trương Quán →
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* CẢNH BÁO QTE ĐÔ THỊ */}
       {urbanAlert > 0 && phase === 'playing' && (
-        <div className="siren-box" style={{ background: '#fef2f2', border: '3px solid #ef4444', borderRadius: 14, padding: '10px 14px', marginBottom: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+        <div className="siren-box" style={{ background: '#fef2f2', border: '3px solid #ef4444', borderRadius: 14, padding: '10px 14px', marginBottom: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
           <div>
             <div style={{ fontWeight: 900, fontSize: 15, color: '#b91c1c' }}>🚨 TRẬT TỰ ĐÔ THỊ ĐANG TỚI! ({urbanAlert}s)</div>
             <div style={{ fontSize: 12.5, color: '#7f1d1d' }}>Cất bảng hiệu gấp kẻo bị thu & phạt {formatVND(GAME_CONSTANTS.URBAN_FINE)}!</div>
@@ -668,17 +682,25 @@ export default function App() {
         </div>
       )}
 
-      {/* MÀN HÌNH CHUẨN BỊ */}
+      {/* MÀN HÌNH CHUẨN BỊ ĐẦU NGÀY */}
       {phase === 'prep' && (
         <section className="pop-in" style={{ background: '#ffffff', border: '2px solid #fed7aa', borderRadius: 18, padding: 18 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 14 }}>
-            <ChibiCustomer isBoss mood={game.hasSign ? 'happy' : 'shocked'} size={100} />
+            <ChibiCustomer isBoss mood={game.hasSign ? 'happy' : 'shocked'} size={96} />
             <div style={{ flex: 1, minWidth: 220 }}>
-              <h2 style={{ margin: '0 0 4px', fontSize: 19 }}>Chuẩn bị mở quán Ngày {game.day}</h2>
-              <div style={{ fontSize: 13, color: '#78350f', lineHeight: 1.5 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <h2 style={{ margin: 0, fontSize: 19 }}>{displayShopName} — Ngày {game.day}</h2>
+                <button
+                  onClick={() => { setNameInput(displayShopName); setPhase('naming'); }}
+                  style={{ padding: '3px 8px', borderRadius: 7, border: '1px solid #fdba74', background: '#fff7ed', color: '#9a3412', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                >
+                  ✏️ Đổi tên
+                </button>
+              </div>
+              <div style={{ fontSize: 13, color: '#78350f', lineHeight: 1.5, marginTop: 4 }}>
                 {!game.hasSign && <div style={{ color: '#dc2626', fontWeight: 700 }}>⚠️ Đang mất bảng hiệu! Hãy vào Shop làm lại.</div>}
-                {avgRating < 3.2 && <div style={{ color: '#b91c1c', fontWeight: 700 }}>⚠️ Điểm đánh giá đang thấp ({avgRating.toFixed(1)}⭐), khách sẽ hơi vắng!</div>}
-                Nhớ đọc kỹ <strong>Tem Bill</strong>: làm sai khách chửi, đánh giá 1⭐ và không trả tiền!
+                {avgRating < 3.2 && <div style={{ color: '#b91c1c', fontWeight: 700 }}>⚠️ Đánh giá đang thấp ({avgRating.toFixed(1)}⭐), khách sẽ hơi vắng!</div>}
+                Làm sai order khách sẽ chửi, đánh giá 1⭐ và không trả tiền!
               </div>
             </div>
           </div>
@@ -686,7 +708,7 @@ export default function App() {
           {/* Set giá (Ẩn gợi ý) */}
           <div style={{ background: '#fff7ed', border: '2px solid #fdba74', borderRadius: 14, padding: 14, marginBottom: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <strong style={{ fontSize: 14.5 }}>🏷️ Set giá bán (Size M / Size L +{formatVND(GAME_CONSTANTS.SIZE_L_EXTRA)}):</strong>
+              <strong style={{ fontSize: 14.5 }}>🏷️ Set giá bán mỗi ly:</strong>
               <span style={{ fontSize: 21, fontWeight: 900, color: '#c2410c' }}>{formatVND(game.price)}</span>
             </div>
             <input
@@ -705,10 +727,9 @@ export default function App() {
             </div>
           </div>
 
-          {/* Đánh giá gần đây */}
           {game.recentReviews && game.recentReviews.length > 0 && (
             <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '8px 12px', marginBottom: 14, fontSize: 12 }}>
-              <div style={{ fontWeight: 800, color: '#92400e', marginBottom: 3 }}>💬 Đánh giá gần đây của quán:</div>
+              <div style={{ fontWeight: 800, color: '#92400e', marginBottom: 3 }}>💬 Đánh giá gần đây:</div>
               {game.recentReviews.slice(0, 2).map((r, idx) => (
                 <div key={idx} style={{ marginBottom: 2 }}>
                   {'⭐'.repeat(r.stars)} <strong>{r.customer}:</strong> “{r.text}”
@@ -728,72 +749,64 @@ export default function App() {
         </section>
       )}
 
-      {/* MÀN HÌNH PHA CHẾ */}
+      {/* MÀN HÌNH ĐANG BÁN HÀNG (GỌN - NHANH - FULL TOPPING) */}
       {phase === 'playing' && (
         <main>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', border: '1px solid #fed7aa', borderRadius: 12, padding: '7px 12px', marginBottom: 10, fontSize: 12.5, fontWeight: 700 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', border: '1px solid #fed7aa', borderRadius: 12, padding: '6px 12px', marginBottom: 10, fontSize: 12.5, fontWeight: 700 }}>
             <span>⏱️ Còn: <strong style={{ color: timeLeft <= 12 ? '#dc2626' : '#ea580c' }}>{timeLeft}s</strong></span>
-            <span>🏷️ Size M: {formatVND(game.price)}</span>
-            <span>✅ {daySummary.cupsSold} đúng · 💢 {daySummary.cupsRejected} bị chửi</span>
+            <span>🏷️ Giá: {formatVND(game.price)}</span>
+            <span>✅ {daySummary.cupsSold} đúng · 💢 {daySummary.cupsRejected} sai</span>
           </div>
 
-          {/* KHU VỰC KHÁCH + TEM BILL DÁN LY */}
-          <div style={{ background: 'linear-gradient(180deg, #fffbeb 0%, #ffedd5 100%)', border: '2px solid #fdba74', borderRadius: 16, padding: 12, marginBottom: 12, minHeight: 146, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          {/* KHU VỰC KHÁCH + TEM BILL GỌN */}
+          <div style={{ background: 'linear-gradient(180deg, #fffbeb 0%, #ffedd5 100%)', border: '2px solid #fdba74', borderRadius: 14, padding: 10, marginBottom: 10, minHeight: 126, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             {customer ? (
               <>
                 <div style={{ textAlign: 'center' }}>
-                  <ChibiCustomer archetype={customer.archetype} mood={customerMood} size={102} />
-                  <div style={{ fontSize: 11.5, fontWeight: 800, color: '#7c2d12' }}>{customer.archetype.name}</div>
+                  <ChibiCustomer archetype={customer.archetype} mood={customerMood} size={88} />
+                  <div style={{ fontSize: 11, fontWeight: 800, color: '#7c2d12' }}>{customer.archetype.name}</div>
                 </div>
 
                 <div style={{ flex: 1, minWidth: 210 }}>
-                  <div style={{ fontSize: 13, fontStyle: 'italic', marginBottom: 6, color: '#431407' }}>“{customer.quote}”</div>
+                  <div style={{ fontSize: 12.5, fontStyle: 'italic', marginBottom: 5, color: '#431407' }}>“{customer.quote}”</div>
 
                   {!customer.walkedAway && (
                     <div className="receipt-ticket">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed #94a3b8', paddingBottom: 3, marginBottom: 4, fontSize: 11, fontWeight: 800 }}>
-                        <span>{customer.isAppOrder ? '📱 ĐƠN APP (-20%)' : '🧾 TEM ORDER'}</span>
-                        <span>SIZE {customer.wantSize}</span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 800, marginBottom: 3 }}>
+                        <span style={{ color: '#c2410c', fontSize: 13 }}>{FLAVORS[customer.wantFlavor].name}</span>
+                        <span>{customer.isAppOrder ? '📱 APP (-20%)' : '🧾 ORDER'}</span>
                       </div>
-                      <div style={{ fontSize: 13, fontWeight: 900, color: '#c2410c' }}>
-                        {FLAVORS[customer.wantFlavor].name}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: 11.5, fontWeight: 800 }}>
+                        <span>🧊 {ICE_LEVELS.find((i) => i.level === customer.wantIce)?.label}</span>
+                        <span>•</span>
+                        <span>
+                          {customer.wantToppings.map((tid) => {
+                            const t = TOPPINGS.find((x) => x.id === tid);
+                            return `${t.icon}${t.short}`;
+                          }).join(' + ')}
+                        </span>
                       </div>
-                      <div style={{ fontSize: 11.5, fontWeight: 700, marginTop: 2 }}>
-                        • {customer.wantSugar}% Đường · {ICE_LEVELS.find((i) => i.level === customer.wantIce)?.label}
-                      </div>
-                      <div style={{ fontSize: 11.5, fontWeight: 700, marginTop: 2 }}>
-                        • Topping:{' '}
-                        {customer.wantToppings.map((tid) => {
-                          const t = TOPPINGS.find((x) => x.id === tid);
-                          return `${t.icon}${t.short}`;
-                        }).join(', ')}
-                      </div>
-                      {customer.wantToppings.some((tid) => TOPPINGS.find((x) => x.id === tid)?.needsDomeLid) && (
-                        <div style={{ fontSize: 10.5, color: '#0369a1', fontWeight: 800, marginTop: 2 }}>
-                          * Có lớp kem/oreo → Đậy NẮP CẦU!
-                        </div>
-                      )}
                     </div>
                   )}
 
                   {!customer.walkedAway && (
-                    <div style={{ height: 7, background: '#fed7aa', borderRadius: 99, overflow: 'hidden', marginTop: 7 }}>
+                    <div style={{ height: 6, background: '#fed7aa', borderRadius: 99, overflow: 'hidden', marginTop: 6 }}>
                       <div style={{ height: '100%', width: `${(customer.patienceLeft / customer.maxPatience) * 100}%`, background: customer.patienceLeft <= 8 ? '#ef4444' : '#22c55e', transition: 'width 0.4s linear' }} />
                     </div>
                   )}
 
                   {!customer.walkedAway && customer.isTransfer && (
-                    <div style={{ marginTop: 7, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <div style={{ marginTop: 6, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                       {autoDetectedFake ? (
                         <>
-                          <span style={{ fontSize: 12, fontWeight: 800, color: '#dc2626' }}>🔊 Loa báo: BILL GIẢ!</span>
+                          <span style={{ fontSize: 11.5, fontWeight: 800, color: '#dc2626' }}>🔊 Loa báo: BILL GIẢ!</span>
                           <button onClick={handleKickScammer} style={kickBtn}>Đuổi khách lừa đảo!</button>
                         </>
                       ) : bankVerified && customer.isFakeTransfer ? (
                         <button onClick={handleKickScammer} style={kickBtn}>🚫 Đuổi kẻ dùng bill giả!</button>
                       ) : !bankVerified && !game.upgrades.transfer_speaker ? (
-                        <button disabled={checkingBank} onClick={handleCheckBank} style={{ padding: '5px 10px', borderRadius: 8, border: 'none', background: '#2563eb', color: '#fff', fontWeight: 700, fontSize: 11.5, cursor: 'pointer' }}>
-                          {checkingBank ? 'Đang check...' : '🔍 Check app ngân hàng (1.5s)'}
+                        <button disabled={checkingBank} onClick={handleCheckBank} style={{ padding: '4px 10px', borderRadius: 7, border: 'none', background: '#2563eb', color: '#fff', fontWeight: 700, fontSize: 11.5, cursor: 'pointer' }}>
+                          {checkingBank ? 'Đang check...' : '🔍 Check app ngân hàng'}
                         </button>
                       ) : (
                         <span style={{ fontSize: 11.5, fontWeight: 700, color: '#15803d' }}>✓ Chuyển khoản thật!</span>
@@ -807,86 +820,37 @@ export default function App() {
             )}
           </div>
 
-          {/* QUẦY PHA CHẾ BARISTA */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(275px, 1fr))', gap: 12, background: '#ffffff', border: '2px solid #fed7aa', borderRadius: 16, padding: 12, marginBottom: 10 }}>
-            {/* CỘT TRÁI: LY + SIZE + ĐƯỜNG + ĐÓNG NẮP + GIAO */}
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-              <MilkTeaCup
-                size={cupSize}
-                flavorId={cupFlavor}
-                fillPercent={pourLevel}
-                iceLevel={cupIce}
-                toppings={cupToppings}
-                torched={torched}
-                lidType={lidType}
-                isPouring={isPouring}
-                smoothTap={game.upgrades.smooth_tap}
-              />
-
-              {/* Size + Bơm Đường */}
-              <div style={{ display: 'flex', gap: 6, width: '100%' }}>
-                <button onClick={() => setCupSize('M')} style={{ ...miniBtn, background: cupSize === 'M' ? '#ea580c' : '#ffedd5', color: cupSize === 'M' ? '#fff' : '#7c2d12' }}>Size M</button>
-                <button onClick={() => setCupSize('L')} style={{ ...miniBtn, background: cupSize === 'L' ? '#ea580c' : '#ffedd5', color: cupSize === 'L' ? '#fff' : '#7c2d12' }}>Size L</button>
-                <button onClick={handlePumpSugar} style={{ ...miniBtn, flex: 1.5, background: '#fef3c7', color: '#92400e', border: '1.5px solid #f59e0b' }}>
-                  🍯 Đường: {cupSugar}%
-                </button>
+          {/* QUẦY PHA CHẾ: LY NHỎ GỌN + BÌNH NƯỚC + FULL KHAY INOX */}
+          <div style={{ background: '#ffffff', border: '2px solid #fed7aa', borderRadius: 16, padding: 12, marginBottom: 10 }}>
+            {/* Hàng trên: Ly nhỏ gọn bên trái + Bình nước có vòi bên phải */}
+            <div style={{ display: 'grid', gridTemplateColumns: '190px 1fr', gap: 12, alignItems: 'center', marginBottom: 12 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 7 }}>
+                <MilkTeaCup
+                  flavorId={cupFlavor}
+                  fillPercent={pourLevel}
+                  iceLevel={cupIce}
+                  toppings={cupToppings}
+                  isPouring={isPouring}
+                  smoothTap={game.upgrades.smooth_tap}
+                />
+                <div style={{ display: 'flex', gap: 6, width: '100%' }}>
+                  <button onClick={resetCup} style={{ flex: 0.8, padding: '7px 4px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#f8fafc', color: '#475569', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}>
+                    🗑️ Đổ
+                  </button>
+                  <button disabled={!customer || customer.walkedAway} onClick={handleServeCup} style={{ flex: 1.6, padding: '8px 6px', borderRadius: 8, border: 'none', background: '#16a34a', color: '#fff', fontSize: 12.5, fontWeight: 800, cursor: 'pointer' }}>
+                    ✅ Giao Ly
+                  </button>
+                </div>
               </div>
 
-              {/* Khò lửa (chỉ hiện khi có Kem trứng nướng) */}
-              {cupToppings.includes('brulee') && (
-                <button
-                  disabled={torched}
-                  onClick={() => { sound.playTorch(); setTorched(true); }}
-                  style={{ width: '100%', padding: '7px', borderRadius: 8, border: 'none', background: torched ? '#94a3b8' : '#f97316', color: '#fff', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}
-                >
-                  {torched ? '✓ Đã khò cháy mặt kem trứng' : '🔥 Bấm Khò Lửa Kem Trứng'}
-                </button>
-              )}
-
-              {/* Đóng nắp: Máy dập màng vs Nắp cầu */}
-              <div style={{ display: 'flex', gap: 6, width: '100%' }}>
-                <button
-                  onClick={() => { sound.playSeal(); setLidType('seal'); }}
-                  style={{ ...miniBtn, background: lidType === 'seal' ? '#16a34a' : '#f1f5f9', color: lidType === 'seal' ? '#fff' : '#334155', border: '1.5px solid #94a3b8' }}
-                >
-                  🎞️ Dập màng
-                </button>
-                <button
-                  onClick={() => { sound.playSeal(); setLidType('dome'); }}
-                  style={{ ...miniBtn, background: lidType === 'dome' ? '#0284c7' : '#f1f5f9', color: lidType === 'dome' ? '#fff' : '#334155', border: '1.5px solid #94a3b8' }}
-                >
-                  🥣 Nắp cầu
-                </button>
-              </div>
-
-              <div style={{ display: 'flex', gap: 6, width: '100%' }}>
-                <button onClick={resetCup} style={{ ...miniBtn, background: '#f8fafc', color: '#475569', border: '1px solid #cbd5e1' }}>🗑️ Làm lại</button>
-                <button disabled={!customer || customer.walkedAway} onClick={handleServeCup} style={{ ...miniBtn, flex: 1.8, background: '#16a34a', color: '#fff', fontSize: 13.5 }}>
-                  ✅ Giao Ly Cho Khách
-                </button>
-              </div>
-            </div>
-
-            {/* CỘT PHẢI: 3 NHÓM BÌNH NƯỚC + 6 TAB KHAY INOX */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {/* 1. Dãy bình nước có vòi (3 nhóm) */}
+              {/* Dãy bình nước có vòi (3 nhóm) */}
               <div>
                 <div style={{ display: 'flex', gap: 5, marginBottom: 6 }}>
                   {DRINK_CATEGORIES.map((c) => (
                     <button
                       key={c.id}
                       onClick={() => setDrinkCat(c.id)}
-                      style={{
-                        flex: 1,
-                        padding: '5px 4px',
-                        borderRadius: 8,
-                        border: 'none',
-                        fontSize: 11,
-                        fontWeight: 800,
-                        cursor: 'pointer',
-                        background: drinkCat === c.id ? '#ea580c' : '#ffedd5',
-                        color: drinkCat === c.id ? '#fff' : '#7c2d12',
-                      }}
+                      style={{ flex: 1, padding: '5px 4px', borderRadius: 8, border: 'none', fontSize: 11, fontWeight: 800, cursor: 'pointer', background: drinkCat === c.id ? '#ea580c' : '#ffedd5', color: drinkCat === c.id ? '#fff' : '#7c2d12' }}
                     >
                       {c.label}
                     </button>
@@ -909,67 +873,46 @@ export default function App() {
                     ))}
                 </div>
               </div>
+            </div>
 
-              {/* 2. Khay Inox Đá & 6 Nhóm Topping */}
-              <div>
-                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 6 }}>
-                  {TOPPING_GROUPS.map((g) => (
-                    <button
-                      key={g.id}
-                      onClick={() => setTopGroup(g.id)}
-                      style={{
-                        padding: '4px 7px',
-                        borderRadius: 7,
-                        border: 'none',
-                        fontSize: 10.5,
-                        fontWeight: 800,
-                        cursor: 'pointer',
-                        background: topGroup === g.id ? '#475569' : '#e2e8f0',
-                        color: topGroup === g.id ? '#fff' : '#334155',
-                      }}
-                    >
-                      {g.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="inox-counter">
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 7 }}>
-                    {/* Khay đá luôn cố định ở ô đầu */}
-                    <button onClick={handleAddIce} className="inox-tray">
-                      <span style={{ position: 'absolute', top: 3, right: 5, fontSize: 10, fontWeight: 800, color: '#0369a1' }}>{cupIce}/3</span>
-                      <div style={{ fontSize: 28, lineHeight: 1.1 }}>🧊</div>
-                      <div style={{ fontSize: 10.5, fontWeight: 800, color: '#0f172a', marginTop: 3 }}>
-                        {cupIce === 0 ? 'Đá viên' : ICE_LEVELS[cupIce - 1].label}
-                      </div>
-                    </button>
-
-                    {/* Topping theo tab đang chọn */}
-                    {TOPPINGS.filter((t) => t.group === topGroup && game.unlockedToppings[t.id]).map((t) => {
-                      const qty = game.stock[t.id] || 0;
-                      const added = cupToppings.includes(t.id);
-                      return (
-                        <div key={t.id} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                          <button
-                            disabled={added}
-                            onClick={() => handleAddTopping(t)}
-                            className={`inox-tray ${added ? 'inox-tray-active' : qty === 0 ? 'inox-tray-empty' : ''}`}
-                            style={{ width: '100%' }}
-                          >
-                            <span style={{ position: 'absolute', top: 3, right: 5, fontSize: 10, fontWeight: 800, color: qty === 0 ? '#dc2626' : '#334155' }}>x{qty}</span>
-                            <div style={{ fontSize: 28, lineHeight: 1.1 }}>{t.icon}</div>
-                            <div style={{ fontSize: 10.5, fontWeight: 800, color: '#0f172a', marginTop: 3 }}>{t.short}</div>
-                          </button>
-                          {qty === 0 && (
-                            <button onClick={() => handleUrgentRestock(t)} style={{ padding: '2px 3px', borderRadius: 5, border: 'none', background: '#dc2626', color: '#fff', fontSize: 9, fontWeight: 700, cursor: 'pointer' }}>
-                              ⚡ Gấp {formatVND(t.urgentPrice)}
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
+            {/* Hàng dưới: SHOW FULL TẤT CẢ TOPPING ĐÃ MỞ TRÊN KHAY INOX (Không cần đổi tab) */}
+            <div className="inox-counter">
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))', gap: 6 }}>
+                {/* Khay Đá */}
+                <button onClick={handleAddIce} className="inox-tray">
+                  <span style={{ position: 'absolute', top: 3, right: 5, fontSize: 10, fontWeight: 800, color: '#0369a1' }}>{cupIce}/3</span>
+                  <div style={{ fontSize: 26, lineHeight: 1.1 }}>🧊</div>
+                  <div style={{ fontSize: 10.5, fontWeight: 800, color: '#0f172a', marginTop: 3 }}>
+                    {cupIce === 0 ? 'Đá viên' : ICE_LEVELS[cupIce - 1].label}
                   </div>
-                </div>
+                </button>
+
+                {/* Show FULL toàn bộ topping đã mở khóa */}
+                {TOPPINGS.filter((t) => game.unlockedToppings[t.id]).map((t) => {
+                  const qty = game.stock[t.id] || 0;
+                  const added = cupToppings.includes(t.id);
+                  return (
+                    <div key={t.id} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <button
+                        disabled={added}
+                        onClick={() => handleAddTopping(t)}
+                        className={`inox-tray ${added ? 'inox-tray-active' : qty === 0 ? 'inox-tray-empty' : ''}`}
+                        style={{ width: '100%' }}
+                      >
+                        <span style={{ position: 'absolute', top: 3, right: 5, fontSize: 10, fontWeight: 800, color: qty === 0 ? '#dc2626' : '#334155' }}>x{qty}</span>
+                        <div style={{ fontSize: 26, lineHeight: 1.1 }}>{t.icon}</div>
+                        <div style={{ fontSize: 10, fontWeight: 800, color: '#0f172a', marginTop: 3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
+                          {t.short}
+                        </div>
+                      </button>
+                      {qty === 0 && (
+                        <button onClick={() => handleUrgentRestock(t)} style={{ padding: '2px 3px', borderRadius: 5, border: 'none', background: '#dc2626', color: '#fff', fontSize: 9, fontWeight: 700, cursor: 'pointer' }}>
+                          ⚡ Gấp {formatVND(t.urgentPrice)}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -983,10 +926,10 @@ export default function App() {
       {/* PHÁ SẢN */}
       {phase === 'bankrupt' && (
         <section className="pop-in" style={{ background: '#ffffff', border: '3px solid #dc2626', borderRadius: 18, padding: 24, textAlign: 'center' }}>
-          <ChibiCustomer isBoss mood="shocked" size={130} />
-          <h2 style={{ fontSize: 23, margin: '8px 0', color: '#b91c1c' }}>💸 PHÁ SẢN Ở NGÀY {game.day}!</h2>
+          <ChibiCustomer isBoss mood="shocked" size={125} />
+          <h2 style={{ fontSize: 23, margin: '8px 0', color: '#b91c1c' }}>💸 {displayShopName} PHÁ SẢN Ở NGÀY {game.day}!</h2>
           <p style={{ fontSize: 14, color: '#431407', lineHeight: 1.6, maxWidth: 480, margin: '0 auto 16px' }}>
-            Quỹ của bạn đã cạn ({formatVND(game.money)}). Rút kinh nghiệm làm đúng tem bill kẻo khách chửi không trả tiền nha!
+            Quỹ của bạn đã cạn ({formatVND(game.money)}). Rút kinh nghiệm pha chuẩn và bớt sa đà sới bài nha!
           </p>
           <button onClick={handleResetAll} style={{ padding: '12px 24px', borderRadius: 12, border: 'none', background: '#ea580c', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
             🔄 Mở Quán Lại Từ Đầu
@@ -996,6 +939,7 @@ export default function App() {
 
       {phase === 'summary' && (
         <DaySummaryModal
+          shopName={displayShopName}
           day={game.day}
           money={game.money}
           avgRating={avgRating}
@@ -1030,5 +974,4 @@ export default function App() {
 }
 
 const statPill = { background: 'rgba(255,255,255,0.2)', padding: '5px 10px', borderRadius: 99, fontSize: 12.5, fontWeight: 800 };
-const miniBtn = { flex: 1, padding: '8px 6px', borderRadius: 8, border: 'none', fontWeight: 800, fontSize: 12, cursor: 'pointer' };
-const kickBtn = { padding: '5px 11px', borderRadius: 8, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 800, fontSize: 11.5, cursor: 'pointer' };
+const kickBtn = { padding: '4px 10px', borderRadius: 7, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 800, fontSize: 11.5, cursor: 'pointer' };

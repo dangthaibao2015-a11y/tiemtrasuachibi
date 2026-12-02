@@ -2,6 +2,7 @@ import React from 'react';
 import { GAME_CONSTANTS, formatVND } from '../data/gameConfig';
 
 export default function DaySummaryModal({
+  shopName,
   day,
   money,
   avgRating,
@@ -28,7 +29,7 @@ export default function DaySummaryModal({
     <div style={overlayStyle}>
       <div style={modalStyle} className="pop-in">
         <div style={{ textAlign: 'center', marginBottom: 10 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#c2410c' }}>SAO KÊ & ĐÁNH GIÁ CUỐI NGÀY</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: '#c2410c' }}>{shopName.toUpperCase()}</div>
           <h2 style={{ margin: '3px 0 0', fontSize: 21, color: '#431407' }}>
             Tổng Kết Ngày {day} · ⭐ {avgRating.toFixed(1)}
           </h2>
@@ -46,7 +47,7 @@ export default function DaySummaryModal({
         )}
 
         <div style={{ background: '#ffffff', borderRadius: 12, border: '1px solid #fed7aa', padding: 11, marginBottom: 12 }}>
-          <Row label="Ly giao thành công / Bị chửi trả lại" value={`${summary.cupsSold} đúng · ${summary.cupsRejected} sai (0đ)`} />
+          <Row label="Ly giao đúng / Bị chửi trả lại" value={`${summary.cupsSold} đúng · ${summary.cupsRejected} sai (0đ)`} />
           <Row label="Doanh thu bán nước" value={`+${formatVND(summary.revenue)}`} color="#15803d" />
           <Row label="Tiền tip khách thưởng" value={`+${formatVND(summary.tips)}`} color="#15803d" />
           <Row label="Chiết khấu đơn App (20%)" value={`-${formatVND(summary.appFee)}`} color="#b91c1c" />
@@ -54,7 +55,7 @@ export default function DaySummaryModal({
           <Row label="Bị lừa (CK giả / lừa đảo)" value={`-${formatVND(summary.scamLoss)}`} color="#dc2626" />
           <Row label="Tiền phạt đô thị / sự cố" value={`-${formatVND(summary.penalties)}`} color="#dc2626" />
           <Row
-            label="Đỏ đen (Bài Cào / Xì Dách)"
+            label="Đỏ đen (Bầu Cua / Bài Cào / Xì Dách)"
             value={summary.gamblingNet >= 0 ? `+${formatVND(summary.gamblingNet)}` : formatVND(summary.gamblingNet)}
             color={summary.gamblingNet >= 0 ? '#15803d' : '#dc2626'}
           />
@@ -63,7 +64,6 @@ export default function DaySummaryModal({
           <Row label="TIỀN QUỸ HIỆN TẠI" value={formatVND(money)} color={money >= GAME_CONSTANTS.MILESTONE_MONEY ? '#15803d' : '#9a3412'} bold />
         </div>
 
-        {/* Sổ đánh giá của khách trong ngày */}
         {dayReviews.length > 0 && (
           <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '8px 10px', marginBottom: 12, maxHeight: 110, overflowY: 'auto' }}>
             <div style={{ fontSize: 11.5, fontWeight: 800, color: '#92400e', marginBottom: 4 }}>💬 Đánh giá mới hôm nay:</div>
@@ -78,7 +78,7 @@ export default function DaySummaryModal({
         {!isBankrupt && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
             <button onClick={onOpenShop} style={{ ...actionBtn, background: '#f97316' }}>🛒 Chợ & Mở Món</button>
-            <button onClick={onOpenGambling} style={{ ...actionBtn, background: '#059669' }}>🃏 Sới Bài (Đỏ đen)</button>
+            <button onClick={onOpenGambling} style={{ ...actionBtn, background: '#059669' }}>🎲 Sới Đỏ Đen</button>
           </div>
         )}
 
