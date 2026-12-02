@@ -39,6 +39,7 @@ export const DRINK_CATEGORIES = [
 export const FLAVORS = {
   classic: {
     defaultPrice: 30000,
+    marketPrice: 30000, // Phân khúc bình dân (25k-35k đẹp)
     id: 'classic',
     category: 'milktea',
     name: 'Trà Sữa Truyền Thống',
@@ -53,6 +54,7 @@ export const FLAVORS = {
   },
   thai_green: {
     defaultPrice: 32000,
+    marketPrice: 32000, // Bình dân (26k-36k đẹp)
     id: 'thai_green',
     category: 'milktea',
     name: 'Trà Sữa Thái Xanh',
@@ -66,7 +68,8 @@ export const FLAVORS = {
     allowedGroups: ['pearl', 'jelly', 'pudding', 'cream'],
   },
   brown_sugar: {
-    defaultPrice: 35000,
+    defaultPrice: 38000,
+    marketPrice: 40000, // Tầm trung (35k-46k đẹp)
     id: 'brown_sugar',
     category: 'milktea',
     name: 'Sữa Tươi Đường Đen',
@@ -80,7 +83,8 @@ export const FLAVORS = {
     allowedGroups: ['pearl', 'pudding', 'cream', 'taro'],
   },
   oolong_roasted: {
-    defaultPrice: 35000,
+    defaultPrice: 38000,
+    marketPrice: 40000, // Tầm trung (35k-46k đẹp)
     id: 'oolong_roasted',
     category: 'milktea',
     name: 'Trà Sữa Ô Long Nướng',
@@ -94,7 +98,8 @@ export const FLAVORS = {
     allowedGroups: ['pearl', 'jelly', 'pudding', 'cream', 'taro'],
   },
   matcha_latte: {
-    defaultPrice: 38000,
+    defaultPrice: 46000,
+    marketPrice: 50000, // Cao cấp / Hot trend (45k-58k vẫn mua bình thường)
     id: 'matcha_latte',
     category: 'matcha_coffee',
     name: 'Matcha Latte',
@@ -110,6 +115,7 @@ export const FLAVORS = {
   },
   salt_coffee: {
     defaultPrice: 32000,
+    marketPrice: 33000, // Bình dân (26k-38k đẹp)
     id: 'salt_coffee',
     category: 'matcha_coffee',
     name: 'Cà Phê Muối',
@@ -125,6 +131,7 @@ export const FLAVORS = {
   },
   milo_dam: {
     defaultPrice: 30000,
+    marketPrice: 30000, // Bình dân học sinh (24k-35k đẹp)
     id: 'milo_dam',
     category: 'matcha_coffee',
     name: 'Milo Dầm',
@@ -138,7 +145,8 @@ export const FLAVORS = {
     allowedGroups: ['pearl', 'pudding', 'cream', 'fruit'],
   },
   peach_tea: {
-    defaultPrice: 34000,
+    defaultPrice: 36000,
+    marketPrice: 39000, // Tầm trung (34k-45k đẹp)
     id: 'peach_tea',
     category: 'fruit_tea',
     name: 'Trà Đào Cam Sả',
@@ -152,7 +160,8 @@ export const FLAVORS = {
     allowedGroups: ['jelly', 'fruit', 'pearl'],
   },
   soursop_tea: {
-    defaultPrice: 38000,
+    defaultPrice: 48000,
+    marketPrice: 52000, // Cao cấp / Hot trend (46k-60k vẫn mua bình thường)
     id: 'soursop_tea',
     category: 'fruit_tea',
     name: 'Trà Mãng Cầu Hot Trend',
@@ -177,31 +186,31 @@ export const TOPPING_GROUPS = [
 ];
 
 export const TOPPINGS = [
-  { id: 'pearl', group: 'pearl', name: 'Trân châu đen', short: 'TC Đen', unlockDay: 1, packPrice: 30000, packQty: 10, urgentPrice: 45000, icon: '⚫', unlockedByDefault: true, initialStock: 10 },
-  { id: 'white_pearl', group: 'pearl', name: 'Trân châu trắng (3Q)', short: 'TC Trắng', unlockDay: 2, packPrice: 35000, packQty: 10, urgentPrice: 52000, icon: '⚪', unlockedByDefault: false, initialStock: 0 },
-  { id: 'golden_pearl', group: 'pearl', name: 'Trân châu hoàng kim', short: 'TC Hoàng Kim', unlockDay: 3, packPrice: 38000, packQty: 10, urgentPrice: 56000, icon: '🟡', unlockedByDefault: false, initialStock: 0 },
-  { id: 'brown_sugar_pearl', group: 'pearl', name: 'Trân châu đường đen', short: 'TC Đường Đen', unlockDay: 5, packPrice: 42000, packQty: 10, urgentPrice: 62000, icon: '🟤', unlockedByDefault: false, initialStock: 0 },
+  { id: 'pearl', group: 'pearl', name: 'Trân châu đen', short: 'TC Đen', marketPrice: 6000, unlockDay: 1, packPrice: 30000, packQty: 10, urgentPrice: 45000, icon: '⚫', unlockedByDefault: true, initialStock: 10 },
+  { id: 'white_pearl', group: 'pearl', name: 'Trân châu trắng (3Q)', short: 'TC Trắng', marketPrice: 7000, unlockDay: 2, packPrice: 35000, packQty: 10, urgentPrice: 52000, icon: '⚪', unlockedByDefault: false, initialStock: 0 },
+  { id: 'golden_pearl', group: 'pearl', name: 'Trân châu hoàng kim', short: 'TC Hoàng Kim', marketPrice: 7500, unlockDay: 3, packPrice: 38000, packQty: 10, urgentPrice: 56000, icon: '🟡', unlockedByDefault: false, initialStock: 0 },
+  { id: 'brown_sugar_pearl', group: 'pearl', name: 'Trân châu đường đen', short: 'TC Đường Đen', marketPrice: 8000, unlockDay: 5, packPrice: 42000, packQty: 10, urgentPrice: 62000, icon: '🟤', unlockedByDefault: false, initialStock: 0 },
 
-  { id: 'coconut_jelly', group: 'jelly', name: 'Thạch dừa', short: 'Thạch dừa', unlockDay: 2, packPrice: 28000, packQty: 10, urgentPrice: 42000, icon: '⬜', unlockedByDefault: false, initialStock: 0 },
-  { id: 'grass_jelly', group: 'jelly', name: 'Sương sáo', short: 'Sương sáo', unlockDay: 2, packPrice: 30000, packQty: 10, urgentPrice: 45000, icon: '⬛', unlockedByDefault: false, initialStock: 0 },
-  { id: 'water_chestnut', group: 'jelly', name: 'Thạch củ năng', short: 'Củ năng', unlockDay: 4, packPrice: 40000, packQty: 8, urgentPrice: 60000, icon: '🔴', unlockedByDefault: false, initialStock: 0 },
-  { id: 'popping_boba', group: 'jelly', name: 'Thạch nổ', short: 'Thạch nổ', unlockDay: 6, packPrice: 46000, packQty: 8, urgentPrice: 68000, icon: '🫧', unlockedByDefault: false, initialStock: 0 },
+  { id: 'coconut_jelly', group: 'jelly', name: 'Thạch dừa', short: 'Thạch dừa', marketPrice: 6000, unlockDay: 2, packPrice: 28000, packQty: 10, urgentPrice: 42000, icon: '⬜', unlockedByDefault: false, initialStock: 0 },
+  { id: 'grass_jelly', group: 'jelly', name: 'Sương sáo', short: 'Sương sáo', marketPrice: 6000, unlockDay: 2, packPrice: 30000, packQty: 10, urgentPrice: 45000, icon: '⬛', unlockedByDefault: false, initialStock: 0 },
+  { id: 'water_chestnut', group: 'jelly', name: 'Thạch củ năng', short: 'Củ năng', marketPrice: 8500, unlockDay: 4, packPrice: 40000, packQty: 8, urgentPrice: 60000, icon: '🔴', unlockedByDefault: false, initialStock: 0 },
+  { id: 'popping_boba', group: 'jelly', name: 'Thạch nổ', short: 'Thạch nổ', marketPrice: 9500, unlockDay: 6, packPrice: 46000, packQty: 8, urgentPrice: 68000, icon: '🫧', unlockedByDefault: false, initialStock: 0 },
 
-  { id: 'pudding', group: 'pudding', name: 'Pudding trứng', short: 'Pudding', unlockDay: 1, packPrice: 38000, packQty: 8, urgentPrice: 58000, icon: '🍮', unlockedByDefault: true, initialStock: 6 },
-  { id: 'flan', group: 'pudding', name: 'Bánh flan', short: 'Bánh flan', unlockDay: 3, packPrice: 52000, packQty: 6, urgentPrice: 78000, icon: '🍰', unlockedByDefault: false, initialStock: 0 },
-  { id: 'tofu_pudding', group: 'pudding', name: 'Tàu hũ non', short: 'Tàu hũ', unlockDay: 7, packPrice: 45000, packQty: 8, urgentPrice: 68000, icon: '🥣', unlockedByDefault: false, initialStock: 0 },
+  { id: 'pudding', group: 'pudding', name: 'Pudding trứng', short: 'Pudding', marketPrice: 8000, unlockDay: 1, packPrice: 38000, packQty: 8, urgentPrice: 58000, icon: '🍮', unlockedByDefault: true, initialStock: 6 },
+  { id: 'flan', group: 'pudding', name: 'Bánh flan', short: 'Bánh flan', marketPrice: 12000, unlockDay: 3, packPrice: 52000, packQty: 6, urgentPrice: 78000, icon: '🍰', unlockedByDefault: false, initialStock: 0 },
+  { id: 'tofu_pudding', group: 'pudding', name: 'Tàu hũ non', short: 'Tàu hũ', marketPrice: 9500, unlockDay: 7, packPrice: 45000, packQty: 8, urgentPrice: 68000, icon: '🥣', unlockedByDefault: false, initialStock: 0 },
 
-  { id: 'cheese_jelly', group: 'cream', name: 'Thạch phô mai viên', short: 'Phô mai viên', unlockDay: 3, packPrice: 44000, packQty: 8, urgentPrice: 66000, icon: '🧀', unlockedByDefault: false, initialStock: 0 },
-  { id: 'cream_cheese', group: 'cream', name: 'Kem cheese', short: 'Kem cheese', unlockDay: 4, packPrice: 50000, packQty: 6, urgentPrice: 75000, icon: '☁️', unlockedByDefault: false, initialStock: 0 },
-  { id: 'brulee', group: 'cream', name: 'Kem trứng nướng', short: 'Kem trứng', unlockDay: 5, packPrice: 58000, packQty: 6, urgentPrice: 85000, icon: '🔥', unlockedByDefault: false, initialStock: 0 },
+  { id: 'cheese_jelly', group: 'cream', name: 'Thạch phô mai viên', short: 'Phô mai viên', marketPrice: 9500, unlockDay: 3, packPrice: 44000, packQty: 8, urgentPrice: 66000, icon: '🧀', unlockedByDefault: false, initialStock: 0 },
+  { id: 'cream_cheese', group: 'cream', name: 'Kem cheese', short: 'Kem cheese', marketPrice: 12000, unlockDay: 4, packPrice: 50000, packQty: 6, urgentPrice: 75000, icon: '☁️', unlockedByDefault: false, initialStock: 0 },
+  { id: 'brulee', group: 'cream', name: 'Kem trứng nướng', short: 'Kem trứng', marketPrice: 14000, unlockDay: 5, packPrice: 58000, packQty: 6, urgentPrice: 85000, icon: '🔥', unlockedByDefault: false, initialStock: 0 },
 
-  { id: 'taro_ball', group: 'taro', name: 'Khoai dẻo', short: 'Khoai dẻo', unlockDay: 5, packPrice: 45000, packQty: 8, urgentPrice: 68000, icon: '🍠', unlockedByDefault: false, initialStock: 0 },
-  { id: 'red_bean', group: 'taro', name: 'Đậu đỏ', short: 'Đậu đỏ', unlockDay: 6, packPrice: 36000, packQty: 10, urgentPrice: 54000, icon: '🫘', unlockedByDefault: false, initialStock: 0 },
-  { id: 'chia_seed', group: 'taro', name: 'Hạt chia', short: 'Hạt chia', unlockDay: 7, packPrice: 32000, packQty: 10, urgentPrice: 48000, icon: '🌱', unlockedByDefault: false, initialStock: 0 },
+  { id: 'taro_ball', group: 'taro', name: 'Khoai dẻo', short: 'Khoai dẻo', marketPrice: 9500, unlockDay: 5, packPrice: 45000, packQty: 8, urgentPrice: 68000, icon: '🍠', unlockedByDefault: false, initialStock: 0 },
+  { id: 'red_bean', group: 'taro', name: 'Đậu đỏ', short: 'Đậu đỏ', marketPrice: 7000, unlockDay: 6, packPrice: 36000, packQty: 10, urgentPrice: 54000, icon: '🫘', unlockedByDefault: false, initialStock: 0 },
+  { id: 'chia_seed', group: 'taro', name: 'Hạt chia', short: 'Hạt chia', marketPrice: 6500, unlockDay: 7, packPrice: 32000, packQty: 10, urgentPrice: 48000, icon: '🌱', unlockedByDefault: false, initialStock: 0 },
 
-  { id: 'aloe', group: 'fruit', name: 'Nha đam', short: 'Nha đam', unlockDay: 3, packPrice: 32000, packQty: 10, urgentPrice: 48000, icon: '🥒', unlockedByDefault: false, initialStock: 0 },
-  { id: 'peach', group: 'fruit', name: 'Đào miếng', short: 'Đào miếng', unlockDay: 4, packPrice: 55000, packQty: 6, urgentPrice: 82000, icon: '🍑', unlockedByDefault: false, initialStock: 0 },
-  { id: 'oreo', group: 'fruit', name: 'Oreo vụn', short: 'Oreo vụn', unlockDay: 5, packPrice: 42000, packQty: 8, urgentPrice: 64000, icon: '🍪', unlockedByDefault: false, initialStock: 0 },
+  { id: 'aloe', group: 'fruit', name: 'Nha đam', short: 'Nha đam', marketPrice: 6500, unlockDay: 3, packPrice: 32000, packQty: 10, urgentPrice: 48000, icon: '🥒', unlockedByDefault: false, initialStock: 0 },
+  { id: 'peach', group: 'fruit', name: 'Đào miếng', short: 'Đào miếng', marketPrice: 12500, unlockDay: 4, packPrice: 55000, packQty: 6, urgentPrice: 82000, icon: '🍑', unlockedByDefault: false, initialStock: 0 },
+  { id: 'oreo', group: 'fruit', name: 'Oreo vụn', short: 'Oreo vụn', marketPrice: 9000, unlockDay: 5, packPrice: 42000, packQty: 8, urgentPrice: 64000, icon: '🍪', unlockedByDefault: false, initialStock: 0 },
 ];
 
 export const ICE_LEVELS = [
@@ -414,16 +423,31 @@ export function formatTimeMMSS(totalSeconds) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-export function getPriceEvaluation(price) {
-  if (price < 30000) return { tier: 'cheap', spawnMs: 2400, walkAwayChance: 0.03 };
-  if (price < 45000) return { tier: 'medium', spawnMs: 3800, walkAwayChance: 0.12 };
-  if (price < 55000) return { tier: 'high', spawnMs: 6500, walkAwayChance: 0.45 };
-  // Giá từ 55k -> 80k+: càng đắt càng ế chỏng chơ (tỷ lệ quay xe tăng tuyến tính từ 70% -> 98%, chờ 9s -> 15s)
-  const overRatio = Math.min(1, (price - 55000) / 25000);
+// Đánh giá theo TỶ LỆ giá bán thực tế so với giá trị thị trường của từng món
+export function evaluatePriceRatio(ratio) {
+  if (ratio <= 0.9) {
+    // Rẻ hơn giá thị trường -> Khách kéo tới nườm nượp
+    return { tier: 'cheap', spawnMs: 2300, walkAwayChance: 0.02 };
+  }
+  if (ratio <= 1.15) {
+    // Sát giá thị trường của món đó -> Bán đều, khách vui vẻ mua
+    return { tier: 'fair', spawnMs: 3600, walkAwayChance: 0.09 };
+  }
+  if (ratio <= 1.35) {
+    // Hơi nhỉnh hơn mặt bằng -> Bắt đầu kén khách nhẹ
+    const step = (ratio - 1.15) / 0.2;
+    return {
+      tier: 'high',
+      spawnMs: Math.round(5200 + step * 2500),
+      walkAwayChance: 0.25 + step * 0.35, // 25% -> 60%
+    };
+  }
+  // Hét giá quá cao so với giá trị món (ratio > 1.35) -> Ế chỏng chơ (65% -> 98% quay xe)
+  const over = Math.min(1, (ratio - 1.35) / 0.55);
   return {
     tier: 'skyhigh',
-    spawnMs: Math.round(9000 + overRatio * 6000),
-    walkAwayChance: Math.min(0.98, 0.7 + overRatio * 0.28),
+    spawnMs: Math.round(8500 + over * 6500),
+    walkAwayChance: Math.min(0.98, 0.65 + over * 0.33),
   };
 }
 

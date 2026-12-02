@@ -25,7 +25,7 @@ import {
   createInitialGameState,
   formatTimeMMSS,
   formatVND,
-  getPriceEvaluation,
+  evaluatePriceRatio,
 } from './data/gameConfig';
 import { sound } from './utils/sound';
 
@@ -110,6 +110,14 @@ export default function App() {
             unlockedFlavorList.length
         )
       : 32000;
+  const avgMenuRatio =
+    unlockedFlavorList.length > 0
+      ? unlockedFlavorList.reduce((acc, f) => {
+          const p = game.flavorPrices?.[f.id] ?? f.defaultPrice ?? 32000;
+          const m = f.marketPrice || f.defaultPrice || 32000;
+          return acc + p / m;
+        }, 0) / unlockedFlavorList.length
+      : 1.0;
   const displayShopName = game.shopName || 'Tiệm Trà Sữa Chibi';
   const unrepliedCount = (game.recentReviews || []).filter((r) => !r.reply).length;
 
@@ -202,8 +210,20 @@ export default function App() {
 
   const spawnCustomer = useCallback(() => {
     const availableFlavors = Object.values(FLAVORS).filter((f) => game.unlockedFlavors[f.id]);
-    const wantFlavorObj = availableFlavors[Math.floor(Math.random() * availableFlavors.length)] || FLAVORS.classic;
+    // Khách ưu tiên chọn các món có giá hợp lý hơn món bị hét giá quá cao
+    const weightedFlavors = [];
+    availableFlavors.forEach((f) => {
+      const p = game.flavorPrices?.[f.id] ?? f.defaultPrice ?? 32000;
+      const m = f.marketPrice || f.defaultPrice || 32000;
+      const r = p / m;
+      const weight = r <= 1.15 ? 4 : r <= 1.35 ? 2 : 1;
+      for (let w = 0; w < weight; w++) weightedFlavors.push(f);
+    });
+    const wantFlavorObj =
+      weightedFlavors[Math.floor(Math.random() * weightedFlavors.length)] || availableFlavors[0] || FLAVORS.classic;
+
     const drinkPrice = game.flavorPrices?.[wantFlavorObj.id] ?? wantFlavorObj.defaultPrice ?? 32000;
+    const marketDrinkPrice = wantFlavorObj.marketPrice || wantFlavorObj.defaultPrice || 32000;
 
     const eligibleToppings = TOPPINGS.filter(
       (t) => game.unlockedToppings[t.id] && wantFlavorObj.allowedGroups.includes(t.group)
@@ -219,11 +239,16 @@ export default function App() {
     }
 
     const toppingSum = wantToppings.reduce((s, tid) => s + (game.toppingPrices?.[tid] ?? 7000), 0);
-    const totalOrderPrice = drinkPrice + toppingSum;
+    const marketToppingSum = wantToppings.reduce((s, tid) => {
+      const tObj = TOPPINGS.find((x) => x.id === tid);
+      return s + (tObj?.marketPrice ?? 7000);
+    }, 0);
 
-    // Đánh giá theo tổng giá trị thực tế khách phải trả (ly + topping)
-    const effectiveEvalPrice = Math.max(drinkPrice, totalOrderPrice - 8000);
-    const priceInfo = getPriceEvaluation(effectiveEvalPrice);
+    const totalOrderPrice = drinkPrice + toppingSum;
+    const fairOrderPrice = marketDrinkPrice + marketToppingSum;
+    const priceRatio = totalOrderPrice / fairOrderPrice;
+
+    const priceInfo = evaluatePriceRatio(priceRatio);
     const lowRatingPenalty = avgRating < 3.2 ? 0.22 : 0;
     const walkAwayRate = Math.min(
       0.99,
@@ -231,22 +256,21 @@ export default function App() {
     );
 
     let pool = CUSTOMER_ARCHETYPES;
-    if (drinkPrice < 30000) {
+    if (priceRatio <= 0.95) {
       pool = [CUSTOMER_ARCHETYPES[0], CUSTOMER_ARCHETYPES[0], CUSTOMER_ARCHETYPES[2], CUSTOMER_ARCHETYPES[1], CUSTOMER_ARCHETYPES[4]];
-    } else if (drinkPrice >= 55000) {
-      // Giá trên trời: chủ yếu khách vãng lai/văn phòng đi ngang lắc đầu, cực hiếm TikToker
+    } else if (priceRatio > 1.35) {
       pool = [CUSTOMER_ARCHETYPES[0], CUSTOMER_ARCHETYPES[1], CUSTOMER_ARCHETYPES[1], CUSTOMER_ARCHETYPES[4], CUSTOMER_ARCHETYPES[3]];
     }
     const archetype = pool[Math.floor(Math.random() * pool.length)];
 
-    // Kể cả Đơn App cũng không ai đặt nếu giá quá chát; TikToker trên 65k cũng dễ chê mắc bỏ đi
+    // TikToker chịu chi hơn khách thường một chút (+15% biên độ), nhưng hét giá quá cao vẫn bỏ đi
     const effectiveWalkAway = archetype.isReviewer
-      ? totalOrderPrice >= 65000
+      ? priceRatio > 1.45
         ? Math.min(0.88, walkAwayRate * 0.85)
-        : 0.1
+        : 0.08
       : walkAwayRate;
 
-    if ((drinkPrice >= 45000 || totalOrderPrice >= 58000) && Math.random() < effectiveWalkAway) {
+    if (priceRatio > 1.15 && Math.random() < effectiveWalkAway) {
       const complain = EXPENSIVE_QUOTES[Math.floor(Math.random() * EXPENSIVE_QUOTES.length)];
       setCustomer({
         archetype,
@@ -362,16 +386,16 @@ export default function App() {
 
   useEffect(() => {
     if (phase !== 'playing' || customer) return;
-    const priceInfo = getPriceEvaluation(avgMenuPrice);
+    const priceInfo = evaluatePriceRatio(avgMenuRatio);
     let delay = priceInfo.spawnMs;
     if (!game.hasSign) delay *= 1.3;
     if (game.trendingBuff > 0) delay *= 0.7;
     if (game.trendingBuff < 0 || avgRating < 3.2) delay *= 1.3;
 
-    const actualDelay = priceInfo.tier === 'skyhigh' ? delay : Math.max(850, delay * 0.5);
+    const actualDelay = priceInfo.tier === 'skyhigh' ? delay : Math.max(850, delay * 0.55);
     const t = setTimeout(() => spawnCustomer(), actualDelay);
     return () => clearTimeout(t);
-  }, [avgMenuPrice, avgRating, customer, game.hasSign, game.trendingBuff, phase, spawnCustomer]);
+  }, [avgMenuRatio, avgRating, customer, game.hasSign, game.trendingBuff, phase, spawnCustomer]);
 
   useEffect(() => {
     if (phase !== 'playing' || !customer) return;
