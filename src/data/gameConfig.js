@@ -1,4 +1,5 @@
-export const SAVE_KEY = 'chibi_milktea_shop_v5_1';
+export const SAVE_KEY = 'chibi_milktea_shop_v6';
+export const SESSION_USER_KEY = 'chibi_milktea_user_v6';
 
 export const RANDOM_SHOP_NAMES = [
   'Trà Sữa Cô Ba Vỉa Hè',
@@ -12,14 +13,14 @@ export const RANDOM_SHOP_NAMES = [
 
 export const GAME_CONSTANTS = {
   INITIAL_MONEY: 500000,
-  MIN_RESERVE_MONEY: 100000, // Luôn giữ lại ít nhất 100k để mở quán tiếp
+  MIN_RESERVE_MONEY: 100000,
   MILESTONE_MONEY: 2000000,
-  SHIFT_DURATION_SEC: 300, // 5 phút mỗi ngày (300 giây)
-  CUSTOMER_PATIENCE_MIN: 25, // Người đầu tiên: 25-30s cho ly đầu
+  SHIFT_DURATION_SEC: 300,
+  CUSTOMER_PATIENCE_MIN: 25,
   CUSTOMER_PATIENCE_MAX: 30,
-  EXTRA_CUP_PATIENCE_SEC: 15, // Mỗi ly mua thêm được +15s
-  QUEUE_STEP_PATIENCE_SEC: 15, // Mỗi người đứng sau trong hàng chờ chỉ được +15s
-  MAX_QUEUE_SIZE: 5, // Hàng chờ tối đa 5 khách
+  EXTRA_CUP_PATIENCE_SEC: 15,
+  QUEUE_STEP_PATIENCE_SEC: 15,
+  MAX_QUEUE_SIZE: 5,
   MIN_PRICE: 15000,
   MAX_PRICE: 80000,
   MIN_TOPPING_PRICE: 3000,
@@ -32,6 +33,7 @@ export const GAME_CONSTANTS = {
   TARGET_POUR_IDEAL: 70,
   URBAN_FINE: 150000,
   APP_COMMISSION_RATE: 0.2,
+  SHAKE_DURATION_SEC: 10,
 };
 
 export const DRINK_CATEGORIES = [
@@ -43,7 +45,7 @@ export const DRINK_CATEGORIES = [
 export const FLAVORS = {
   classic: {
     defaultPrice: 30000,
-    marketPrice: 30000, // Phân khúc bình dân (25k-35k đẹp)
+    marketPrice: 30000,
     id: 'classic',
     category: 'milktea',
     name: 'Trà Sữa Truyền Thống',
@@ -58,7 +60,7 @@ export const FLAVORS = {
   },
   thai_green: {
     defaultPrice: 32000,
-    marketPrice: 32000, // Bình dân (26k-36k đẹp)
+    marketPrice: 32000,
     id: 'thai_green',
     category: 'milktea',
     name: 'Trà Sữa Thái Xanh',
@@ -73,7 +75,7 @@ export const FLAVORS = {
   },
   brown_sugar: {
     defaultPrice: 38000,
-    marketPrice: 40000, // Tầm trung (35k-46k đẹp)
+    marketPrice: 40000,
     id: 'brown_sugar',
     category: 'milktea',
     name: 'Sữa Tươi Đường Đen',
@@ -88,7 +90,7 @@ export const FLAVORS = {
   },
   oolong_roasted: {
     defaultPrice: 38000,
-    marketPrice: 40000, // Tầm trung (35k-46k đẹp)
+    marketPrice: 40000,
     id: 'oolong_roasted',
     category: 'milktea',
     name: 'Trà Sữa Ô Long Nướng',
@@ -103,7 +105,7 @@ export const FLAVORS = {
   },
   matcha_latte: {
     defaultPrice: 46000,
-    marketPrice: 50000, // Cao cấp / Hot trend (45k-58k vẫn mua bình thường)
+    marketPrice: 50000,
     id: 'matcha_latte',
     category: 'matcha_coffee',
     name: 'Matcha Latte',
@@ -119,7 +121,7 @@ export const FLAVORS = {
   },
   salt_coffee: {
     defaultPrice: 32000,
-    marketPrice: 33000, // Bình dân (26k-38k đẹp)
+    marketPrice: 33000,
     id: 'salt_coffee',
     category: 'matcha_coffee',
     name: 'Cà Phê Muối',
@@ -135,7 +137,7 @@ export const FLAVORS = {
   },
   milo_dam: {
     defaultPrice: 30000,
-    marketPrice: 30000, // Bình dân học sinh (24k-35k đẹp)
+    marketPrice: 30000,
     id: 'milo_dam',
     category: 'matcha_coffee',
     name: 'Milo Dầm',
@@ -150,7 +152,7 @@ export const FLAVORS = {
   },
   peach_tea: {
     defaultPrice: 36000,
-    marketPrice: 39000, // Tầm trung (34k-45k đẹp)
+    marketPrice: 39000,
     id: 'peach_tea',
     category: 'fruit_tea',
     name: 'Trà Đào Cam Sả',
@@ -165,7 +167,7 @@ export const FLAVORS = {
   },
   soursop_tea: {
     defaultPrice: 48000,
-    marketPrice: 52000, // Cao cấp / Hot trend (46k-60k vẫn mua bình thường)
+    marketPrice: 52000,
     id: 'soursop_tea',
     category: 'fruit_tea',
     name: 'Trà Mãng Cầu Hot Trend',
@@ -427,26 +429,17 @@ export function formatTimeMMSS(totalSeconds) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-// Đánh giá theo TỶ LỆ giá bán thực tế so với giá trị thị trường của từng món
 export function evaluatePriceRatio(ratio) {
-  if (ratio <= 0.9) {
-    // Rẻ hơn giá thị trường -> Khách kéo tới nườm nượp
-    return { tier: 'cheap', spawnMs: 2300, walkAwayChance: 0.02 };
-  }
-  if (ratio <= 1.15) {
-    // Sát giá thị trường của món đó -> Bán đều, khách vui vẻ mua
-    return { tier: 'fair', spawnMs: 3600, walkAwayChance: 0.09 };
-  }
+  if (ratio <= 0.9) return { tier: 'cheap', spawnMs: 2300, walkAwayChance: 0.02 };
+  if (ratio <= 1.15) return { tier: 'fair', spawnMs: 3600, walkAwayChance: 0.09 };
   if (ratio <= 1.35) {
-    // Hơi nhỉnh hơn mặt bằng -> Bắt đầu kén khách nhẹ
     const step = (ratio - 1.15) / 0.2;
     return {
       tier: 'high',
       spawnMs: Math.round(5200 + step * 2500),
-      walkAwayChance: 0.25 + step * 0.35, // 25% -> 60%
+      walkAwayChance: 0.25 + step * 0.35,
     };
   }
-  // Hét giá quá cao so với giá trị món (ratio > 1.35) -> Ế chỏng chơ (65% -> 98% quay xe)
   const over = Math.min(1, (ratio - 1.35) / 0.55);
   return {
     tier: 'skyhigh',
@@ -462,7 +455,6 @@ export function createInitialGameState() {
   TOPPINGS.forEach((t) => {
     initialStock[t.id] = t.initialStock;
     unlockedToppings[t.id] = t.unlockedByDefault;
-    // Giá bán mặc định gợi ý theo giá nhập/phần
     const unitCost = Math.round(t.packPrice / t.packQty / 1000) * 1000;
     toppingPrices[t.id] = Math.max(5000, unitCost + 3000);
   });
@@ -480,6 +472,7 @@ export function createInitialGameState() {
     shopName: '',
     day: 1,
     money: GAME_CONSTANTS.INITIAL_MONEY,
+    iceStock: 15, // 15 phần đá ban đầu
     flavorPrices,
     toppingPrices,
     hasSign: true,

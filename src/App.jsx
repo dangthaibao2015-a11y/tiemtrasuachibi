@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import AuthModal from './components/AuthModal';
 import ChibiCustomer from './components/ChibiCustomer';
 import DaySummaryModal from './components/DaySummaryModal';
 import GamblingModal from './components/GamblingModal';
+import LeaderboardModal from './components/LeaderboardModal';
 import MilkTeaCup from './components/MilkTeaCup';
 import MilkTeaDispenser from './components/MilkTeaDispenser';
 import PriceMenuModal from './components/PriceMenuModal';
@@ -27,6 +29,12 @@ import {
   formatTimeMMSS,
   formatVND,
 } from './data/gameConfig';
+import {
+  checkNeonHealth,
+  getSavedSessionUser,
+  setSavedSessionUser,
+  syncSaveToNeon,
+} from './utils/neonClient';
 import { sound } from './utils/sound';
 
 const EMPTY_SUMMARY = {
@@ -42,6 +50,9 @@ const EMPTY_SUMMARY = {
   gamblingNet: 0,
 };
 
+const ICE_URGENT_PRICE = 30000;
+const ICE_URGENT_QTY = 15;
+
 function loadSavedState() {
   const base = createInitialGameState();
   try {
@@ -51,6 +62,7 @@ function loadSavedState() {
     return {
       ...base,
       ...parsed,
+      iceStock: parsed.iceStock ?? base.iceStock,
       stock: { ...base.stock, ...(parsed.stock || {}) },
       unlockedToppings: { ...base.unlockedToppings, ...(parsed.unlockedToppings || {}) },
       unlockedFlavors: { ...base.unlockedFlavors, ...(parsed.unlockedFlavors || {}) },
@@ -68,6 +80,12 @@ export default function App() {
   const [game, setGame] = useState(loadSavedState);
   const [phase, setPhase] = useState(() => (loadSavedState().shopName ? 'prep' : 'naming'));
   const [nameInput, setNameInput] = useState(() => loadSavedState().shopName || '');
+
+  const [username, setUsername] = useState(getSavedSessionUser);
+  const [neonReady, setNeonReady] = useState(false);
+  const [showAuth, setShowAuth] = useState(false);
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
+
   const [showShop, setShowShop] = useState(false);
   const [showPriceModal, setShowPriceModal] = useState(false);
   const [showGambling, setShowGambling] = useState(false);
@@ -75,17 +93,15 @@ export default function App() {
   const [muted, setMuted] = useState(false);
 
   const [timeLeft, setTimeLeft] = useState(GAME_CONSTANTS.SHIFT_DURATION_SEC);
-  // Hàng chờ tối đa 5 khách: queue[0] là người đang đứng trước quầy
   const [queue, setQueue] = useState([]);
   const [walkAwayGuest, setWalkAwayGuest] = useState(null);
-  const [statusBanner, setStatusBanner] = useState('Sẵn sàng mở quán! Kiểm tra kho topping và bảng giá nhé.');
+  const [statusBanner, setStatusBanner] = useState('Sẵn sàng mở quán! Kiểm tra kho đá, topping và bảng giá nhé.');
   const [daySummary, setDaySummary] = useState(EMPTY_SUMMARY);
   const [dayReviews, setDayReviews] = useState([]);
   const [eodEvent, setEodEvent] = useState(null);
 
   const [drinkCat, setDrinkCat] = useState('milktea');
 
-  // State ly đang pha hiện tại
   const [cupFlavor, setCupFlavor] = useState('classic');
   const [pourLevel, setPourLevel] = useState(0);
   const [isPouring, setIsPouring] = useState(false);
@@ -102,6 +118,7 @@ export default function App() {
   const pourLastTsRef = useRef(null);
   const pourTickCounterRef = useRef(0);
   const usedTankForCurrentCupRef = useRef(false);
+  const chargedIceForCurrentCupRef = useRef(false);
 
   const activeCustomer = queue[0] || null;
   const activeDrink = activeCustomer ? activeCustomer.drinks.find((d) => !d.done) || null : null;
@@ -127,12 +144,19 @@ export default function App() {
   const unrepliedCount = (game.recentReviews || []).filter((r) => !r.reply).length;
 
   useEffect(() => {
+    checkNeonHealth().then((h) => setNeonReady(Boolean(h && h.ok)));
+  }, []);
+
+  useEffect(() => {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(game));
     } catch {
       // ignore
     }
-  }, [game]);
+    if (username && neonReady) {
+      syncSaveToNeon(username, game);
+    }
+  }, [game, neonReady, username]);
 
   const resetCup = useCallback(() => {
     setPourLevel(0);
@@ -140,6 +164,7 @@ export default function App() {
     setCupToppings([]);
     setIsPouring(false);
     usedTankForCurrentCupRef.current = false;
+    chargedIceForCurrentCupRef.current = false;
   }, []);
 
   const resetOrderSession = useCallback(() => {
@@ -202,9 +227,7 @@ export default function App() {
       }
 
       const updatedReviews = (prev.recentReviews || []).map((r) =>
-        r.id === reviewId
-          ? { ...r, stars: r.stars + starDelta, reply: replyText, effectNote }
-          : r
+        r.id === reviewId ? { ...r, stars: r.stars + starDelta, reply: replyText, effectNote } : r
       );
 
       return {
@@ -217,7 +240,6 @@ export default function App() {
     });
   };
 
-  // Sinh khách mới vào hàng chờ (tối đa 5 người)
   const spawnCustomer = useCallback(() => {
     setQueue((prevQueue) => {
       if (prevQueue.length >= GAME_CONSTANTS.MAX_QUEUE_SIZE) return prevQueue;
@@ -235,7 +257,6 @@ export default function App() {
       const pickFlavor = () =>
         weightedFlavors[Math.floor(Math.random() * weightedFlavors.length)] || availableFlavors[0] || FLAVORS.classic;
 
-      // Khách có thể mua 1, 2 hoặc 3 ly cùng lúc
       const rollCount = Math.random();
       let cupCount = 1;
       if (game.day === 1) {
@@ -321,9 +342,6 @@ export default function App() {
 
       setWalkAwayGuest(null);
 
-      // Tính thời gian chờ:
-      // - Người đầu hàng chờ: 25-30s cho ly 1, mỗi ly mua thêm +15s
-      // - Mỗi người đứng sau trong hàng chờ: bằng thời gian còn lại của người đứng ngay trước + 15s (+ 15s cho mỗi ly mua thêm)
       const firstCupBase =
         GAME_CONSTANTS.CUSTOMER_PATIENCE_MIN +
         Math.floor(Math.random() * (GAME_CONSTANTS.CUSTOMER_PATIENCE_MAX - GAME_CONSTANTS.CUSTOMER_PATIENCE_MIN + 1));
@@ -358,7 +376,6 @@ export default function App() {
     });
   }, [avgRating, game.day, game.flavorPrices, game.hasSign, game.toppingPrices, game.trendingBuff, game.unlockedFlavors, game.unlockedToppings, resetOrderSession]);
 
-  // Tự ẩn khách quay xe nếu có khách mới vào
   useEffect(() => {
     if (!walkAwayGuest) return;
     const t = setTimeout(() => setWalkAwayGuest(null), 2600);
@@ -377,7 +394,7 @@ export default function App() {
     setUrbanAlert(0);
     urbanTriggeredRef.current = false;
     resetOrderSession();
-    setStatusBanner(`Mở bán Ngày ${game.day}! Hàng chờ tối đa 5 khách — đè bình phát sáng để rót 70%!`);
+    setStatusBanner(`Mở bán Ngày ${game.day}! Nhớ kiểm tra kho đá & topping nhé.`);
   };
 
   const finishShift = useCallback(() => {
@@ -445,7 +462,6 @@ export default function App() {
     return () => clearTimeout(t);
   }, [phase, urbanAlert]);
 
-  // Spawn khách liên tục vào hàng chờ cho đến khi đủ 5 người
   useEffect(() => {
     if (phase !== 'playing' || queue.length >= GAME_CONSTANTS.MAX_QUEUE_SIZE) return;
     const priceInfo = evaluatePriceRatio(avgMenuRatio);
@@ -454,7 +470,6 @@ export default function App() {
     if (game.trendingBuff > 0) delay *= 0.72;
     if (game.trendingBuff < 0 || avgRating < 3.2) delay *= 1.3;
 
-    // Nếu quán đang trống (0 khách) thì khách tới nhanh hơn; nếu đã có người xếp hàng thì giãn nhịp ra
     const actualDelay =
       queue.length === 0
         ? priceInfo.tier === 'skyhigh'
@@ -468,7 +483,6 @@ export default function App() {
     return () => clearTimeout(t);
   }, [avgMenuRatio, avgRating, game.hasSign, game.trendingBuff, phase, queue.length, spawnCustomer]);
 
-  // Đếm ngược kiên nhẫn cho TOÀN BỘ hàng chờ cùng lúc
   useEffect(() => {
     if (phase !== 'playing' || queue.length === 0) return;
     const t = setInterval(() => {
@@ -555,9 +569,50 @@ export default function App() {
     setStatusBanner(`Đã ủ mẻ mới đầy bình ${FLAVORS[flavorId].short} (-${formatVND(GAME_CONSTANTS.REFILL_TANK_COST)})!`);
   };
 
+  // Múc đá: trừ 1 phần đá trong kho khi bắt đầu múc đá cho ly này
   const handleAddIce = () => {
+    if (cupIce === 0 && !chargedIceForCurrentCupRef.current) {
+      const currentIce = game.iceStock ?? 0;
+      if (currentIce <= 0) {
+        sound.playFail();
+        setStatusBanner('Hết đá viên! Bấm "Nhập đá" ngay bên dưới để mua đá.');
+        return;
+      }
+      chargedIceForCurrentCupRef.current = true;
+      setGame((prev) => ({
+        ...prev,
+        iceStock: Math.max(0, (prev.iceStock ?? 0) - 1),
+      }));
+    }
     sound.playIce();
-    setCupIce((prev) => (prev >= 3 ? 0 : prev + 1));
+    setCupIce((prev) => (prev >= 3 ? 1 : prev + 1));
+  };
+
+  const handleBuyIce = (cost, qty) => {
+    if (game.money < cost) return;
+    setGame((prev) => ({
+      ...prev,
+      money: prev.money - cost,
+      iceStock: (prev.iceStock ?? 0) + qty,
+    }));
+    setDaySummary((prev) => ({ ...prev, ingredientCost: prev.ingredientCost + cost }));
+    setStatusBanner(`Đã nhập +${qty} phần đá viên (-${formatVND(cost)})!`);
+  };
+
+  const handleUrgentIceRestock = () => {
+    if (game.money < ICE_URGENT_PRICE) {
+      sound.playFail();
+      setStatusBanner(`Không đủ ${formatVND(ICE_URGENT_PRICE)} để nhập gấp đá viên!`);
+      return;
+    }
+    sound.playIce();
+    setGame((prev) => ({
+      ...prev,
+      money: prev.money - ICE_URGENT_PRICE,
+      iceStock: (prev.iceStock ?? 0) + ICE_URGENT_QTY,
+    }));
+    setDaySummary((prev) => ({ ...prev, ingredientCost: prev.ingredientCost + ICE_URGENT_PRICE }));
+    setStatusBanner(`Đã nhập gấp +${ICE_URGENT_QTY} đá viên (-${formatVND(ICE_URGENT_PRICE)})!`);
   };
 
   const handleAddTopping = (topping) => {
@@ -637,11 +692,9 @@ export default function App() {
       return errs;
     };
 
-    // Cho phép khớp bất kỳ ly nào chưa xong trong order (linh hoạt nếu người chơi lỡ pha ly 2 trước ly 1)
-    let matchedDrink = undoneDrinks.find((d) => checkDrinkErrors(d).length === 0) || null;
+    const matchedDrink = undoneDrinks.find((d) => checkDrinkErrors(d).length === 0) || null;
     const completedSoFar = activeCustomer.drinks.filter((d) => d.done).length;
 
-    // Nếu làm sai -> Khách chửi thẳng mặt, 0đ toàn bộ đơn & đánh giá 1⭐
     if (!matchedDrink) {
       const primaryTarget = undoneDrinks[0];
       const errors = checkDrinkErrors(primaryTarget);
@@ -671,7 +724,6 @@ export default function App() {
 
     const pourOk = pourLevel >= minZone && pourLevel <= maxZone;
 
-    // Nếu khách mua 2-3 ly và vẫn còn ly chưa pha xong -> Đánh dấu xong ly này, pha tiếp ly kế
     if (undoneDrinks.length > 1) {
       sound.playTingTing();
       setQueue((prev) => {
@@ -689,7 +741,6 @@ export default function App() {
       return;
     }
 
-    // Đã hoàn thành TẤT CẢ các ly của khách này -> Tính tiền cả đơn!
     const allDrinks = activeCustomer.drinks.map((d) =>
       d.id === matchedDrink.id ? { ...d, done: true, pourOk } : d
     );
@@ -705,7 +756,6 @@ export default function App() {
     const totalBill = totalDrinkPrice + totalToppingPrice;
     const totalBaseCost = allDrinks.length * GAME_CONSTANTS.BASE_CUP_COST;
 
-    // Kiểm tra bill chuyển khoản giả khi giao đơn
     if (
       activeCustomer.isTransfer &&
       activeCustomer.isFakeTransfer &&
@@ -787,7 +837,7 @@ export default function App() {
       stock: { ...prev.stock, [t.id]: (prev.stock[t.id] || 0) + t.packQty },
       unlockedToppings: { ...prev.unlockedToppings, [t.id]: true },
     }));
-    if (phase === 'summary') setDaySummary((prev) => ({ ...prev, ingredientCost: prev.ingredientCost + t.packPrice }));
+    setDaySummary((prev) => ({ ...prev, ingredientCost: prev.ingredientCost + t.packPrice }));
   };
 
   const handleBuyFlavor = (f) => {
@@ -821,7 +871,7 @@ export default function App() {
   const hasAnyToppingLeft = TOPPINGS.some(
     (t) => game.unlockedToppings[t.id] && (game.stock?.[t.id] || 0) > 0
   );
-  const isTrulyBankrupt = game.money <= 0 && (!hasAnyDrinkLeft || !hasAnyToppingLeft);
+  const isTrulyBankrupt = game.money <= 0 && (!hasAnyDrinkLeft || !hasAnyToppingLeft || (game.iceStock ?? 0) <= 0);
 
   const handleNextDay = () => {
     if (isTrulyBankrupt) {
@@ -835,7 +885,7 @@ export default function App() {
       milestoneReached: prev.milestoneReached || prev.money >= GAME_CONSTANTS.MILESTONE_MONEY,
     }));
     setPhase('prep');
-    setStatusBanner(`Chào Ngày ${nextDay}! Kiểm tra Chợ xem có món nước / topping mới mở bán không nhé!`);
+    setStatusBanner(`Chào Ngày ${nextDay}! Kiểm tra Chợ xem có món nước / topping / đá mới cần nhập không nhé!`);
   };
 
   const handleResetAll = () => {
@@ -849,6 +899,36 @@ export default function App() {
     setQueue([]);
     setWalkAwayGuest(null);
     resetOrderSession();
+  };
+
+  const handleAuthSuccess = (userObj) => {
+    setUsername(userObj.username);
+    setSavedSessionUser(userObj.username);
+    if (userObj.gameState && Object.keys(userObj.gameState).length > 0) {
+      const base = createInitialGameState();
+      const merged = {
+        ...base,
+        ...userObj.gameState,
+        iceStock: userObj.gameState.iceStock ?? base.iceStock,
+        stock: { ...base.stock, ...(userObj.gameState.stock || {}) },
+        unlockedToppings: { ...base.unlockedToppings, ...(userObj.gameState.unlockedToppings || {}) },
+        unlockedFlavors: { ...base.unlockedFlavors, ...(userObj.gameState.unlockedFlavors || {}) },
+        tankLevels: { ...base.tankLevels, ...(userObj.gameState.tankLevels || {}) },
+        flavorPrices: { ...base.flavorPrices, ...(userObj.gameState.flavorPrices || {}) },
+        toppingPrices: { ...base.toppingPrices, ...(userObj.gameState.toppingPrices || {}) },
+        upgrades: { ...base.upgrades, ...(userObj.gameState.upgrades || {}) },
+      };
+      setGame(merged);
+      setNameInput(merged.shopName || '');
+      setPhase(merged.shopName ? 'prep' : 'naming');
+    }
+    setStatusBanner(`Đã đăng nhập tài khoản @${userObj.username} & đồng bộ Neon!`);
+  };
+
+  const handlePlayGuest = () => {
+    setUsername('');
+    setSavedSessionUser('');
+    setStatusBanner('Đang chơi ở chế độ tại máy (localStorage).');
   };
 
   const autoDetectedFake = Boolean(
@@ -867,7 +947,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      {/* HEADER GỌN CHO ĐIỆN THOẠI */}
+      {/* HEADER GỌN CHO ĐIỆN THOẠI + TÀI KHOẢN / BẢNG XẾP HẠNG */}
       <header
         style={{
           background: 'linear-gradient(90deg, #fb923c, #f97316)',
@@ -883,7 +963,11 @@ export default function App() {
           marginBottom: 8,
         }}
       >
-        <h1 style={{ margin: 0, fontSize: 16 }}>🧋 {displayShopName}</h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+          <h1 style={{ margin: 0, fontSize: 15.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            🧋 {displayShopName}
+          </h1>
+        </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
           <div style={statPill}>N.{game.day}</div>
@@ -895,6 +979,20 @@ export default function App() {
             ⭐ {avgRating.toFixed(1)}{unrepliedCount > 0 ? ` (${unrepliedCount})` : ''}
           </button>
           <div style={{ ...statPill, background: '#dcfce7', color: '#14532d' }}>💰 {formatVND(game.money)}</div>
+          <button
+            onClick={() => setShowLeaderboard(true)}
+            style={{ ...statPill, border: 'none', cursor: 'pointer', background: '#fde68a', color: '#78350f' }}
+            title="Bảng xếp hạng"
+          >
+            🏆 Top
+          </button>
+          <button
+            onClick={() => setShowAuth(true)}
+            style={{ ...statPill, border: 'none', cursor: 'pointer', background: '#fff', color: '#9a3412' }}
+            title="Tài khoản / Neon DB"
+          >
+            {username ? `@${username}` : '👤 TK'}
+          </button>
           <button
             onClick={() => { sound.muted = !muted; setMuted(!muted); }}
             style={{ ...statPill, border: 'none', cursor: 'pointer', background: 'rgba(255,255,255,0.22)', color: '#fff' }}
@@ -910,7 +1008,7 @@ export default function App() {
           <ChibiCustomer isBoss mood="happy" size={110} />
           <h2 style={{ margin: '8px 0 6px', fontSize: 20, color: '#7c2d12' }}>Đặt Tên Quán Trà Sữa</h2>
           <p style={{ margin: '0 0 14px', fontSize: 13, color: '#9a3412' }}>
-            Tên quán sẽ hiện trên bảng hiệu và sổ đánh giá của khách hàng!
+            Tên quán sẽ hiện trên bảng hiệu, sổ đánh giá và bảng xếp hạng!
           </p>
           <input
             type="text"
@@ -965,7 +1063,7 @@ export default function App() {
               </div>
               <div style={{ fontSize: 12.5, color: '#78350f', lineHeight: 1.45, marginTop: 3 }}>
                 {!game.hasSign && <div style={{ color: '#dc2626', fontWeight: 700 }}>⚠️ Đang mất bảng hiệu! Vào Shop làm lại nhé.</div>}
-                1 ngày = <strong>5 phút</strong> · Hàng chờ tối đa <strong>5 khách</strong> · Khách mua <strong>1–3 ly</strong>!
+                Kho đá hiện có: <strong>{game.iceStock ?? 0}</strong> · Hàng chờ tối đa <strong>5 khách</strong> · Đơn <strong>1–3 ly</strong>.
               </div>
             </div>
           </div>
@@ -1015,7 +1113,7 @@ export default function App() {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: 8 }}>
             <button onClick={() => setShowShop(true)} style={{ padding: 12, borderRadius: 11, border: '2px solid #fb923c', background: '#ffedd5', color: '#9a3412', fontWeight: 800, fontSize: 13.5, cursor: 'pointer' }}>
-              🛒 Chợ & Mở Món
+              🛒 Chợ Đá & Món
             </button>
             <button onClick={startShift} style={{ padding: 12, borderRadius: 11, border: 'none', background: 'linear-gradient(90deg, #16a34a, #15803d)', color: '#fff', fontWeight: 800, fontSize: 14.5, cursor: 'pointer' }}>
               🚀 Mở Quán Bán Hàng!
@@ -1024,7 +1122,7 @@ export default function App() {
         </section>
       )}
 
-      {/* MÀN HÌNH BÁN HÀNG (TỐI ƯU MOBILE + HÀNG CHỜ 5 KHÁCH + ĐƠN 1-3 LY) */}
+      {/* MÀN HÌNH BÁN HÀNG */}
       {phase === 'playing' && (
         <main>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', background: '#ffffff', border: '1px solid #fed7aa', borderRadius: 10, padding: '5px 9px', marginBottom: 7, fontSize: 12, fontWeight: 700 }}>
@@ -1080,7 +1178,7 @@ export default function App() {
             )}
           </div>
 
-          {/* KHU VỰC KHÁCH ĐANG PHỤC VỤ + TEM BILL 1–3 LY */}
+          {/* KHU VỰC KHÁCH + TEM BILL 1–3 LY */}
           <div className="customer-card">
             {activeCustomer ? (
               <>
@@ -1181,10 +1279,9 @@ export default function App() {
             )}
           </div>
 
-          {/* QUẦY PHA CHẾ GỌN CHO ĐIỆN THOẠI */}
+          {/* QUẦY PHA CHẾ */}
           <div style={{ background: '#ffffff', border: '2px solid #fed7aa', borderRadius: 14, padding: 9, marginBottom: 8 }}>
             <div className="prep-station-top">
-              {/* CỘT TRÁI: LY NHỎ GỌN + NÚT ĐỔ/GIAO */}
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
                 <MilkTeaCup
                   flavorId={cupFlavor}
@@ -1206,7 +1303,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* CỘT PHẢI: HƯỚNG DẪN RÓT + DÃY BÌNH CÓ VÒI (GIỮ NHẮC BÀI VIỀN CAM) */}
               <div style={{ minWidth: 0 }}>
                 <div
                   style={{
@@ -1272,16 +1368,33 @@ export default function App() {
               </div>
             </div>
 
-            {/* FULL KHAY INOX ĐÁ & TOPPING */}
+            {/* KHAY INOX ĐÁ & TOPPING */}
             <div className="inox-counter">
               <div className="inox-grid">
-                <button onClick={handleAddIce} className="inox-tray">
-                  <span style={{ position: 'absolute', top: 2, right: 4, fontSize: 9.5, fontWeight: 800, color: '#0369a1' }}>{cupIce}/3</span>
-                  <div style={{ fontSize: 24, lineHeight: 1.1 }}>🧊</div>
-                  <div style={{ fontSize: 10, fontWeight: 800, color: '#0f172a', marginTop: 2 }}>
-                    {cupIce === 0 ? 'Đá viên' : ICE_LEVELS[cupIce - 1].label}
-                  </div>
-                </button>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <button
+                    onClick={handleAddIce}
+                    className={`inox-tray ${(game.iceStock ?? 0) === 0 ? 'inox-tray-empty' : ''}`}
+                    style={{ width: '100%' }}
+                  >
+                    <span style={{ position: 'absolute', top: 2, left: 4, fontSize: 9, fontWeight: 800, color: '#0369a1' }}>{cupIce}/3</span>
+                    <span style={{ position: 'absolute', top: 2, right: 4, fontSize: 9.5, fontWeight: 800, color: (game.iceStock ?? 0) === 0 ? '#dc2626' : '#0369a1' }}>
+                      {game.iceStock ?? 0}
+                    </span>
+                    <div style={{ fontSize: 24, lineHeight: 1.1 }}>🧊</div>
+                    <div style={{ fontSize: 10, fontWeight: 800, color: '#0f172a', marginTop: 2 }}>
+                      {cupIce === 0 ? 'Đá viên' : ICE_LEVELS[cupIce - 1].label}
+                    </div>
+                  </button>
+                  {(game.iceStock ?? 0) === 0 && (
+                    <button
+                      onClick={handleUrgentIceRestock}
+                      style={{ padding: '2px', borderRadius: 5, border: 'none', background: '#0284c7', color: '#fff', fontSize: 8.5, fontWeight: 700, cursor: 'pointer' }}
+                    >
+                      🧊 Mua đá
+                    </button>
+                  )}
+                </div>
 
                 {TOPPINGS.filter((t) => game.unlockedToppings[t.id]).map((t) => {
                   const qty = game.stock[t.id] || 0;
@@ -1372,6 +1485,7 @@ export default function App() {
       {showShop && (
         <ShopModal
           state={game}
+          onBuyIce={handleBuyIce}
           onBuyTopping={handleBuyTopping}
           onBuyFlavor={handleBuyFlavor}
           onBuyUpgrade={handleBuyUpgrade}
@@ -1393,9 +1507,32 @@ export default function App() {
 
       {showGambling && (
         <GamblingModal
+          username={username}
+          shopName={displayShopName}
           money={game.money}
+          neonReady={neonReady}
           onApplyResult={handleGamblingResult}
           onClose={() => setShowGambling(false)}
+        />
+      )}
+
+      {showLeaderboard && (
+        <LeaderboardModal
+          currentUsername={username}
+          currentShop={{ shopName: displayShopName, day: game.day, money: game.money, avgRating }}
+          neonReady={neonReady}
+          onClose={() => setShowLeaderboard(false)}
+        />
+      )}
+
+      {showAuth && (
+        <AuthModal
+          currentUser={username}
+          neonReady={neonReady}
+          currentGameState={game}
+          onAuthSuccess={handleAuthSuccess}
+          onPlayGuest={handlePlayGuest}
+          onClose={() => setShowAuth(false)}
         />
       )}
     </div>

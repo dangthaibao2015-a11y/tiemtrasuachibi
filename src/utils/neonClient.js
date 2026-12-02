@@ -1,0 +1,81 @@
+import { SESSION_USER_KEY } from '../data/gameConfig';
+
+export function getSavedSessionUser() {
+  try {
+    return localStorage.getItem(SESSION_USER_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setSavedSessionUser(username) {
+  try {
+    if (username) localStorage.setItem(SESSION_USER_KEY, username);
+    else localStorage.removeItem(SESSION_USER_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export async function checkNeonHealth() {
+  try {
+    const res = await fetch('/api/health');
+    if (!res.ok) return { ok: false, configured: false };
+    return await res.json();
+  } catch {
+    return { ok: false, configured: false };
+  }
+}
+
+export async function authNeonUser(action, username, password, initialState = null) {
+  const res = await fetch('/api/auth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, username, password, initialState }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Không thể kết nối Neon');
+  }
+  return data.user;
+}
+
+export async function syncSaveToNeon(username, gameState) {
+  if (!username) return false;
+  try {
+    const res = await fetch('/api/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, gameState }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchLeaderboardFromNeon() {
+  try {
+    const res = await fetch('/api/leaderboard');
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data.entries) ? data.entries : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function syncCasinoRoom(payload = null) {
+  try {
+    const res = await fetch('/api/casino', {
+      method: payload ? 'POST' : 'GET',
+      headers: payload ? { 'Content-Type': 'application/json' } : undefined,
+      body: payload ? JSON.stringify(payload) : undefined,
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data.players) ? data.players : [];
+  } catch {
+    return [];
+  }
+}

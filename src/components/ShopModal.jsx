@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { FLAVORS, TOPPINGS, TOPPING_GROUPS, UPGRADES, formatVND } from '../data/gameConfig';
 import { sound } from '../utils/sound';
 
-export default function ShopModal({ state, onBuyTopping, onBuyFlavor, onBuyUpgrade, onClose }) {
+export default function ShopModal({ state, onBuyIce, onBuyTopping, onBuyFlavor, onBuyUpgrade, onClose }) {
   const [tab, setTab] = useState('toppings');
   const [groupFilter, setGroupFilter] = useState('all');
 
   const filteredToppings = groupFilter === 'all' ? TOPPINGS : TOPPINGS.filter((t) => t.group === groupFilter);
+  const icePackPrice = 20000;
+  const icePackQty = 15;
 
   return (
     <div style={overlayStyle}>
@@ -15,7 +17,7 @@ export default function ShopModal({ state, onBuyTopping, onBuyFlavor, onBuyUpgra
           <div>
             <h2 style={{ margin: 0, fontSize: 18, color: '#7c2d12' }}>Chợ Nguyên Liệu & Mở Món</h2>
             <div style={{ fontSize: 12.5, color: '#9a3412', marginTop: 2 }}>
-              Ngày {state.day} · Quỹ: <strong style={{ color: '#15803d', fontSize: 15 }}>{formatVND(state.money)}</strong>
+              Ngày {state.day} · Quỹ: <strong style={{ color: '#15803d', fontSize: 15 }}>{formatVND(state.money)}</strong> · Đá: <strong>{state.iceStock ?? 0}</strong>
             </div>
           </div>
           <button onClick={onClose} style={closeBtn}>Đóng ✕</button>
@@ -23,7 +25,7 @@ export default function ShopModal({ state, onBuyTopping, onBuyFlavor, onBuyUpgra
 
         <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
           <button onClick={() => setTab('toppings')} style={{ ...tabBtn, background: tab === 'toppings' ? '#ea580c' : '#ffedd5', color: tab === 'toppings' ? '#fff' : '#7c2d12' }}>
-            🧋 Topping
+            🧋 Topping & Đá
           </button>
           <button onClick={() => setTab('drinks')} style={{ ...tabBtn, background: tab === 'drinks' ? '#ea580c' : '#ffedd5', color: tab === 'drinks' ? '#fff' : '#7c2d12' }}>
             🍵 Món Nước
@@ -35,6 +37,35 @@ export default function ShopModal({ state, onBuyTopping, onBuyFlavor, onBuyUpgra
 
         {tab === 'toppings' && (
           <>
+            {/* Khối nhập đá viên */}
+            <div
+              style={{
+                background: '#f0f9ff',
+                border: '2px solid #7dd3fc',
+                borderRadius: 12,
+                padding: '9px 12px',
+                marginBottom: 10,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <div>
+                <div style={{ fontWeight: 800, fontSize: 13, color: '#0369a1' }}>🧊 Đá viên sạch (+{icePackQty} lần múc)</div>
+                <div style={{ fontSize: 11.5, color: '#0c4a6e' }}>
+                  Kho đá hiện có: <strong style={{ color: (state.iceStock ?? 0) <= 3 ? '#dc2626' : '#0369a1' }}>{state.iceStock ?? 0}</strong>
+                </div>
+              </div>
+              <button
+                disabled={state.money < icePackPrice}
+                onClick={() => { sound.playIce(); onBuyIce(icePackPrice, icePackQty); }}
+                style={{ padding: '7px 11px', borderRadius: 8, border: 'none', background: state.money >= icePackPrice ? '#0284c7' : '#cbd5e1', color: '#fff', fontWeight: 800, fontSize: 12, cursor: state.money >= icePackPrice ? 'pointer' : 'not-allowed', whiteSpace: 'nowrap' }}
+              >
+                Nhập {formatVND(icePackPrice)}
+              </button>
+            </div>
+
             <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 10 }}>
               <button onClick={() => setGroupFilter('all')} style={{ padding: '4px 8px', borderRadius: 7, border: 'none', fontSize: 11, fontWeight: 700, cursor: 'pointer', background: groupFilter === 'all' ? '#9a3412' : '#fed7aa', color: groupFilter === 'all' ? '#fff' : '#7c2d12' }}>
                 Tất cả

@@ -1,7 +1,7 @@
 import React from 'react';
 import { FLAVORS, GAME_CONSTANTS, TOPPINGS } from '../data/gameConfig';
 
-// Ly trà sữa nhỏ gọn tối ưu cho điện thoại (96x108)
+// Ly trà sữa sống động với bong bóng chuyển động, gợn sóng mặt nước & trân châu lơ lửng
 export default function MilkTeaCup({
   flavorId = 'classic',
   fillPercent = 0,
@@ -31,24 +31,34 @@ export default function MilkTeaCup({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
-      <svg viewBox="0 0 190 212" width="96" height="108" role="img" aria-label="Ly đồ uống đang pha">
+      <svg viewBox="0 0 190 212" width="102" height="114" role="img" aria-label="Ly đồ uống sống động">
         <defs>
-          <clipPath id="cupInnerClipV51">
+          <clipPath id="cupInnerClipV6">
             <polygon points="42,58 148,58 134,198 56,198" />
           </clipPath>
+          <linearGradient id="cupGlassShine" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.45" />
+            <stop offset="35%" stopColor="#ffffff" stopOpacity="0.08" />
+            <stop offset="100%" stopColor="#ffffff" stopOpacity="0.28" />
+          </linearGradient>
         </defs>
 
+        {/* Dòng chảy nước đang rót */}
         {isPouring && (
-          <rect x="90" y="4" width="10" height={Math.max(18, liquidTopY - 2)} rx="5" fill={flavor.color} opacity="0.92" />
+          <g>
+            <rect x="90" y="2" width="10" height={Math.max(18, liquidTopY)} rx="5" fill={flavor.color} opacity="0.95" />
+            <circle cx="95" cy={Math.min(188, liquidTopY + 5)} r="8" fill="none" stroke="#ffffff" strokeWidth="2" opacity="0.8" />
+          </g>
         )}
 
-        <polygon points="116,12 128,15 108,194 98,192" fill="#fb7185" stroke="#431407" strokeWidth="2.5" opacity="0.9" />
+        {/* Ống hút chibi */}
+        <polygon points="116,10 128,13 108,194 98,192" fill="#fb7185" stroke="#431407" strokeWidth="2.5" opacity="0.92" />
 
-        <g clipPath="url(#cupInnerClipV51)">
-          <rect x="34" y="54" width="124" height="148" fill="rgba(255,255,255,0.72)" />
+        <g clipPath="url(#cupInnerClipV6)">
+          <rect x="34" y="54" width="124" height="148" fill="rgba(255,255,255,0.75)" />
 
           {clampedFill > 0 && (
-            <g>
+            <g className={isPouring ? 'liquid-wave' : ''}>
               {flavor.layerBottomColor ? (
                 <>
                   <rect x="34" y={liquidTopY + liquidHeight * 0.45} width="124" height={liquidHeight * 0.58} fill={flavor.layerBottomColor} />
@@ -57,10 +67,21 @@ export default function MilkTeaCup({
               ) : (
                 <rect x="34" y={liquidTopY} width="124" height={liquidHeight + 4} fill={flavor.color} />
               )}
-              <ellipse cx="95" cy={liquidTopY} rx="52" ry="4.5" fill={flavor.darkColor} opacity="0.4" />
+
+              {/* Mặt nước gợn nhẹ */}
+              <path
+                d={`M36 ${liquidTopY} Q65 ${liquidTopY - 4.5} 95 ${liquidTopY} T154 ${liquidTopY} L154 ${liquidTopY + 8} L36 ${liquidTopY + 8} Z`}
+                fill={flavor.darkColor}
+                opacity="0.35"
+              />
+
+              {/* Bong bóng sủi nhẹ trong nước */}
+              <circle cx="62" cy={Math.min(184, liquidTopY + 22)} r="3.2" fill="rgba(255,255,255,0.55)" className="boba-rise" />
+              <circle cx="118" cy={Math.min(186, liquidTopY + 34)} r="2.5" fill="rgba(255,255,255,0.5)" className="boba-rise" />
+              <circle cx="88" cy={Math.min(188, liquidTopY + 46)} r="2" fill="rgba(255,255,255,0.45)" className="boba-rise" />
 
               {flavorId === 'brown_sugar' && (
-                <g opacity="0.72">
+                <g opacity="0.78">
                   <path d="M46 124 Q60 144 52 168 Q66 180 56 196" fill="none" stroke="#582f0e" strokeWidth="5.5" strokeLinecap="round" />
                   <path d="M138 120 Q124 146 132 170 Q118 184 126 196" fill="none" stroke="#582f0e" strokeWidth="5.5" strokeLinecap="round" />
                 </g>
@@ -68,25 +89,25 @@ export default function MilkTeaCup({
             </g>
           )}
 
-          {/* Vạch chuẩn nằm ngang xuyên thân ly */}
-          <rect x="34" y={zoneTopY} width="124" height={zoneBottomY - zoneTopY} fill={inTargetZone ? 'rgba(34, 197, 94, 0.25)' : 'rgba(34, 197, 94, 0.14)'} />
+          {/* Vùng chuẩn 70% */}
+          <rect x="34" y={zoneTopY} width="124" height={zoneBottomY - zoneTopY} fill={inTargetZone ? 'rgba(34, 197, 94, 0.28)' : 'rgba(34, 197, 94, 0.14)'} />
           <line x1="34" y1={idealY} x2="156" y2={idealY} stroke="#15803d" strokeWidth="2.5" strokeDasharray="6 4" />
 
-          {/* Topping trong ly */}
+          {/* Topping chuyển động lơ lửng */}
           {toppings.map((tid, idx) => {
             const t = TOPPINGS.find((x) => x.id === tid);
             if (!t || tid === 'cream_cheese' || tid === 'brulee') return null;
             const yPos = 186 - (idx % 4) * 19;
             const xOff = idx % 2 === 0 ? -10 : 10;
             return (
-              <g key={tid}>
+              <g key={tid} className="boba-rise">
                 <text x={74 + xOff} y={yPos} fontSize="18" textAnchor="middle">{t.icon}</text>
                 <text x={110 + xOff * 0.4} y={yPos - 4} fontSize="18" textAnchor="middle">{t.icon}</text>
               </g>
             );
           })}
 
-          {/* Viên đá */}
+          {/* Đá viên */}
           {iceLevel > 0 && (
             <g>
               {Array.from({ length: iceLevel * 3 }).map((_, i) => {
@@ -102,7 +123,7 @@ export default function MilkTeaCup({
                     width="16"
                     height="14"
                     rx="3.5"
-                    fill="rgba(224, 242, 254, 0.85)"
+                    fill="rgba(224, 242, 254, 0.86)"
                     stroke="#7dd3fc"
                     strokeWidth="1.5"
                     transform={`rotate(${(i % 2 === 0 ? 1 : -1) * 10} ${x + 8} ${baseY + 7})`}
@@ -121,13 +142,15 @@ export default function MilkTeaCup({
               strokeWidth="2"
             />
           )}
+
+          {/* Ánh phản chiếu thành ly */}
+          <polygon points="42,58 148,58 134,198 56,198" fill="url(#cupGlassShine)" pointerEvents="none" />
         </g>
 
         <polygon points="42,58 148,58 134,198 56,198" fill="none" stroke="#431407" strokeWidth="3.5" strokeLinejoin="round" />
         <rect x="36" y="51" width="118" height="9" rx="4.5" fill="#fed7aa" stroke="#431407" strokeWidth="2.8" />
       </svg>
 
-      {/* THANH VẠCH NẰM NGANG GỌN */}
       <div style={{ width: '100%', maxWidth: 132, marginTop: 2 }}>
         <div style={{ position: 'relative', height: 11, background: '#ffedd5', borderRadius: 99, border: '1.8px solid #9a3412', overflow: 'hidden' }}>
           <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${minZone}%`, width: `${maxZone - minZone}%`, background: 'rgba(34, 197, 94, 0.38)', borderLeft: '1.8px dashed #15803d', borderRight: '1.8px dashed #15803d', zIndex: 2 }} />

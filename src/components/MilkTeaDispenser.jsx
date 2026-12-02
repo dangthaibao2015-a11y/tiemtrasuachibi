@@ -57,13 +57,22 @@ export default function MilkTeaDispenser({
           <rect x="33" y="2" width="14" height="5" rx="2" fill="#64748b" stroke="#334155" strokeWidth="1.8" />
           <rect x="16" y="14" width="48" height="48" rx="8" fill={unlocked ? '#f8fafc' : '#cbd5e1'} stroke="#334155" strokeWidth="2.5" />
           {unlocked && tankLeft > 0 && (
-            <rect x="19" y={17 + ((100 - tankPercent) / 100) * 42} width="42" height={(tankPercent / 100) * 42} rx="4" fill={flavor.color} opacity="0.92" />
+            <rect
+              x="19"
+              y={17 + ((100 - tankPercent) / 100) * 42}
+              width="42"
+              height={(tankPercent / 100) * 42}
+              rx="4"
+              fill={flavor.color}
+              opacity="0.94"
+              className={activePouring ? 'liquid-wave' : ''}
+            />
           )}
           <path d="M22 62 L18 74 L62 74 L58 62 Z" fill="#94a3b8" stroke="#334155" strokeWidth="2" />
           <rect x="35" y="55" width="10" height="10" rx="2" fill="#475569" stroke="#1e293b" strokeWidth="1.8" />
           <rect x="37" y="63" width="6" height="10" rx="2" fill={activePouring ? '#ea580c' : '#1e293b'} />
           <line x1="40" y1="55" x2={activePouring ? '50' : '40'} y2={activePouring ? '49' : '47'} stroke="#dc2626" strokeWidth="3.2" strokeLinecap="round" />
-          {activePouring && <line x1="40" y1="73" x2="40" y2="83" stroke={flavor.color} strokeWidth="5" strokeLinecap="round" />}
+          {activePouring && <line x1="40" y1="73" x2="40" y2="83" stroke={flavor.color} strokeWidth="5.5" strokeLinecap="round" />}
           {!unlocked && <text x="40" y="45" textAnchor="middle" fontSize="18">🔒</text>}
         </svg>
 

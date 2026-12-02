@@ -39,6 +39,28 @@ button:disabled {
   80% { transform: translateX(5px); }
 }
 
+@keyframes shakeDice10s {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  12% { transform: translate(-6px, -4px) rotate(-10deg); }
+  25% { transform: translate(6px, -3px) rotate(11deg); }
+  37% { transform: translate(-5px, 4px) rotate(-8deg); }
+  50% { transform: translate(5px, 3px) rotate(9deg); }
+  62% { transform: translate(-6px, -2px) rotate(-11deg); }
+  75% { transform: translate(6px, 4px) rotate(10deg); }
+  87% { transform: translate(-4px, -3px) rotate(-7deg); }
+}
+
+@keyframes liquidWave {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(-4px); }
+}
+
+@keyframes bobaRise {
+  0% { transform: translateY(6px) scale(0.92); opacity: 0.75; }
+  50% { transform: translateY(-5px) scale(1.04); opacity: 1; }
+  100% { transform: translateY(6px) scale(0.92); opacity: 0.75; }
+}
+
 @keyframes sirenFlash {
   0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7), inset 0 0 24px rgba(239, 68, 68, 0.35); border-color: #ef4444; }
   50% { box-shadow: 0 0 28px 6px rgba(59, 130, 246, 0.7), inset 0 0 24px rgba(59, 130, 246, 0.35); border-color: #3b82f6; }
@@ -56,11 +78,14 @@ button:disabled {
 
 .chibi-float { animation: floatChibi 2.4s ease-in-out infinite; }
 .shake-anim { animation: shakeHard 0.38s ease-in-out; }
+.shake-10s { animation: shakeDice10s 0.24s linear infinite; }
+.liquid-wave { animation: liquidWave 2.1s ease-in-out infinite; }
+.boba-rise { animation: bobaRise 2.2s ease-in-out infinite; }
 .siren-box { animation: sirenFlash 0.55s linear infinite; }
 .pop-in { animation: popIn 0.22s ease-out; }
 .pulse-hint { animation: pulseHint 1.2s ease-in-out infinite; }
 
-.hold-btn {
+.hold-btn, .scratch-pad {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -93,7 +118,6 @@ button:disabled {
   gap: 10px;
 }
 
-/* Khu vực pha chế: PC nằm ngang (Ly trái, Bình phải), Mobile gọn gàng không tràn */
 .prep-station-top {
   display: grid;
   grid-template-columns: 142px 1fr;
@@ -148,33 +172,27 @@ button:disabled {
   background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%);
 }
 
-/* Responsive tối ưu riêng cho màn hình điện thoại nhỏ */
 @media (max-width: 540px) {
   .app-shell {
     padding: 6px 6px 20px;
   }
-
   .customer-card {
     padding: 7px 8px;
     gap: 8px;
   }
-
   .prep-station-top {
     grid-template-columns: 118px 1fr;
     gap: 8px;
   }
-
   .inox-grid {
     grid-template-columns: repeat(4, 1fr);
     gap: 5px;
   }
-
   .inox-tray {
     padding: 6px 2px 4px;
   }
 }
 
-/* Hàng chờ tối đa 5 khách */
 .queue-bar {
   display: flex;
   align-items: center;

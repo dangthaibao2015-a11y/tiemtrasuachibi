@@ -46,6 +46,7 @@ class SoundManager {
   playSiren() { this.tone(680, 0.18, 'square', 0.06, 0); this.tone(920, 0.18, 'square', 0.06, 0.18); this.tone(680, 0.18, 'square', 0.06, 0.36); }
   playCard() { this.tone(520, 0.04, 'triangle', 0.07, 0); this.tone(760, 0.05, 'triangle', 0.05, 0.03); }
   playDice() { this.tone(320, 0.05, 'square', 0.06, 0); this.tone(440, 0.05, 'square', 0.06, 0.06); this.tone(380, 0.05, 'square', 0.06, 0.12); }
+  playScratch() { this.tone(880, 0.03, 'triangle', 0.035, 0); }
   playWin() {
     this.tone(523.25, 0.1, 'triangle', 0.1, 0);
     this.tone(659.25, 0.1, 'triangle', 0.1, 0.1);
