@@ -24,3 +24,12 @@ CREATE TABLE IF NOT EXISTS casino_table_players (
 
 CREATE INDEX IF NOT EXISTS idx_shop_users_money ON shop_users (money DESC, day DESC);
 CREATE INDEX IF NOT EXISTS idx_casino_players_updated ON casino_table_players (updated_at DESC);
+CREATE TABLE IF NOT EXISTS card_rooms (
+  room_code VARCHAR(16) PRIMARY KEY,
+  room_name VARCHAR(80) NOT NULL,
+  game_mode VARCHAR(20) NOT NULL DEFAULT 'baicao',
+  bet_amount BIGINT NOT NULL DEFAULT 50000,
+  status VARCHAR(24) NOT NULL DEFAULT 'waiting',
+  players_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

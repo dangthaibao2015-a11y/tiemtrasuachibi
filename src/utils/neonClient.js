@@ -79,3 +79,19 @@ export async function syncCasinoRoom(payload = null) {
     return [];
   }
 }
+export async function syncCardRooms(payload = null) {
+  try {
+    const res = await fetch('/api/card-rooms', {
+      method: payload ? 'POST' : 'GET',
+      headers: payload ? { 'Content-Type': 'application/json' } : undefined,
+      body: payload ? JSON.stringify(payload) : undefined,
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Lỗi phòng đánh bài');
+    }
+    return Array.isArray(data.rooms) ? data.rooms : [];
+  } catch (err) {
+    throw err;
+  }
+}

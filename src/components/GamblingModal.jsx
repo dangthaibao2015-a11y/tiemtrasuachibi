@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { GAME_CONSTANTS, formatVND } from '../data/gameConfig';
-import { syncCasinoRoom } from '../utils/neonClient';
+import { syncCardRooms, syncCasinoRoom } from '../utils/neonClient';
 import { sound } from '../utils/sound';
 
 const SUITS = ['♠', '♣', '♦', '♥'];
@@ -769,6 +769,136 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     }
   };
 
+
+  // Phòng đánh bài chung tối đa 4 người
+  const [rooms, setRooms] = useState([]);
+  const [joinedRoomCode, setJoinedRoomCode] = useState('');
+  const [roomCodeInput, setRoomCodeInput] = useState('');
+  const [roomModePick, setRoomModePick] = useState('baicao');
+  const [roomError, setRoomError] = useState('');
+  const [myRoomHandRevealed, setMyRoomHandRevealed] = useState([]);
+
+  const myCleanUser = (username || `khach_${(shopName || 'quan').slice(0, 8)}`).toLowerCase().replace(/[^a-z0-9_]/g, '_');
+
+  const refreshRooms = useCallback(async () => {
+    try {
+      const list = await syncCardRooms();
+      setRooms(list);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    if (gameType !== 'room4') return;
+    refreshRooms();
+    const timer = setInterval(refreshRooms, 3000);
+    return () => clearInterval(timer);
+  }, [gameType, refreshRooms]);
+
+  const currentRoom = rooms.find((r) => r.roomCode === joinedRoomCode) || null;
+  const myRoomPlayer = currentRoom ? currentRoom.players.find((p) => p.username === myCleanUser) || null : null;
+
+  const handleCreateRoom = async () => {
+    setRoomError('');
+    if (!canBet) {
+      setRoomError(`Cần giữ ít nhất ${formatVND(reserve)} vốn & tiền cược > 0!`);
+      return;
+    }
+    try {
+      const list = await syncCardRooms({
+        action: 'create',
+        username: myCleanUser,
+        shopName: shopName || 'Tiệm Trà Sữa Chibi',
+        gameMode: roomModePick,
+        betAmount: activeTotalBet,
+      });
+      setRooms(list);
+      if (list.length > 0) {
+        setJoinedRoomCode(list[0].roomCode);
+      }
+      sound.playWin();
+    } catch (err) {
+      setRoomError(err.message);
+    }
+  };
+
+  const handleJoinRoom = async (codeToJoin) => {
+    const cleanCode = String(codeToJoin || roomCodeInput || '').trim().toUpperCase();
+    setRoomError('');
+    if (!cleanCode) return;
+    try {
+      const list = await syncCardRooms({
+        action: 'join',
+        roomCode: cleanCode,
+        username: myCleanUser,
+        shopName: shopName || 'Tiệm Trà Sữa Chibi',
+      });
+      setRooms(list);
+      setJoinedRoomCode(cleanCode);
+      setMyRoomHandRevealed([]);
+      sound.playTingTing();
+    } catch (err) {
+      sound.playFail();
+      setRoomError(err.message);
+    }
+  };
+
+  const handleLeaveRoom = async () => {
+    if (!joinedRoomCode) return;
+    try {
+      const list = await syncCardRooms({
+        action: 'leave',
+        roomCode: joinedRoomCode,
+        username: myCleanUser,
+      });
+      setRooms(list);
+    } catch {
+      // ignore
+    }
+    setJoinedRoomCode('');
+    setMyRoomHandRevealed([]);
+  };
+
+  const handleDealRoomCards = async () => {
+    if (!joinedRoomCode) return;
+    setMyRoomHandRevealed([]);
+    sound.playCard();
+    try {
+      const list = await syncCardRooms({
+        action: 'deal',
+        roomCode: joinedRoomCode,
+      });
+      setRooms(list);
+    } catch (err) {
+      setRoomError(err.message);
+    }
+  };
+
+  const handleRoomCardPeelDone = async () => {
+    if (!squeezingCard || squeezingCard.source !== 'room4' || !myRoomPlayer) return;
+    const idx = squeezingCard.index;
+    setSqueezingCard(null);
+    const nextRev = myRoomHandRevealed.includes(idx) ? myRoomHandRevealed : [...myRoomHandRevealed, idx];
+    setMyRoomHandRevealed(nextRev);
+
+    if (nextRev.length === (myRoomPlayer.cards || []).length && (myRoomPlayer.cards || []).length > 0) {
+      const ev = evalBaiCao(myRoomPlayer.cards);
+      sound.playTingTing();
+      try {
+        const list = await syncCardRooms({
+          action: 'peel_done',
+          roomCode: joinedRoomCode,
+          username: myCleanUser,
+          scoreText: ev.label,
+        });
+        setRooms(list);
+      } catch {
+        // ignore
+      }
+    }
+  };
+
   const isBusy = stage === 'shaking' || stage === 'scratching' || xdPhase === 'playing' || Boolean(squeezingCard);
 
   return (
@@ -810,13 +940,14 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
           ))}
         </div>
 
-        {/* 4 Trò chơi */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 5, marginBottom: 8 }}>
+        {/* Chọn trò / Phòng đánh bài chung max 4 người */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4, marginBottom: 8 }}>
           {[
-            { id: 'taixiu', label: '🎲 Tài Xỉu' },
-            { id: 'baucua', label: '🦀 Bầu Cua' },
-            { id: 'baicao', label: '🃏 Bài Cào' },
-            { id: 'xidach', label: '♠️ Xì Dách' },
+            { id: 'taixiu', label: '🎲 T.Xỉu' },
+            { id: 'baucua', label: '🦀 B.Cua' },
+            { id: 'baicao', label: '🃏 Cào' },
+            { id: 'xidach', label: '♠️ Xì' },
+            { id: 'room4', label: '👥 4P Bài' },
           ].map((g) => (
             <button
               key={g.id}
@@ -1356,6 +1487,151 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
           </div>
         )}
 
+
+        {/* PHÒNG ĐÁNH BÀI CHUNG TỐI ĐA 4 NGƯỜI */}
+        {gameType === 'room4' && (
+          <div style={tableFelt}>
+            {!neonReady && (
+              <div style={{ fontSize: 11, color: '#fef08a', background: '#052e16', padding: '6px 8px', borderRadius: 8, marginBottom: 8 }}>
+                ⚠️ Chế độ phòng 4 người đồng bộ qua Neon PostgreSQL (`DATABASE_URL`).
+              </div>
+            )}
+
+            {!currentRoom ? (
+              <div>
+                <div style={{ display: 'flex', gap: 5, marginBottom: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() => setRoomModePick('baicao')}
+                    style={{ flex: 1, padding: '6px', borderRadius: 8, border: roomModePick === 'baicao' ? '2px solid #fde047' : '1px solid #10b981', background: roomModePick === 'baicao' ? '#b45309' : '#052e16', color: '#fff', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}
+                  >
+                    🃏 Bài Cào 3 lá
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRoomModePick('xidach')}
+                    style={{ flex: 1, padding: '6px', borderRadius: 8, border: roomModePick === 'xidach' ? '2px solid #fde047' : '1px solid #10b981', background: roomModePick === 'xidach' ? '#b45309' : '#052e16', color: '#fff', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}
+                  >
+                    ♠️ Xì Dách
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleCreateRoom}
+                  style={{ width: '100%', padding: '9px', borderRadius: 9, border: 'none', background: '#16a34a', color: '#fff', fontWeight: 800, fontSize: 12.5, cursor: 'pointer', marginBottom: 8 }}
+                >
+                  ➕ Tạo Phòng Mới (Max 4 người · Cược {formatVND(activeTotalBet)})
+                </button>
+
+                <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+                  <input
+                    type="text"
+                    placeholder="Nhập mã phòng (vd: P1234)"
+                    value={roomCodeInput}
+                    onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
+                    style={{ ...numInputStyle, flex: 1, width: 'auto' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleJoinRoom()}
+                    style={{ padding: '6px 11px', borderRadius: 8, border: 'none', background: '#2563eb', color: '#fff', fontWeight: 800, fontSize: 11.5, cursor: 'pointer' }}
+                  >
+                    Vào mã
+                  </button>
+                </div>
+
+                <div style={{ fontSize: 11, color: '#bbf7d0', fontWeight: 700, marginBottom: 4 }}>
+                  Danh sách phòng đang mở ({rooms.length}):
+                </div>
+                {rooms.length === 0 ? (
+                  <div style={{ fontSize: 11.5, color: '#a7f3d0', fontStyle: 'italic' }}>Chưa có phòng nào — bấm Tạo Phòng Mới nhé!</div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 140, overflowY: 'auto' }}>
+                    {rooms.map((r) => (
+                      <div key={r.roomCode} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#052e16', padding: '6px 8px', borderRadius: 8, fontSize: 11 }}>
+                        <div>
+                          <strong style={{ color: '#fde047' }}>[{r.roomCode}]</strong> {r.roomName} · <span>{r.players.length}/4 người</span> · <span>{formatVND(r.betAmount)}</span>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={r.players.length >= 4}
+                          onClick={() => handleJoinRoom(r.roomCode)}
+                          style={{ padding: '4px 8px', borderRadius: 6, border: 'none', background: '#facc15', color: '#422006', fontWeight: 800, fontSize: 10.5, cursor: 'pointer' }}
+                        >
+                          {r.players.length >= 4 ? 'Đầy' : 'Vào'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {roomError && <div style={{ color: '#fca5a5', fontSize: 11.5, fontWeight: 700, marginTop: 6 }}>{roomError}</div>}
+              </div>
+            ) : (
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: '#fef08a' }}>
+                    Phòng <span style={{ textDecoration: 'underline' }}>{currentRoom.roomCode}</span> ({currentRoom.players.length}/4 người · {formatVND(currentRoom.betAmount)})
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleLeaveRoom}
+                    style={{ padding: '4px 8px', borderRadius: 7, border: 'none', background: '#dc2626', color: '#fff', fontSize: 10.5, fontWeight: 800, cursor: 'pointer' }}
+                  >
+                    Rời phòng
+                  </button>
+                </div>
+
+                {/* Danh sách tối đa 4 người trong bàn */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 8 }}>
+                  {currentRoom.players.map((pl, idx) => {
+                    const isSelf = pl.username === myCleanUser;
+                    const hand = pl.cards || [];
+                    return (
+                      <div key={`${pl.username}_${idx}`} style={{ background: '#052e16', border: isSelf ? '2px solid #facc15' : '1px solid #10b981', borderRadius: 9, padding: 6 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, fontWeight: 800, marginBottom: 4 }}>
+                          <span style={{ color: isSelf ? '#fde047' : '#ecfdf5' }}>
+                            #{idx + 1} {pl.shopName} {isSelf ? '(Bạn)' : ''}
+                          </span>
+                          <span style={{ color: '#a7f3d0' }}>{pl.scoreText || ''}</span>
+                        </div>
+                        <div style={{ display: 'flex', gap: 4, minHeight: 54, alignItems: 'center' }}>
+                          {hand.length === 0 ? (
+                            <span style={{ fontSize: 10, color: '#6ee7b7' }}>Chờ chia bài...</span>
+                          ) : isSelf ? (
+                            hand.map((c, cIdx) => {
+                              const isRev = myRoomHandRevealed.includes(cIdx);
+                              return (
+                                <CardView
+                                  key={cIdx}
+                                  card={c}
+                                  hidden={!isRev}
+                                  badge={!isRev ? 'Nặn' : ''}
+                                  onClick={!isRev ? () => setSqueezingCard({ source: 'room4', index: cIdx, card: c }) : null}
+                                />
+                              );
+                            })
+                          ) : (
+                            hand.map((_, cIdx) => <CardView key={cIdx} card={_} hidden />)
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleDealRoomCards}
+                  style={{ width: '100%', padding: '9px', borderRadius: 9, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 12.5, cursor: 'pointer' }}
+                >
+                  🃏 Chia Bài Cho Cả Bàn ({currentRoom.players.length}/4)
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         <div style={{ marginTop: 8, padding: '8px 11px', borderRadius: 8, background: '#052e16', border: '1px solid #166534', color: '#fef08a', fontSize: 12 }}>
           {resultMsg}
         </div>
@@ -1365,7 +1641,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
       {squeezingCard && (
         <CardSqueezeOverlay
           card={squeezingCard.card}
-          onPeelComplete={handleCardPeelDone}
+          onPeelComplete={squeezingCard.source === 'room4' ? handleRoomCardPeelDone : handleCardPeelDone}
           onClose={() => setSqueezingCard(null)}
         />
       )}
