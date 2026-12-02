@@ -925,10 +925,10 @@ export default function App() {
     setStatusBanner(`Đã đăng nhập tài khoản @${userObj.username} & đồng bộ Neon!`);
   };
 
-  const handlePlayGuest = () => {
+  const handleLogout = () => {
     setUsername('');
     setSavedSessionUser('');
-    setStatusBanner('Đang chơi ở chế độ tại máy (localStorage).');
+    setShowAuth(true);
   };
 
   const autoDetectedFake = Boolean(
@@ -991,8 +991,17 @@ export default function App() {
             style={{ ...statPill, border: 'none', cursor: 'pointer', background: '#fff', color: '#9a3412' }}
             title="Tài khoản / Neon DB"
           >
-            {username ? `@${username}` : '👤 TK'}
+            {username ? `@${username}` : '🔐 Login'}
           </button>
+          {username && (
+            <button
+              onClick={handleLogout}
+              style={{ ...statPill, border: 'none', cursor: 'pointer', background: 'rgba(127, 29, 29, 0.72)', color: '#fff' }}
+              title="Đăng xuất"
+            >
+              Thoát
+            </button>
+          )}
           <button
             onClick={() => { sound.muted = !muted; setMuted(!muted); }}
             style={{ ...statPill, border: 'none', cursor: 'pointer', background: 'rgba(255,255,255,0.22)', color: '#fff' }}
@@ -1002,8 +1011,25 @@ export default function App() {
         </div>
       </header>
 
+      {/* BẮT BUỘC ĐĂNG NHẬP TRƯỚC KHI VÀO GAME */}
+      {!username && (
+        <section className="pop-in" style={{ background: '#ffffff', border: '3px solid #fb923c', borderRadius: 16, padding: 20, textAlign: 'center', maxWidth: 440, margin: '24px auto' }}>
+          <ChibiCustomer isBoss mood="happy" size={96} />
+          <h2 style={{ margin: '8px 0 6px', fontSize: 19, color: '#7c2d12' }}>Cần Đăng Nhập Tài Khoản</h2>
+          <p style={{ margin: '0 0 14px', fontSize: 13, color: '#9a3412' }}>
+            Vui lòng đăng nhập hoặc tạo tài khoản để mở quán, lưu DB và vào sới.
+          </p>
+          <button
+            onClick={() => setShowAuth(true)}
+            style={{ width: '100%', padding: '11px', borderRadius: 10, border: 'none', background: '#ea580c', color: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer' }}
+          >
+            🔐 Đăng Nhập / Đăng Ký Ngay
+          </button>
+        </section>
+      )}
+
       {/* MÀN HÌNH ĐẶT TÊN QUÁN */}
-      {phase === 'naming' && (
+      {username && phase === 'naming' && (
         <section className="pop-in" style={{ background: '#ffffff', border: '3px solid #fb923c', borderRadius: 16, padding: 20, textAlign: 'center', maxWidth: 460, margin: '18px auto' }}>
           <ChibiCustomer isBoss mood="happy" size={110} />
           <h2 style={{ margin: '8px 0 6px', fontSize: 20, color: '#7c2d12' }}>Đặt Tên Quán Trà Sữa</h2>
@@ -1047,7 +1073,7 @@ export default function App() {
       )}
 
       {/* MÀN HÌNH CHUẨN BỊ ĐẦU NGÀY */}
-      {phase === 'prep' && (
+      {username && phase === 'prep' && (
         <section className="pop-in" style={{ background: '#ffffff', border: '2px solid #fed7aa', borderRadius: 16, padding: 15 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
             <ChibiCustomer isBoss mood={game.hasSign ? 'happy' : 'shocked'} size={84} />
@@ -1123,7 +1149,7 @@ export default function App() {
       )}
 
       {/* MÀN HÌNH BÁN HÀNG */}
-      {phase === 'playing' && (
+      {username && phase === 'playing' && (
         <main>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', background: '#ffffff', border: '1px solid #fed7aa', borderRadius: 10, padding: '5px 9px', marginBottom: 7, fontSize: 12, fontWeight: 700 }}>
             <span>⏱️ <strong style={{ color: timeLeft <= 20 ? '#dc2626' : '#ea580c' }}>{formatTimeMMSS(timeLeft)}</strong></span>
@@ -1432,7 +1458,7 @@ export default function App() {
       )}
 
       {/* PHÁ SẢN */}
-      {phase === 'bankrupt' && (
+      {username && phase === 'bankrupt' && (
         <section className="pop-in" style={{ background: '#ffffff', border: '3px solid #dc2626', borderRadius: 16, padding: 20, textAlign: 'center' }}>
           <ChibiCustomer isBoss mood="shocked" size={115} />
           <h2 style={{ fontSize: 21, margin: '8px 0', color: '#b91c1c' }}>💸 {displayShopName} PHÁ SẢN Ở NGÀY {game.day}!</h2>
@@ -1525,13 +1551,13 @@ export default function App() {
         />
       )}
 
-      {showAuth && (
+      {(!username || showAuth) && (
         <AuthModal
           currentUser={username}
+          forceLogin={!username}
           neonReady={neonReady}
           currentGameState={game}
           onAuthSuccess={handleAuthSuccess}
-          onPlayGuest={handlePlayGuest}
           onClose={() => setShowAuth(false)}
         />
       )}

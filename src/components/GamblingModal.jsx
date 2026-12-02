@@ -79,6 +79,159 @@ function evalXiDach(cards) {
   return { rankTier: 2, total, label: `${total} điểm` };
 }
 
+// Overlay nặn lá bài ngay giữa màn hình: kéo tới 50% (nửa lá bài) là tự lật mở, nghiêng tối đa 45 độ khi kéo
+function CardSqueezeOverlay({ card, onPeelComplete, onClose }) {
+  const [peelPct, setPeelPct] = useState(0); // 0 -> 100
+  const [tiltDeg, setTiltDeg] = useState(0); // nghiêng tới tối đa 45 độ
+  const startPosRef = useRef(null);
+  const completedRef = useRef(false);
+
+  const handlePointerDown = (e) => {
+    if (completedRef.current) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const pt = e.touches?.[0] || e;
+    startPosRef.current = { x: pt.clientX, y: pt.clientY };
+  };
+
+  const handlePointerMove = (e) => {
+    if (completedRef.current || !startPosRef.current) return;
+    const pt = e.touches?.[0] || e;
+    const dx = pt.clientX - startPosRef.current.x;
+    const dy = pt.clientY - startPosRef.current.y;
+    const dist = Math.hypot(dx, dy);
+
+    // Kéo khoảng 95px là đạt 50% (nửa lá bài)
+    const nextPct = Math.min(100, Math.round((dist / 95) * 50));
+    // Nghiêng tối đa 45 độ theo hướng kéo ngang
+    const maxTilt = 45;
+    const rawTilt = Math.max(-maxTilt, Math.min(maxTilt, (dx / 95) * maxTilt));
+
+    if (nextPct !== peelPct) {
+      sound.playScratch();
+      setPeelPct(nextPct);
+    }
+    setTiltDeg(rawTilt);
+
+    // Kéo đến nửa lá bài (50%) là chốt mở luôn
+    if (nextPct >= 50 && !completedRef.current) {
+      completedRef.current = true;
+      setPeelPct(100);
+      setTimeout(() => {
+        onPeelComplete();
+      }, 140);
+    }
+  };
+
+  const handlePointerUp = () => {
+    startPosRef.current = null;
+    if (!completedRef.current) {
+      setTiltDeg(0);
+    }
+  };
+
+  return (
+    <div style={squeezeBackdrop}>
+      <div className="pop-in" style={squeezeCardBox}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: 6 }}>
+          <span style={{ fontSize: 12.5, fontWeight: 900, color: '#fef08a' }}>🖐️ Nặn Lá Bài (kéo tới 50% là mở!)</span>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{ padding: '3px 8px', borderRadius: 6, border: 'none', background: '#334155', color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+          >
+            ✕
+          </button>
+        </div>
+
+        <div style={{ fontSize: 11.5, color: '#bbf7d0', marginBottom: 10, textAlign: 'center' }}>
+          Giữ & kéo lá bài ra (nghiêng tới <strong>45°</strong>) — kéo đến <strong>nửa lá (50%)</strong> sẽ lật ngay!
+        </div>
+
+        {/* Khu vực lá bài giữa màn hình */}
+        <div
+          className="scratch-pad"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          style={{
+            position: 'relative',
+            width: 116,
+            height: 162,
+            borderRadius: 14,
+            transform: `rotate(${tiltDeg}deg) translateX(${Math.round((peelPct / 100) * 28)}px)`,
+            transition: startPosRef.current ? 'none' : 'transform 0.18s ease-out',
+            boxShadow: '0 14px 28px rgba(0,0,0,0.45)',
+            cursor: 'grab',
+          }}
+        >
+          {/* Mặt bài thật */}
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: 14,
+              background: '#ffffff',
+              border: '2.5px solid #cbd5e1',
+              color: card.isRed ? '#dc2626' : '#0f172a',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              padding: '8px 10px',
+            }}
+          >
+            <div style={{ fontSize: 18, fontWeight: 900, lineHeight: 1 }}>{card.rank}</div>
+            <div style={{ fontSize: 42, lineHeight: 1, textAlign: 'center' }}>{card.suit}</div>
+            <div style={{ fontSize: 18, fontWeight: 900, lineHeight: 1, alignSelf: 'flex-end', transform: 'rotate(180deg)' }}>
+              {card.rank}
+            </div>
+          </div>
+
+          {/* Mặt úp bị bóc/kéo hé dần theo peelPct */}
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: 14,
+              background: 'linear-gradient(135deg, #2563eb 0%, #1e3a8a 100%)',
+              border: '2.5px solid #93c5fd',
+              color: '#dbeafe',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              clipPath: `inset(0 0 0 ${Math.min(100, peelPct * 2)}%)`,
+              pointerEvents: 'none',
+            }}
+          >
+            <div style={{ fontSize: 28 }}>★</div>
+            <div style={{ fontSize: 10.5, fontWeight: 800, marginTop: 4 }}>Kéo nặn</div>
+          </div>
+        </div>
+
+        {/* Thanh tiến độ tới mốc 50% */}
+        <div style={{ width: '100%', marginTop: 12 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 800, color: '#fef08a', marginBottom: 4 }}>
+            <span>Độ nặn: {Math.min(100, peelPct * 2)}% / 100% (nửa lá)</span>
+            <span>Góc: {Math.round(tiltDeg)}°</span>
+          </div>
+          <div style={{ height: 8, background: '#052e16', borderRadius: 99, overflow: 'hidden', border: '1px solid #34d399' }}>
+            <div
+              style={{
+                height: '100%',
+                width: `${Math.min(100, peelPct * 2)}%`,
+                background: '#facc15',
+                transition: 'width 0.06s linear',
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ScratchRevealBox({
   progress,
   revealed,
@@ -166,9 +319,29 @@ function ScratchRevealBox({
   );
 }
 
-function CardView({ card, hidden = false }) {
+function CardView({ card, hidden = false, onClick = null, badge = '' }) {
   if (hidden) {
-    return <div style={{ ...cardStyle, background: 'linear-gradient(135deg, #1d4ed8, #1e3a8a)', color: '#93c5fd' }}>★</div>;
+    return (
+      <button
+        type="button"
+        onClick={onClick || undefined}
+        style={{
+          ...cardStyle,
+          background: 'linear-gradient(135deg, #2563eb, #1e3a8a)',
+          border: onClick ? '2.5px solid #fde047' : '2px solid #93c5fd',
+          color: '#93c5fd',
+          cursor: onClick ? 'pointer' : 'default',
+          position: 'relative',
+        }}
+      >
+        <div style={{ fontSize: 18 }}>★</div>
+        {badge && (
+          <div style={{ fontSize: 8.5, fontWeight: 900, color: '#fde047', background: 'rgba(0,0,0,0.35)', borderRadius: 4, padding: '1px 3px' }}>
+            {badge}
+          </div>
+        )}
+      </button>
+    );
   }
   return (
     <div style={{ ...cardStyle, color: card.isRed ? '#dc2626' : '#0f172a' }}>
@@ -179,28 +352,35 @@ function CardView({ card, hidden = false }) {
 }
 
 export default function GamblingModal({ username, shopName, money, neonReady, onApplyResult, onClose }) {
-  const [gameType, setGameType] = useState('taixiu'); // 'taixiu' | 'baucua' | 'baicao' | 'xidach'
+  const [gameType, setGameType] = useState('taixiu');
   const [bet, setBet] = useState(50000);
   const [resultMsg, setResultMsg] = useState('Chọn trò chơi, mức cược -> Lắc 10s -> Tự nặn mở bằng tay/chuột!');
   const [roomPlayers, setRoomPlayers] = useState(NPC_ROOMMATES);
 
-  // Giai đoạn lắc 10s & tự nặn
-  const [stage, setStage] = useState('betting'); // 'betting' | 'shaking' | 'scratching' | 'done'
+  const [stage, setStage] = useState('betting');
   const [shakeLeft, setShakeLeft] = useState(0);
   const [scratchPct, setScratchPct] = useState(0);
   const lastPointerXRef = useRef(null);
   const pendingRoundRef = useRef(null);
 
-  // Tài Xỉu: 1 cửa Tài hoặc Xỉu + số (tổng điểm 4-17 hoặc mặt 1-6) đặt bao nhiêu tùy ý
-  const [txSide, setTxSide] = useState('tai'); // 'tai' | 'xiu'
+  // Nặn từng lá bài khi bấm vào lá úp
+  const [squeezingCard, setSqueezingCard] = useState(null); // { source: 'baicao'|'xidach', index: number, card }
+  const [revealedBcIndices, setRevealedBcIndices] = useState([]);
+  const [revealedXdIndices, setRevealedXdIndices] = useState([]);
+
+  // Tài Xỉu
+  const [txSide, setTxSide] = useState('tai');
   const [txSideBet, setTxSideBet] = useState(50000);
   const [txNumberEnabled, setTxNumberEnabled] = useState(false);
-  const [txPickNumber, setTxPickNumber] = useState(12); // Tổng điểm 4-17
+  const [txPickFace, setTxPickFace] = useState(3);
+  const [txPickCount, setTxPickCount] = useState(3);
   const [txNumberBet, setTxNumberBet] = useState(20000);
   const [txDice, setTxDice] = useState([3, 4, 5]);
 
-  // Bầu Cua: đặt tối đa 3 ô, mỗi ô tự chọn số tiền đặt riêng
-  const [bcBets, setBcBets] = useState({ bau: 30000 }); // { [id]: amount }
+  // Bầu Cua
+  const [bcBets, setBcBets] = useState({});
+  const [bcChipMode, setBcChipMode] = useState(10000);
+  const [bcCustomChip, setBcCustomChip] = useState(25000);
   const [dice, setDice] = useState([BAU_CUA_ITEMS[0], BAU_CUA_ITEMS[1], BAU_CUA_ITEMS[2]]);
 
   // Bài Cào
@@ -211,14 +391,13 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
   const [xdDeck, setXdDeck] = useState([]);
   const [xdPlayer, setXdPlayer] = useState([]);
   const [xdDealer, setXdDealer] = useState([]);
-  const [xdPhase, setXdPhase] = useState('idle');
+  const [xdPhase, setXdPhase] = useState('idle'); // 'idle' | 'playing' | 'done'
 
   const reserve = GAME_CONSTANTS.MIN_RESERVE_MONEY || 100000;
   const maxBettable = Math.max(0, money - reserve);
 
   const selectedBcEntries = Object.entries(bcBets).filter(([, amt]) => Number(amt) > 0);
   const bcTotalBet = selectedBcEntries.reduce((sum, [, amt]) => sum + Number(amt), 0);
-
   const txTotalBet = Number(txSideBet || 0) + (txNumberEnabled ? Number(txNumberBet || 0) : 0);
 
   const activeTotalBet =
@@ -261,10 +440,16 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     return () => clearInterval(interval);
   }, [gameType, pushRoomStatus]);
 
-  // Đếm ngược 10 giây khi đang lắc
   useEffect(() => {
     if (stage !== 'shaking') return;
     if (shakeLeft <= 0) {
+      if (gameType === 'baicao') {
+        setStage('done');
+        setRevealedBcIndices([]);
+        setResultMsg('🃏 Bấm vào từng lá bài của bạn để đưa ra giữa màn hình và NẶN!');
+        pushRoomStatus('Đang nặn từng lá Bài Cào...');
+        return;
+      }
       setStage('scratching');
       setScratchPct(0);
       lastPointerXRef.current = null;
@@ -277,7 +462,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
       setShakeLeft((s) => s - 1);
     }, 1000);
     return () => clearTimeout(t);
-  }, [pushRoomStatus, shakeLeft, stage]);
+  }, [gameType, pushRoomStatus, shakeLeft, stage]);
 
   const finalizeRound = useCallback(
     (roundData) => {
@@ -297,16 +482,10 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
 
   const revealNow = useCallback(() => {
     setScratchPct(100);
-    if (gameType === 'xidach' && xdPhase === 'scratching') {
-      setXdPhase('done');
-      finalizeRound(pendingRoundRef.current);
-      pendingRoundRef.current = null;
-      return;
-    }
     setStage('done');
     finalizeRound(pendingRoundRef.current);
     pendingRoundRef.current = null;
-  }, [finalizeRound, gameType, xdPhase]);
+  }, [finalizeRound]);
 
   const handleScratchMove = (e) => {
     const clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
@@ -328,28 +507,47 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     }
   };
 
-  // Toggle chọn ô Bầu Cua (tối đa 3 ô)
-  const toggleBcBox = (id) => {
+  const activeBcChip = bcChipMode === 'CUSTOM' ? Math.max(0, Math.round(Number(bcCustomChip || 0))) : Number(bcChipMode);
+
+  const handlePlaceBcChip = (id) => {
+    if (stage === 'shaking') return;
+    if (activeBcChip <= 0) {
+      setResultMsg('Vui lòng chọn mức tiền (10k / 50k / 100k) hoặc nhập số tiền tùy chỉnh > 0 bên dưới trước!');
+      return;
+    }
+    const alreadyPicked = bcBets[id] !== undefined;
+    if (!alreadyPicked && Object.keys(bcBets).length >= 3) {
+      sound.playFail();
+      setResultMsg('Chỉ được đặt tối đa 3 ô Bầu Cua mỗi ván! Bấm nút "Xóa cược" nếu muốn đổi ô.');
+      return;
+    }
+    const nextTotal = bcTotalBet + activeBcChip;
+    if (nextTotal > maxBettable) {
+      sound.playFail();
+      setResultMsg(`Vượt hạn mức cược tối đa ${formatVND(maxBettable)} (luôn chừa 100k vốn)!`);
+      return;
+    }
+    sound.playTopping();
+    setBcBets((prev) => ({
+      ...prev,
+      [id]: (prev[id] || 0) + activeBcChip,
+    }));
+  };
+
+  const handleRemoveBcBox = (id) => {
+    if (stage === 'shaking') return;
     setBcBets((prev) => {
-      if (prev[id] !== undefined) {
-        const copy = { ...prev };
-        delete copy[id];
-        return copy;
-      }
-      if (Object.keys(prev).length >= 3) {
-        setResultMsg('Chỉ được đặt tối đa 3 ô Bầu Cua mỗi ván nhé!');
-        return prev;
-      }
-      return { ...prev, [id]: Math.min(maxBettable || 20000, 20000) };
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
     });
   };
 
-  const setBcBoxAmount = (id, rawVal) => {
-    const val = Math.max(0, Math.round(Number(rawVal || 0)));
-    setBcBets((prev) => ({ ...prev, [id]: val }));
+  const handleClearAllBc = () => {
+    if (stage === 'shaking') return;
+    setBcBets({});
   };
 
-  // Bắt đầu lắc 10s
   const startShake10s = () => {
     if (!canBet) {
       setResultMsg(
@@ -363,6 +561,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     setShakeLeft(GAME_CONSTANTS.SHAKE_DURATION_SEC);
     setStage('shaking');
     setScratchPct(0);
+    setRevealedBcIndices([]);
     setResultMsg('🎲 Đang lắc 10 giây... Chuẩn bị nặn mở!');
     pushRoomStatus(`Đang lắc (${formatVND(activeTotalBet)})...`);
 
@@ -392,13 +591,16 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
       }
 
       if (numStake > 0) {
-        if (total === Number(txPickNumber)) {
-          const numWin = numStake * 8;
+        const faceMatches = [d1, d2, d3].filter((v) => v === Number(txPickFace)).length;
+        const targetLabel = `${txPickCount} con ${txPickFace}`;
+        if (faceMatches === Number(txPickCount)) {
+          const mult = txPickCount === 3 ? 12 : txPickCount === 2 ? 5 : 2;
+          const numWin = numStake * mult;
           delta += numWin;
-          notes.push(`Trúng tổng ${txPickNumber} +${formatVND(numWin)}`);
+          notes.push(`Trúng ${targetLabel} (x${mult}) +${formatVND(numWin)}`);
         } else {
           delta -= numStake;
-          notes.push(`Trật tổng ${txPickNumber} -${formatVND(numStake)}`);
+          notes.push(`Ra ${faceMatches} con ${txPickFace} (trật ${targetLabel}) -${formatVND(numStake)}`);
         }
       }
 
@@ -470,6 +672,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     }
   };
 
+  // Xì Dách: chia bài, rút nặng, rồi bấm từng lá để nặn giữa màn hình
   const startXiDach = () => {
     if (!canBet) {
       setResultMsg(`Cần giữ lại ít nhất ${formatVND(reserve)} vốn để mở quán tiếp!`);
@@ -480,9 +683,9 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     setXdPlayer([deck[0], deck[2]]);
     setXdDealer([deck[1], deck[3]]);
     setXdDeck(deck.slice(4));
+    setRevealedXdIndices([]);
     setXdPhase('playing');
-    setScratchPct(0);
-    setResultMsg('Đã chia 2 lá! Có thể Rút nặng hoặc bấm Dằn để NẶN bài!');
+    setResultMsg('Đã chia 2 lá! Bấm vào từng lá để NẶN giữa màn hình hoặc bấm Rút nặng!');
     pushRoomStatus(`Đang cân bài Xì Dách (${formatVND(activeTotalBet)})`);
   };
 
@@ -494,13 +697,13 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     const nextPlayer = [...xdPlayer, nextCard];
     setXdDeck(nextDeck);
     setXdPlayer(nextPlayer);
-    setResultMsg(`Đã rút lá thứ ${nextPlayer.length}. Rút tiếp hoặc bấm Dằn để NẶN!`);
+    setResultMsg(`Đã rút lá thứ ${nextPlayer.length}! Bấm vào lá bài để NẶN hoặc rút tiếp.`);
   };
 
-  const standXiDachAndScratch = () => {
+  const settleXiDachNow = () => {
     const pEval = evalXiDach(xdPlayer);
     if (pEval.total < 16 && pEval.rankTier === 2) {
-      setResultMsg('Chưa đủ 16 điểm mới được dằn để nặn bài nha!');
+      setResultMsg('Chưa đủ 16 điểm mới được dằn chốt bài nha!');
       return;
     }
 
@@ -514,6 +717,8 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     }
     setXdDealer(dCards);
     setXdDeck(deck);
+    setRevealedXdIndices(xdPlayer.map((_, idx) => idx));
+    setXdPhase('done');
 
     let outcome = 0;
     if (pEval.rankTier === 0 && dEval.rankTier === 0) outcome = 0;
@@ -539,15 +744,32 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
       shortOutcome = `Hòa Xì Dách`;
     }
 
-    pendingRoundRef.current = { delta, message, shortOutcome };
-    setScratchPct(0);
-    lastPointerXRef.current = null;
-    setXdPhase('scratching');
-    setResultMsg('🖐️ Chà / vuốt lên lá bài để NẶN mở điểm Xì Dách!');
-    pushRoomStatus('Đang nặn bài Xì Dách...');
+    finalizeRound({ delta, message, shortOutcome });
   };
 
-  const isBusy = stage === 'shaking' || stage === 'scratching' || xdPhase === 'playing' || xdPhase === 'scratching';
+  // Khi hoàn tất nặn 1 lá bài ở giữa màn hình
+  const handleCardPeelDone = () => {
+    if (!squeezingCard) return;
+    const { source, index } = squeezingCard;
+    setSqueezingCard(null);
+
+    if (source === 'baicao') {
+      setRevealedBcIndices((prev) => {
+        if (prev.includes(index)) return prev;
+        const next = [...prev, index];
+        if (next.length === bcPlayer.length && pendingRoundRef.current) {
+          const r = pendingRoundRef.current;
+          pendingRoundRef.current = null;
+          setTimeout(() => finalizeRound(r), 120);
+        }
+        return next;
+      });
+    } else if (source === 'xidach') {
+      setRevealedXdIndices((prev) => (prev.includes(index) ? prev : [...prev, index]));
+    }
+  };
+
+  const isBusy = stage === 'shaking' || stage === 'scratching' || xdPhase === 'playing' || Boolean(squeezingCard);
 
   return (
     <div style={overlayStyle}>
@@ -647,10 +869,9 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
           </div>
         )}
 
-        {/* TÀI XỈU: 1 cửa Tài hoặc Xỉu + thêm 1 số tổng 4-17 tự nhập số tiền */}
+        {/* TÀI XỈU */}
         {gameType === 'taixiu' && (
           <div style={tableFelt}>
-            {/* Cửa Tài hoặc Xỉu */}
             <div style={{ background: '#052e16', borderRadius: 10, padding: 8, marginBottom: 8 }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 6 }}>
                 <button
@@ -702,9 +923,8 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
               </div>
             </div>
 
-            {/* Cược thêm 1 con số tổng điểm (4-17), muốn đặt nhiêu đặt */}
             <div style={{ background: '#052e16', borderRadius: 10, padding: 8, marginBottom: 8 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, gap: 6 }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 800, color: '#fef08a', cursor: 'pointer' }}>
                   <input
                     type="checkbox"
@@ -712,7 +932,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
                     checked={txNumberEnabled}
                     onChange={(e) => setTxNumberEnabled(e.target.checked)}
                   />
-                  Cược thêm 1 số tổng (ăn x8)
+                  Cược thêm bộ số (vd: {txPickCount} con {txPickFace})
                 </label>
                 {txNumberEnabled && (
                   <input
@@ -728,27 +948,58 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
               </div>
 
               {txNumberEnabled && (
-                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                  {[4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map((num) => (
-                    <button
-                      key={num}
-                      type="button"
-                      disabled={stage === 'shaking'}
-                      onClick={() => setTxPickNumber(num)}
-                      style={{
-                        padding: '3px 7px',
-                        borderRadius: 6,
-                        border: txPickNumber === num ? '2px solid #fde047' : '1px solid #34d399',
-                        background: txPickNumber === num ? '#ea580c' : '#064e3b',
-                        color: '#fff',
-                        fontSize: 11,
-                        fontWeight: 800,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {num}
-                    </button>
-                  ))}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 11, color: '#bbf7d0', fontWeight: 700 }}>Số con:</span>
+                    {[
+                      { cnt: 1, tag: '1 con (x2)' },
+                      { cnt: 2, tag: 'Đôi 2 con (x5)' },
+                      { cnt: 3, tag: '3 con trùng (x12)' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.cnt}
+                        type="button"
+                        disabled={stage === 'shaking'}
+                        onClick={() => setTxPickCount(opt.cnt)}
+                        style={{
+                          padding: '3px 7px',
+                          borderRadius: 6,
+                          border: txPickCount === opt.cnt ? '2px solid #fde047' : '1px solid #34d399',
+                          background: txPickCount === opt.cnt ? '#b45309' : '#064e3b',
+                          color: '#fff',
+                          fontSize: 10.5,
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {opt.tag}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 11, color: '#bbf7d0', fontWeight: 700 }}>Mặt số:</span>
+                    {[1, 2, 3, 4, 5, 6].map((face) => (
+                      <button
+                        key={face}
+                        type="button"
+                        disabled={stage === 'shaking'}
+                        onClick={() => setTxPickFace(face)}
+                        style={{
+                          padding: '3px 8px',
+                          borderRadius: 6,
+                          border: txPickFace === face ? '2px solid #fde047' : '1px solid #34d399',
+                          background: txPickFace === face ? '#ea580c' : '#064e3b',
+                          color: '#fff',
+                          fontSize: 11.5,
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {face} {DICE_FACES[face - 1]}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -798,91 +1049,37 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
           </div>
         )}
 
-        {/* BẦU CUA: Đặt tối đa 3 ô + tự chọn số tiền từng ô */}
+        {/* BẦU CUA */}
         {gameType === 'baucua' && (
           <div style={tableFelt}>
-            <div style={{ fontSize: 11, color: '#fef08a', fontWeight: 700, marginBottom: 6 }}>
-              Chọn tối đa 3 ô ({selectedBcEntries.length}/3 ô) và nhập tiền đặt cho từng ô:
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 5, marginBottom: 8 }}>
-              {BAU_CUA_ITEMS.map((item) => {
-                const picked = bcBets[item.id] !== undefined;
-                return (
-                  <div
-                    key={item.id}
-                    style={{
-                      borderRadius: 9,
-                      border: picked ? '2px solid #fde047' : '1px solid #10b981',
-                      background: picked ? '#064e3b' : '#052e16',
-                      padding: 5,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 4,
-                    }}
-                  >
-                    <button
-                      type="button"
-                      disabled={stage === 'shaking'}
-                      onClick={() => toggleBcBox(item.id)}
-                      style={{
-                        border: 'none',
-                        borderRadius: 7,
-                        padding: '4px 2px',
-                        background: picked ? '#ca8a04' : 'transparent',
-                        color: '#fff',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 3,
-                      }}
-                    >
-                      <span style={{ fontSize: 16 }}>{item.icon}</span>
-                      <span style={{ fontSize: 11, fontWeight: 800 }}>{item.name}</span>
-                    </button>
-
-                    {picked && (
-                      <input
-                        type="number"
-                        min={0}
-                        step={5000}
-                        disabled={stage === 'shaking'}
-                        value={bcBets[item.id]}
-                        onChange={(e) => setBcBoxAmount(item.id, e.target.value)}
-                        style={{ ...numInputStyle, width: '100%', padding: '3px 5px', fontSize: 11 }}
-                      />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
             {stage === 'shaking' ? (
-              <div style={{ textAlign: 'center', padding: '14px 8px', background: '#052e16', borderRadius: 12 }}>
+              <div style={{ textAlign: 'center', padding: '14px 8px', background: '#052e16', borderRadius: 12, marginBottom: 8 }}>
                 <div className="shake-10s" style={{ fontSize: 36, display: 'inline-block' }}>🥣🦀</div>
                 <div style={{ fontSize: 14, fontWeight: 900, color: '#fde047', marginTop: 4 }}>
                   Đang xóc Bầu Cua... còn {shakeLeft}s
                 </div>
               </div>
             ) : stage === 'scratching' ? (
-              <ScratchRevealBox
-                progress={scratchPct}
-                revealed={false}
-                onScratchMove={handleScratchMove}
-                onRevealNow={revealNow}
-                topLabel="Vuốt / kéo chuột để NẶN chén Bầu Cua!"
-              >
-                <div style={{ display: 'flex', justifyContent: 'center', gap: 10 }}>
-                  {dice.map((d, i) => (
-                    <div key={i} style={{ width: 54, height: 54, borderRadius: 12, background: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                      <span style={{ fontSize: 25, lineHeight: 1 }}>{d.icon}</span>
-                      <span style={{ fontSize: 10, fontWeight: 800, color: '#0f172a' }}>{d.name}</span>
-                    </div>
-                  ))}
-                </div>
-              </ScratchRevealBox>
+              <div style={{ marginBottom: 8 }}>
+                <ScratchRevealBox
+                  progress={scratchPct}
+                  revealed={false}
+                  onScratchMove={handleScratchMove}
+                  onRevealNow={revealNow}
+                  topLabel="Vuốt / kéo chuột để NẶN chén Bầu Cua!"
+                >
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: 10 }}>
+                    {dice.map((d, i) => (
+                      <div key={i} style={{ width: 54, height: 54, borderRadius: 12, background: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                        <span style={{ fontSize: 25, lineHeight: 1 }}>{d.icon}</span>
+                        <span style={{ fontSize: 10, fontWeight: 800, color: '#0f172a' }}>{d.name}</span>
+                      </div>
+                    ))}
+                  </div>
+                </ScratchRevealBox>
+              </div>
             ) : (
-              <div style={{ display: 'flex', justifyContent: 'center', gap: 10, background: '#052e16', borderRadius: 12, padding: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 10, background: '#052e16', borderRadius: 12, padding: 8, marginBottom: 8 }}>
                 {dice.map((d, i) => (
                   <div key={i} style={{ width: 50, height: 50, borderRadius: 11, background: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                     <span style={{ fontSize: 23, lineHeight: 1 }}>{d.icon}</span>
@@ -892,17 +1089,149 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
               </div>
             )}
 
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
+              <span style={{ fontSize: 11, color: '#fef08a', fontWeight: 700 }}>
+                Bấm vào con để đặt phỉnh (tối đa {selectedBcEntries.length}/3 ô):
+              </span>
+              {selectedBcEntries.length > 0 && (
+                <button
+                  type="button"
+                  disabled={stage === 'shaking'}
+                  onClick={handleClearAllBc}
+                  style={{ padding: '2px 7px', borderRadius: 6, border: '1px solid #fca5a5', background: '#7f1d1d', color: '#fff', fontSize: 10, fontWeight: 800, cursor: 'pointer' }}
+                >
+                  Xóa cược
+                </button>
+              )}
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 8 }}>
+              {BAU_CUA_ITEMS.map((item) => {
+                const stake = bcBets[item.id] || 0;
+                const hasStake = stake > 0;
+                return (
+                  <div key={item.id} style={{ position: 'relative' }}>
+                    <button
+                      type="button"
+                      disabled={stage === 'shaking'}
+                      onClick={() => handlePlaceBcChip(item.id)}
+                      style={{
+                        width: '100%',
+                        borderRadius: 10,
+                        border: hasStake ? '2.5px solid #fde047' : '1.5px solid #10b981',
+                        background: hasStake ? '#ca8a04' : '#052e16',
+                        color: '#fff',
+                        padding: '7px 4px',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: 2,
+                      }}
+                    >
+                      <span style={{ fontSize: 22, lineHeight: 1 }}>{item.icon}</span>
+                      <span style={{ fontSize: 11, fontWeight: 800 }}>{item.name}</span>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          fontWeight: 900,
+                          padding: '1px 6px',
+                          borderRadius: 99,
+                          background: hasStake ? '#052e16' : 'rgba(255,255,255,0.1)',
+                          color: hasStake ? '#fde047' : '#a7f3d0',
+                        }}
+                      >
+                        {hasStake ? formatVND(stake) : 'Chưa đặt'}
+                      </span>
+                    </button>
+                    {hasStake && stage !== 'shaking' && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveBcBox(item.id)}
+                        title="Hủy ô này"
+                        style={{
+                          position: 'absolute',
+                          top: 3,
+                          right: 3,
+                          width: 18,
+                          height: 18,
+                          borderRadius: 99,
+                          border: 'none',
+                          background: '#dc2626',
+                          color: '#fff',
+                          fontSize: 10,
+                          fontWeight: 900,
+                          cursor: 'pointer',
+                          lineHeight: 1,
+                        }}
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div style={{ background: '#052e16', borderRadius: 10, padding: 7, marginBottom: 8 }}>
+              <div style={{ fontSize: 10.5, color: '#bbf7d0', fontWeight: 700, marginBottom: 5 }}>
+                Chọn mức tiền đặt mỗi lần bấm ({formatVND(activeBcChip)}):
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 5 }}>
+                {[
+                  { id: 10000, label: '10k' },
+                  { id: 50000, label: '50k' },
+                  { id: 100000, label: '100k' },
+                  { id: 'CUSTOM', label: 'Tùy chỉnh' },
+                ].map((chip) => (
+                  <button
+                    key={String(chip.id)}
+                    type="button"
+                    disabled={stage === 'shaking'}
+                    onClick={() => setBcChipMode(chip.id)}
+                    style={{
+                      padding: '6px 3px',
+                      borderRadius: 8,
+                      border: bcChipMode === chip.id ? '2px solid #fde047' : '1px solid #34d399',
+                      background: bcChipMode === chip.id ? '#ea580c' : '#064e3b',
+                      color: '#fff',
+                      fontSize: 11,
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+
+              {bcChipMode === 'CUSTOM' && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 6 }}>
+                  <span style={{ fontSize: 11, color: '#fef08a', fontWeight: 700 }}>Nhập tiền phỉnh:</span>
+                  <input
+                    type="number"
+                    min={1000}
+                    step={5000}
+                    disabled={stage === 'shaking'}
+                    value={bcCustomChip}
+                    onChange={(e) => setBcCustomChip(Math.max(0, Number(e.target.value || 0)))}
+                    style={numInputStyle}
+                  />
+                </div>
+              )}
+            </div>
+
             <button
               disabled={!canBet || isBusy}
               onClick={startShake10s}
-              style={{ marginTop: 8, width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 13.5, cursor: canBet && !isBusy ? 'pointer' : 'not-allowed' }}
+              style={{ width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 13.5, cursor: canBet && !isBusy ? 'pointer' : 'not-allowed' }}
             >
               {stage === 'shaking' ? `Đang xóc (${shakeLeft}s)...` : `🦀 Xóc 10s & Tự Nặn (${formatVND(activeTotalBet)})`}
             </button>
           </div>
         )}
 
-        {/* BÀI CÀO */}
+        {/* BÀI CÀO: Bấm vô từng lá bài để đưa lên giữa màn hình nặn nghiêng 45 độ */}
         {gameType === 'baicao' && (
           <div style={tableFelt}>
             {stage === 'shaking' ? (
@@ -912,40 +1241,39 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
                   Đang xào & chia bài... còn {shakeLeft}s
                 </div>
               </div>
-            ) : stage === 'scratching' ? (
-              <ScratchRevealBox
-                progress={scratchPct}
-                revealed={false}
-                onScratchMove={handleScratchMove}
-                onRevealNow={revealNow}
-                topLabel="Chà / vuốt tay để NẶN mở 3 lá bài của bạn!"
-                minHeight={132}
-              >
-                <div style={{ marginBottom: 8 }}>
-                  <div style={{ fontSize: 11.5, color: '#bbf7d0', marginBottom: 3 }}>Nhà cái ({evalBaiCao(bcDealer).label})</div>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    {bcDealer.map((c, i) => <CardView key={i} card={c} />)}
-                  </div>
-                </div>
-                <div>
-                  <div style={{ fontSize: 11.5, color: '#fef08a', marginBottom: 3 }}>Bài của bạn ({evalBaiCao(bcPlayer).label})</div>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    {bcPlayer.map((c, i) => <CardView key={i} card={c} />)}
-                  </div>
-                </div>
-              </ScratchRevealBox>
             ) : (
               <div style={{ background: '#052e16', borderRadius: 12, padding: 10 }}>
                 <div style={{ marginBottom: 8 }}>
-                  <div style={{ fontSize: 11.5, color: '#bbf7d0', marginBottom: 3 }}>Nhà cái {bcDealer.length > 0 ? `(${evalBaiCao(bcDealer).label})` : ''}</div>
-                  <div style={{ display: 'flex', gap: 8, minHeight: 66 }}>
-                    {bcDealer.length > 0 ? bcDealer.map((c, i) => <CardView key={i} card={c} />) : [0, 1, 2].map((i) => <CardView key={i} hidden />)}
+                  <div style={{ fontSize: 11.5, color: '#bbf7d0', marginBottom: 3 }}>
+                    Nhà cái {revealedBcIndices.length === bcPlayer.length && bcDealer.length > 0 ? `(${evalBaiCao(bcDealer).label})` : ''}
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, minHeight: 64 }}>
+                    {bcDealer.length > 0
+                      ? bcDealer.map((c, i) => (
+                          <CardView key={i} card={c} hidden={revealedBcIndices.length < bcPlayer.length} />
+                        ))
+                      : [0, 1, 2].map((i) => <CardView key={i} hidden />)}
                   </div>
                 </div>
                 <div>
-                  <div style={{ fontSize: 11.5, color: '#fef08a', marginBottom: 3 }}>Bài của bạn {bcPlayer.length > 0 ? `(${evalBaiCao(bcPlayer).label})` : ''}</div>
-                  <div style={{ display: 'flex', gap: 8, minHeight: 66 }}>
-                    {bcPlayer.length > 0 ? bcPlayer.map((c, i) => <CardView key={i} card={c} />) : [0, 1, 2].map((i) => <CardView key={i} hidden />)}
+                  <div style={{ fontSize: 11.5, color: '#fef08a', marginBottom: 3 }}>
+                    Bài của bạn {revealedBcIndices.length > 0 ? `(${revealedBcIndices.length}/${bcPlayer.length} lá đã nặn)` : '(bấm vào lá để nặn)'}
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, minHeight: 64 }}>
+                    {bcPlayer.length > 0
+                      ? bcPlayer.map((c, i) => {
+                          const isRev = revealedBcIndices.includes(i);
+                          return (
+                            <CardView
+                              key={i}
+                              card={c}
+                              hidden={!isRev}
+                              badge={!isRev ? 'Nặn' : ''}
+                              onClick={!isRev ? () => setSqueezingCard({ source: 'baicao', index: i, card: c }) : null}
+                            />
+                          );
+                        })
+                      : [0, 1, 2].map((i) => <CardView key={i} hidden />)}
                   </div>
                 </div>
               </div>
@@ -961,55 +1289,42 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
           </div>
         )}
 
-        {/* XÌ DÁCH */}
+        {/* XÌ DÁCH: Bấm vào lá úp để nặn giữa màn hình, rút nặng hoặc chốt */}
         {gameType === 'xidach' && (
           <div style={tableFelt}>
-            {xdPhase === 'scratching' ? (
-              <ScratchRevealBox
-                progress={scratchPct}
-                revealed={false}
-                onScratchMove={handleScratchMove}
-                onRevealNow={revealNow}
-                topLabel="Chà / vuốt tay để NẶN bài Xì Dách!"
-                minHeight={132}
-              >
-                <div style={{ marginBottom: 8 }}>
-                  <div style={{ fontSize: 11.5, color: '#bbf7d0', marginBottom: 3 }}>Nhà cái ({evalXiDach(xdDealer).label})</div>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {xdDealer.map((c, i) => <CardView key={i} card={c} />)}
-                  </div>
+            <div style={{ background: '#052e16', borderRadius: 12, padding: 10 }}>
+              <div style={{ marginBottom: 8 }}>
+                <div style={{ fontSize: 11.5, color: '#bbf7d0', marginBottom: 3 }}>
+                  Nhà cái {xdPhase === 'done' && xdDealer.length > 0 ? `(${evalXiDach(xdDealer).label})` : ''}
                 </div>
-                <div>
-                  <div style={{ fontSize: 11.5, color: '#fef08a', marginBottom: 3 }}>Bài của bạn ({evalXiDach(xdPlayer).label})</div>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {xdPlayer.map((c, i) => <CardView key={i} card={c} />)}
-                  </div>
-                </div>
-              </ScratchRevealBox>
-            ) : (
-              <div style={{ background: '#052e16', borderRadius: 12, padding: 10 }}>
-                <div style={{ marginBottom: 8 }}>
-                  <div style={{ fontSize: 11.5, color: '#bbf7d0', marginBottom: 3 }}>
-                    Nhà cái {xdPhase === 'done' && xdDealer.length > 0 ? `(${evalXiDach(xdDealer).label})` : ''}
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', minHeight: 66 }}>
-                    {xdDealer.length > 0
-                      ? xdDealer.map((c, i) => <CardView key={i} card={c} hidden={xdPhase === 'playing' && i > 0} />)
-                      : [0, 1].map((i) => <CardView key={i} hidden />)}
-                  </div>
-                </div>
-                <div>
-                  <div style={{ fontSize: 11.5, color: '#fef08a', marginBottom: 3 }}>
-                    Bài của bạn {xdPhase === 'done' && xdPlayer.length > 0 ? `(${evalXiDach(xdPlayer).label})` : ''}
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', minHeight: 66 }}>
-                    {xdPlayer.length > 0
-                      ? xdPlayer.map((c, i) => <CardView key={i} card={c} hidden={xdPhase === 'playing'} />)
-                      : [0, 1].map((i) => <CardView key={i} hidden />)}
-                  </div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', minHeight: 64 }}>
+                  {xdDealer.length > 0
+                    ? xdDealer.map((c, i) => <CardView key={i} card={c} hidden={xdPhase !== 'done' && i > 0} />)
+                    : [0, 1].map((i) => <CardView key={i} hidden />)}
                 </div>
               </div>
-            )}
+              <div>
+                <div style={{ fontSize: 11.5, color: '#fef08a', marginBottom: 3 }}>
+                  Bài của bạn {revealedXdIndices.length > 0 ? `(${evalXiDach(xdPlayer.filter((_, idx) => revealedXdIndices.includes(idx))).label})` : '(bấm lá úp để nặn)'}
+                </div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', minHeight: 64 }}>
+                  {xdPlayer.length > 0
+                    ? xdPlayer.map((c, i) => {
+                        const isRev = revealedXdIndices.includes(i);
+                        return (
+                          <CardView
+                            key={i}
+                            card={c}
+                            hidden={!isRev}
+                            badge={!isRev ? 'Nặn' : ''}
+                            onClick={!isRev ? () => setSqueezingCard({ source: 'xidach', index: i, card: c }) : null}
+                          />
+                        );
+                      })
+                    : [0, 1].map((i) => <CardView key={i} hidden />)}
+                </div>
+              </div>
+            </div>
 
             <div style={{ marginTop: 8 }}>
               {xdPhase === 'idle' || xdPhase === 'done' ? (
@@ -1020,7 +1335,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
                 >
                   ♠️ Chia Bài Xì Dách ({formatVND(activeTotalBet)})
                 </button>
-              ) : xdPhase === 'playing' ? (
+              ) : (
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button
                     disabled={xdPlayer.length >= 5}
@@ -1030,13 +1345,13 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
                     Rút nặng ({xdPlayer.length}/5)
                   </button>
                   <button
-                    onClick={standXiDachAndScratch}
+                    onClick={settleXiDachNow}
                     style={{ flex: 1, padding: 10, borderRadius: 10, border: 'none', background: '#eab308', color: '#422006', fontWeight: 800, cursor: 'pointer' }}
                   >
-                    Dằn & Nặn bài
+                    Dằn & Chốt điểm
                   </button>
                 </div>
-              ) : null}
+              )}
             </div>
           </div>
         )}
@@ -1045,6 +1360,15 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
           {resultMsg}
         </div>
       </div>
+
+      {/* Modal nặn từng lá bài giữa màn hình */}
+      {squeezingCard && (
+        <CardSqueezeOverlay
+          card={squeezingCard.card}
+          onPeelComplete={handleCardPeelDone}
+          onClose={() => setSqueezingCard(null)}
+        />
+      )}
     </div>
   );
 }
@@ -1054,3 +1378,5 @@ const modalStyle = { width: '100%', maxWidth: 480, maxHeight: '92vh', overflowY:
 const tableFelt = { background: '#065f46', border: '2px solid #10b981', borderRadius: 12, padding: 10 };
 const cardStyle = { width: 46, height: 64, borderRadius: 8, background: '#fff', border: '2px solid #cbd5e1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: '4px 6px', boxShadow: '0 3px 6px rgba(0,0,0,0.25)' };
 const numInputStyle = { width: 104, padding: '5px 8px', borderRadius: 7, border: '1.5px solid #34d399', background: '#064e3b', color: '#fef08a', fontWeight: 800, fontSize: 12.5, outline: 'none' };
+const squeezeBackdrop = { position: 'fixed', inset: 0, background: 'rgba(2, 6, 23, 0.82)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 75 };
+const squeezeCardBox = { width: '100%', maxWidth: 320, background: '#064e3b', border: '2.5px solid #facc15', borderRadius: 16, padding: 14, display: 'flex', flexDirection: 'column', alignItems: 'center', boxShadow: '0 24px 60px rgba(0,0,0,0.6)' };

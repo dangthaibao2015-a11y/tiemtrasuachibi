@@ -2,7 +2,15 @@ import React, { useState } from 'react';
 import { authNeonUser } from '../utils/neonClient';
 import { sound } from '../utils/sound';
 
-export default function AuthModal({ currentUser, neonReady, currentGameState, onAuthSuccess, onPlayGuest, onClose }) {
+export default function AuthModal({
+  currentUser,
+  neonReady,
+  currentGameState,
+  forceLogin = true,
+  onAuthSuccess,
+  onPlayGuest,
+  onClose,
+}) {
   const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -31,13 +39,15 @@ export default function AuthModal({ currentUser, neonReady, currentGameState, on
       <div style={modalStyle} className="pop-in">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: 18, color: '#7c2d12' }}>🔐 Tài Khoản Quán (Neon DB)</h2>
+            <h2 style={{ margin: 0, fontSize: 18, color: '#7c2d12' }}>🔐 Đăng Nhập Quán (Bắt Buộc)</h2>
             <div style={{ fontSize: 11.5, color: neonReady ? '#15803d' : '#b45309', fontWeight: 700, marginTop: 2 }}>
               {neonReady ? '🟢 Đã kết nối Neon PostgreSQL' : '🟡 Đang kiểm tra / chờ kết nối Neon'}
               {currentUser ? ` · Đang đăng nhập: @${currentUser}` : ''}
             </div>
           </div>
-          <button onClick={onClose} style={closeBtn}>Đóng ✕</button>
+          {!forceLogin && (
+            <button onClick={onClose} style={closeBtn}>Đóng ✕</button>
+          )}
         </div>
 
         <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
@@ -86,24 +96,26 @@ export default function AuthModal({ currentUser, neonReady, currentGameState, on
             disabled={loading}
             style={{ padding: '11px', borderRadius: 10, border: 'none', background: '#16a34a', color: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer' }}
           >
-            {loading ? 'Đang xử lý...' : mode === 'register' ? '✨ Tạo Tài Khoản & Lưu Lên Neon' : '🚀 Đăng Nhập'}
+            {loading ? 'Đang xử lý...' : mode === 'register' ? '✨ Tạo Tài Khoản & Vào Quán' : '🚀 Đăng Nhập Vào Quán'}
           </button>
         </form>
 
-        <button
-          type="button"
-          onClick={() => { onPlayGuest(); onClose(); }}
-          style={{ marginTop: 10, width: '100%', padding: '9px', borderRadius: 10, border: '1.5px solid #fdba74', background: '#fff', color: '#7c2d12', fontWeight: 800, fontSize: 12.5, cursor: 'pointer' }}
-        >
-          Chơi tạm tại máy (không cần tài khoản)
-        </button>
+        {!forceLogin && onPlayGuest && (
+          <button
+            type="button"
+            onClick={() => { onPlayGuest(); onClose(); }}
+            style={{ marginTop: 10, width: '100%', padding: '9px', borderRadius: 10, border: '1.5px solid #fdba74', background: '#fff', color: '#7c2d12', fontWeight: 800, fontSize: 12.5, cursor: 'pointer' }}
+          >
+            Chơi tạm tại máy
+          </button>
+        )}
       </div>
     </div>
   );
 }
 
-const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 62 };
-const modalStyle = { width: '100%', maxWidth: 420, background: '#fff7ed', border: '3px solid #fb923c', borderRadius: 16, padding: 16, boxShadow: '0 20px 45px rgba(0,0,0,0.3)' };
+const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.78)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 62 };
+const modalStyle = { width: '100%', maxWidth: 420, background: '#fff7ed', border: '3px solid #fb923c', borderRadius: 16, padding: 16, boxShadow: '0 20px 45px rgba(0,0,0,0.35)' };
 const closeBtn = { padding: '5px 10px', borderRadius: 8, border: '1px solid #fdba74', background: '#ffedd5', color: '#9a3412', fontWeight: 700, cursor: 'pointer' };
 const tabBtn = { flex: 1, padding: '8px', borderRadius: 9, border: 'none', fontWeight: 800, fontSize: 12.5, cursor: 'pointer' };
 const inputStyle = { width: '100%', padding: '10px 12px', borderRadius: 9, border: '1.5px solid #fdba74', fontSize: 13.5, fontWeight: 700, color: '#431407', background: '#fff', outline: 'none' };
