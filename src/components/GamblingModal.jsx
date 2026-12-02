@@ -459,6 +459,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
   // Tài Xỉu: chọn phỉnh bên dưới (10k, 50k, 100k, tùy chỉnh) -> bấm vào ô nào mới đặt tiền vào ô đó
   const [txChipMode, setTxChipMode] = useState(10000); // 10000 | 50000 | 100000 | 'CUSTOM'
   const [txCustomChip, setTxCustomChip] = useState(25000);
+  const [txSide, setTxSide] = useState('tai'); // 'tai' | 'xiu' (chỉ chọn 1 trong 2, không đặt cả 2)
   const [txBets, setTxBets] = useState({ tai: 10000 }); // { xiu?: amt, tai?: amt, num?: amt }
   const [txPickFace, setTxPickFace] = useState(3);
   const [txPickCount, setTxPickCount] = useState(3);
@@ -637,30 +638,20 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
 
       const total = d1 + d2 + d3;
       const isTriple = d1 === d2 && d2 === d3;
-      const xiuStake = Number(txBets.xiu || 0);
-      const taiStake = Number(txBets.tai || 0);
+      const sideStake = Number(txBets[txSide] || 0);
       const numStake = Number(txBets.num || 0);
 
       let delta = 0;
       const notes = [];
 
-      if (xiuStake > 0) {
-        if (!isTriple && total <= 10) {
-          delta += xiuStake;
-          notes.push(`Xỉu +${formatVND(xiuStake)}`);
+      if (sideStake > 0) {
+        const wonSide = !isTriple && ((txSide === 'tai' && total >= 11) || (txSide === 'xiu' && total <= 10));
+        if (wonSide) {
+          delta += sideStake;
+          notes.push(`${txSide === 'tai' ? 'Tài' : 'Xỉu'} +${formatVND(sideStake)}`);
         } else {
-          delta -= xiuStake;
-          notes.push(`Trật Xỉu -${formatVND(xiuStake)}`);
-        }
-      }
-
-      if (taiStake > 0) {
-        if (!isTriple && total >= 11) {
-          delta += taiStake;
-          notes.push(`Tài +${formatVND(taiStake)}`);
-        } else {
-          delta -= taiStake;
-          notes.push(`Trật Tài -${formatVND(taiStake)}`);
+          delta -= sideStake;
+          notes.push(`Trật ${txSide === 'tai' ? 'Tài' : 'Xỉu'} -${formatVND(sideStake)}`);
         }
       }
 
@@ -1157,25 +1148,39 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
                     )}
                   </div>
 
-                  {/* 2 ô Xỉu & Tài */}
+                  {/* Chỉ được chọn 1 là Tài hoặc 2 là Xỉu — bấm đổi cửa sẽ xóa tiền cửa kia */}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 6 }}>
                     {[
-                      { key: 'xiu', title: 'XỈU (4–10)', bg: '#2563eb' },
-                      { key: 'tai', title: 'TÀI (11–17)', bg: '#dc2626' },
-                    ].map((s) => {
-                      const stake = txBets[s.key] || 0;
+                      { key: 'xiu', label: '1. XỈU (4–10)', activeBg: '#2563eb' },
+                      { key: 'tai', label: '2. TÀI (11–17)', activeBg: '#dc2626' },
+                    ].map((opt) => {
+                      const isPickedSide = txSide === opt.key;
+                      const stake = isPickedSide ? (txBets[opt.key] || 0) : 0;
                       return (
-                        <div key={s.key} style={{ position: 'relative' }}>
+                        <div key={opt.key} style={{ position: 'relative' }}>
                           <button
                             type="button"
                             disabled={stage === 'shaking'}
-                            onClick={() => placeTxChip(s.key)}
+                            onClick={() => {
+                              if (!isPickedSide) {
+                                // Chuyển sang cửa này -> xóa tiền cửa đối lập để tuyệt đối không đặt cả 2
+                                setTxBets((prev) => {
+                                  const next = { ...prev };
+                                  delete next.tai;
+                                  delete next.xiu;
+                                  return next;
+                                });
+                                setTxSide(opt.key);
+                              } else {
+                                placeTxChip(opt.key);
+                              }
+                            }}
                             style={{
                               width: '100%',
                               padding: '7px 5px',
                               borderRadius: 9,
-                              border: stake > 0 ? '2.5px solid #fde047' : '1.5px solid #10b981',
-                              background: stake > 0 ? s.bg : '#052e16',
+                              border: isPickedSide ? '2.5px solid #fde047' : '1.5px solid #10b981',
+                              background: isPickedSide ? opt.activeBg : '#052e16',
                               color: '#fff',
                               fontWeight: 800,
                               fontSize: 11.5,
@@ -1184,17 +1189,18 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
                               flexDirection: 'column',
                               alignItems: 'center',
                               gap: 2,
+                              opacity: isPickedSide ? 1 : 0.72,
                             }}
                           >
-                            <span>{s.title}</span>
-                            <span style={{ fontSize: 10, color: stake > 0 ? '#fde047' : '#a7f3d0' }}>
-                              {stake > 0 ? formatVND(stake) : 'Chưa đặt'}
+                            <span>{opt.label}</span>
+                            <span style={{ fontSize: 10, color: stake > 0 ? '#fde047' : '#bbf7d0' }}>
+                              {isPickedSide ? (stake > 0 ? formatVND(stake) : 'Bấm đặt phỉnh') : 'Chưa chọn'}
                             </span>
                           </button>
-                          {stake > 0 && stage !== 'shaking' && (
+                          {isPickedSide && stake > 0 && stage !== 'shaking' && (
                             <button
                               type="button"
-                              onClick={() => clearTxSlot(s.key)}
+                              onClick={() => clearTxSlot(opt.key)}
                               style={{ position: 'absolute', top: 3, right: 3, width: 17, height: 17, borderRadius: 99, border: 'none', background: '#0f172a', color: '#fff', fontSize: 9.5, fontWeight: 900, cursor: 'pointer' }}
                             >
                               ✕
