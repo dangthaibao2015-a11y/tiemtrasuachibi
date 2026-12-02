@@ -28,13 +28,28 @@ export default async function handler(req, res) {
   try {
     await ensureSchema(sql);
     const body = parseJsonBody(req);
-    const action = body.action === 'register' ? 'register' : 'login';
+    const action = String(body.action || 'login');
     const username = String(body.username || '').trim().toLowerCase();
     const password = String(body.password || '');
 
     if (!/^[a-z0-9_]{3,24}$/.test(username)) {
       return res.status(400).json({ error: 'Tài khoản 3-24 ký tự (chữ thường, số, gạch dưới)' });
     }
+
+    if (action === 'change_password') {
+      const newPassword = String(body.newPassword || '');
+      if (newPassword.length < 4) {
+        return res.status(400).json({ error: 'Mật khẩu mới tối thiểu 4 ký tự' });
+      }
+      const rows = await sql`SELECT username, password_hash FROM shop_users WHERE username = ${username}`;
+      if (rows.length === 0 || !verifyPassword(password, rows[0].password_hash)) {
+        return res.status(401).json({ error: 'Mật khẩu hiện tại không đúng!' });
+      }
+      const nextHash = hashPassword(newPassword);
+      await sql`UPDATE shop_users SET password_hash = ${nextHash}, updated_at = NOW() WHERE username = ${username}`;
+      return res.status(200).json({ ok: true, message: 'Đổi mật khẩu thành công!' });
+    }
+
     if (password.length < 4) {
       return res.status(400).json({ error: 'Mật khẩu tối thiểu 4 ký tự' });
     }

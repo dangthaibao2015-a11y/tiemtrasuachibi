@@ -40,6 +40,24 @@ export async function authNeonUser(action, username, password, initialState = nu
   return data.user;
 }
 
+export async function changeNeonPassword(username, currentPassword, newPassword) {
+  const res = await fetch('/api/auth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'change_password',
+      username,
+      password: currentPassword,
+      newPassword,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Không thể đổi mật khẩu');
+  }
+  return data;
+}
+
 export async function syncSaveToNeon(username, gameState) {
   if (!username) return false;
   try {
@@ -79,19 +97,34 @@ export async function syncCasinoRoom(payload = null) {
     return [];
   }
 }
+
 export async function syncCardRooms(payload = null) {
-  try {
-    const res = await fetch('/api/card-rooms', {
-      method: payload ? 'POST' : 'GET',
-      headers: payload ? { 'Content-Type': 'application/json' } : undefined,
-      body: payload ? JSON.stringify(payload) : undefined,
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error || 'Lỗi phòng đánh bài');
-    }
-    return Array.isArray(data.rooms) ? data.rooms : [];
-  } catch (err) {
-    throw err;
+  const res = await fetch('/api/card-rooms', {
+    method: payload ? 'POST' : 'GET',
+    headers: payload ? { 'Content-Type': 'application/json' } : undefined,
+    body: payload ? JSON.stringify(payload) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Lỗi phòng đánh bài');
   }
+  return Array.isArray(data.rooms) ? data.rooms : [];
+}
+
+export async function syncAdminPanel(payload = null) {
+  const res = await fetch('/api/admin-users', {
+    method: payload ? 'POST' : 'GET',
+    headers: payload ? { 'Content-Type': 'application/json' } : undefined,
+    body: payload ? JSON.stringify(payload) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Lỗi quản lý hệ thống');
+  }
+  return {
+    users: Array.isArray(data.users) ? data.users : [],
+    rooms: Array.isArray(data.rooms) ? data.rooms : [],
+    logs: Array.isArray(data.logs) ? data.logs : [],
+    notice: data.notice || '',
+  };
 }

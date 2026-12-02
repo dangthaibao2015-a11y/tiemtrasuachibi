@@ -99,12 +99,25 @@ function localNeonMiddleware(env) {
       if (urlPath === '/api/auth') {
         if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' });
         const body = await readRawBody(req);
-        const action = body.action === 'register' ? 'register' : 'login';
+        const action = String(body.action || 'login');
         const username = String(body.username || '').trim().toLowerCase();
         const password = String(body.password || '');
 
         if (!/^[a-z0-9_]{3,24}$/.test(username)) {
           return sendJson(res, 400, { error: 'Tài khoản 3-24 ký tự (chữ thường, số, gạch dưới)' });
+        }
+        if (action === 'change_password') {
+          const newPassword = String(body.newPassword || '');
+          if (newPassword.length < 4) {
+            return sendJson(res, 400, { error: 'Mật khẩu mới tối thiểu 4 ký tự' });
+          }
+          const rows = await sql`SELECT username, password_hash FROM shop_users WHERE username = ${username}`;
+          if (rows.length === 0 || !verifyPassword(password, rows[0].password_hash)) {
+            return sendJson(res, 401, { error: 'Mật khẩu hiện tại không đúng!' });
+          }
+          const nextHash = hashPassword(newPassword);
+          await sql`UPDATE shop_users SET password_hash = ${nextHash}, updated_at = NOW() WHERE username = ${username}`;
+          return sendJson(res, 200, { ok: true, message: 'Đổi mật khẩu thành công!' });
         }
         if (password.length < 4) {
           return sendJson(res, 400, { error: 'Mật khẩu tối thiểu 4 ký tự' });
@@ -386,6 +399,139 @@ function localNeonMiddleware(env) {
         });
       }
 
+
+      if (urlPath === '/api/admin-users') {
+        await sql`
+          CREATE TABLE IF NOT EXISTS admin_logs (
+            id SERIAL PRIMARY KEY,
+            action_text TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          )
+        `;
+        await sql`
+          CREATE TABLE IF NOT EXISTS card_rooms (
+            room_code VARCHAR(16) PRIMARY KEY,
+            room_name VARCHAR(80) NOT NULL,
+            game_mode VARCHAR(20) NOT NULL DEFAULT 'baicao',
+            bet_amount BIGINT NOT NULL DEFAULT 50000,
+            status VARCHAR(24) NOT NULL DEFAULT 'waiting',
+            players_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          )
+        `;
+        let notice = '';
+
+        if (req.method === 'POST') {
+          const body = await readRawBody(req);
+          const action = String(body.action || 'adjust_money');
+          const targetUser = String(body.username || '').trim().toLowerCase().replace(/^@/, '');
+
+          if (action === 'clear_rooms') {
+            await sql`DELETE FROM card_rooms`;
+            await sql`DELETE FROM casino_table_players`;
+            notice = 'Đã dọn sạch toàn bộ phòng bài 4P & sới đang treo!';
+            await sql`INSERT INTO admin_logs (action_text) VALUES (${notice})`;
+          } else if (action === 'delete_room') {
+            const roomCode = String(body.roomCode || '').trim().toUpperCase();
+            await sql`DELETE FROM card_rooms WHERE room_code = ${roomCode}`;
+            notice = `Đã giải tán phòng ${roomCode}`;
+            await sql`INSERT INTO admin_logs (action_text) VALUES (${notice})`;
+          } else {
+            if (!targetUser) {
+              return sendJson(res, 400, { error: 'Thiếu tên tài khoản cần thao tác' });
+            }
+            const existing = await sql`SELECT username, day, money, game_state FROM shop_users WHERE username = ${targetUser}`;
+            if (existing.length === 0) {
+              return sendJson(res, 404, { error: `Không tìm thấy tài khoản @${targetUser}` });
+            }
+            const cur = existing[0];
+            const curState = cur.game_state && typeof cur.game_state === 'object' ? cur.game_state : {};
+
+            if (action === 'reset_password') {
+              const newHash = hashPassword('12345');
+              await sql`UPDATE shop_users SET password_hash = ${newHash}, updated_at = NOW() WHERE username = ${targetUser}`;
+              notice = `Đã reset mật khẩu @${targetUser} về 12345`;
+              await sql`INSERT INTO admin_logs (action_text) VALUES (${notice})`;
+            } else if (action === 'delete_user') {
+              await sql`DELETE FROM shop_users WHERE username = ${targetUser}`;
+              notice = `Đã xóa tài khoản @${targetUser}`;
+              await sql`INSERT INTO admin_logs (action_text) VALUES (${notice})`;
+            } else if (action === 'set_day') {
+              const nextDay = Math.max(1, Math.min(999, Math.round(Number(body.day || 1))));
+              const nextState = { ...curState, day: nextDay };
+              await sql`
+                UPDATE shop_users
+                SET day = ${nextDay}, game_state = ${JSON.stringify(nextState)}::jsonb, updated_at = NOW()
+                WHERE username = ${targetUser}
+              `;
+              notice = `Đã chỉnh @${targetUser} sang Ngày ${nextDay}`;
+              await sql`INSERT INTO admin_logs (action_text) VALUES (${notice})`;
+            } else {
+              const curMoney = Number(cur.money || 0);
+              const hasSet = body.setMoney !== undefined && body.setMoney !== null && body.setMoney !== '';
+              const deltaMoney = Math.round(Number(body.deltaMoney || 0));
+              const nextMoney = hasSet ? Math.round(Number(body.setMoney)) : curMoney + deltaMoney;
+              const nextState = { ...curState, money: nextMoney };
+
+              await sql`
+                UPDATE shop_users
+                SET money = ${nextMoney},
+                    game_state = ${JSON.stringify(nextState)}::jsonb,
+                    updated_at = NOW()
+                WHERE username = ${targetUser}
+              `;
+              notice = hasSet
+                ? `Đặt quỹ @${targetUser} = ${nextMoney.toLocaleString('vi-VN')}đ`
+                : `${deltaMoney >= 0 ? 'Bơm' : 'Trừ'} ${Math.abs(deltaMoney).toLocaleString('vi-VN')}đ cho @${targetUser}`;
+              await sql`INSERT INTO admin_logs (action_text) VALUES (${notice})`;
+            }
+          }
+        }
+
+        const rows = await sql`
+          SELECT username, shop_name, day, money, rating_sum, rating_count, updated_at
+          FROM shop_users
+          ORDER BY updated_at DESC
+          LIMIT 50
+        `;
+        const roomRows = await sql`
+          SELECT room_code, room_name, game_mode, bet_amount, status, players_json
+          FROM card_rooms
+          ORDER BY updated_at DESC
+          LIMIT 20
+        `;
+        const logRows = await sql`
+          SELECT id, action_text, created_at
+          FROM admin_logs
+          ORDER BY id DESC
+          LIMIT 15
+        `;
+
+        return sendJson(res, 200, {
+          ok: true,
+          notice,
+          users: rows.map((r) => ({
+            username: r.username,
+            shopName: r.shop_name,
+            day: Number(r.day || 1),
+            money: Number(r.money || 0),
+            avgRating: r.rating_count > 0 ? Number(r.rating_sum) / Number(r.rating_count) : 5.0,
+          })),
+          rooms: roomRows.map((r) => ({
+            roomCode: r.room_code,
+            roomName: r.room_name,
+            gameMode: r.game_mode,
+            betAmount: Number(r.bet_amount || 50000),
+            status: r.status,
+            players: Array.isArray(r.players_json) ? r.players_json : [],
+          })),
+          logs: logRows.map((l) => ({
+            id: l.id,
+            text: l.action_text,
+            time: l.created_at,
+          })),
+        });
+      }
       return next();
     } catch (err) {
       return sendJson(res, 500, { ok: false, error: err.message || 'Lỗi kết nối Neon' });

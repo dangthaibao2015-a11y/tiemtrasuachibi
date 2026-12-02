@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import AdminModal from './components/AdminModal';
 import AuthModal from './components/AuthModal';
 import ChibiCustomer from './components/ChibiCustomer';
 import DaySummaryModal from './components/DaySummaryModal';
@@ -84,6 +85,7 @@ export default function App() {
   const [username, setUsername] = useState(getSavedSessionUser);
   const [neonReady, setNeonReady] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
+  const [showAdmin, setShowAdmin] = useState(false);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
 
   const [showShop, setShowShop] = useState(false);
@@ -987,6 +989,13 @@ export default function App() {
             🏆 Top
           </button>
           <button
+            onClick={() => setShowAdmin(true)}
+            style={{ ...statPill, border: 'none', cursor: 'pointer', background: '#fed7aa', color: '#7c2d12' }}
+            title="Bơm tiền vui vẻ"
+          >
+            🛠️ Bơm
+          </button>
+          <button
             onClick={() => setShowAuth(true)}
             style={{ ...statPill, border: 'none', cursor: 'pointer', background: '#fff', color: '#9a3412' }}
             title="Tài khoản / Neon DB"
@@ -1539,6 +1548,50 @@ export default function App() {
           neonReady={neonReady}
           onApplyResult={handleGamblingResult}
           onClose={() => setShowGambling(false)}
+        />
+      )}
+
+      {showAdmin && (
+        <AdminModal
+          currentUsername={username}
+          currentMoney={game.money}
+          onAdjustSelfMoney={(delta) => setGame((prev) => ({ ...prev, money: prev.money + delta }))}
+          onSetSelfState={(patch) => setGame((prev) => ({ ...prev, ...patch }))}
+          onUnlockAllTest={() => {
+            setGame((prev) => {
+              const nextFlavors = { ...prev.unlockedFlavors };
+              const nextTanks = { ...prev.tankLevels };
+              Object.keys(FLAVORS).forEach((fid) => {
+                nextFlavors[fid] = true;
+                nextTanks[fid] = GAME_CONSTANTS.TANK_MAX_USES;
+              });
+              const nextTops = { ...prev.unlockedToppings };
+              const nextStock = { ...prev.stock };
+              TOPPINGS.forEach((t) => {
+                nextTops[t.id] = true;
+                nextStock[t.id] = (nextStock[t.id] || 0) + 25;
+              });
+              return {
+                ...prev,
+                hasSign: true,
+                iceStock: (prev.iceStock ?? 0) + 30,
+                unlockedFlavors: nextFlavors,
+                tankLevels: nextTanks,
+                unlockedToppings: nextTops,
+                stock: nextStock,
+                upgrades: { transfer_speaker: true, smooth_tap: true },
+              };
+            });
+          }}
+          onTriggerUrbanQte={() => {
+            setPhase('playing');
+            setUrbanAlert(3);
+            sound.playSiren();
+          }}
+          onTriggerEodEvent={() => {
+            finishShift();
+          }}
+          onClose={() => setShowAdmin(false)}
         />
       )}
 
