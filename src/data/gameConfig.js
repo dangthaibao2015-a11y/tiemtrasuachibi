@@ -39,6 +39,7 @@ export const DRINK_CATEGORIES = [
 
 export const FLAVORS = {
   classic: {
+    defaultPrice: 30000,
     id: 'classic',
     category: 'milktea',
     name: 'Trà Sữa Truyền Thống',
@@ -52,6 +53,7 @@ export const FLAVORS = {
     allowedGroups: ['pearl', 'jelly', 'pudding', 'cream', 'taro'],
   },
   thai_green: {
+    defaultPrice: 32000,
     id: 'thai_green',
     category: 'milktea',
     name: 'Trà Sữa Thái Xanh',
@@ -65,6 +67,7 @@ export const FLAVORS = {
     allowedGroups: ['pearl', 'jelly', 'pudding', 'cream'],
   },
   brown_sugar: {
+    defaultPrice: 35000,
     id: 'brown_sugar',
     category: 'milktea',
     name: 'Sữa Tươi Đường Đen',
@@ -78,6 +81,7 @@ export const FLAVORS = {
     allowedGroups: ['pearl', 'pudding', 'cream', 'taro'],
   },
   oolong_roasted: {
+    defaultPrice: 35000,
     id: 'oolong_roasted',
     category: 'milktea',
     name: 'Trà Sữa Ô Long Nướng',
@@ -91,6 +95,7 @@ export const FLAVORS = {
     allowedGroups: ['pearl', 'jelly', 'pudding', 'cream', 'taro'],
   },
   matcha_latte: {
+    defaultPrice: 38000,
     id: 'matcha_latte',
     category: 'matcha_coffee',
     name: 'Matcha Latte',
@@ -105,6 +110,7 @@ export const FLAVORS = {
     allowedGroups: ['pearl', 'pudding', 'cream', 'fruit'],
   },
   salt_coffee: {
+    defaultPrice: 32000,
     id: 'salt_coffee',
     category: 'matcha_coffee',
     name: 'Cà Phê Muối',
@@ -119,6 +125,7 @@ export const FLAVORS = {
     allowedGroups: ['cream', 'pudding', 'pearl'],
   },
   milo_dam: {
+    defaultPrice: 30000,
     id: 'milo_dam',
     category: 'matcha_coffee',
     name: 'Milo Dầm',
@@ -132,6 +139,7 @@ export const FLAVORS = {
     allowedGroups: ['pearl', 'pudding', 'cream', 'fruit'],
   },
   peach_tea: {
+    defaultPrice: 34000,
     id: 'peach_tea',
     category: 'fruit_tea',
     name: 'Trà Đào Cam Sả',
@@ -145,6 +153,7 @@ export const FLAVORS = {
     allowedGroups: ['jelly', 'fruit', 'pearl'],
   },
   soursop_tea: {
+    defaultPrice: 38000,
     id: 'soursop_tea',
     category: 'fruit_tea',
     name: 'Trà Mãng Cầu Hot Trend',
@@ -352,24 +361,30 @@ export function getPriceEvaluation(price) {
 export function createInitialGameState() {
   const initialStock = {};
   const unlockedToppings = {};
+  const toppingPrices = {};
   TOPPINGS.forEach((t) => {
     initialStock[t.id] = t.initialStock;
     unlockedToppings[t.id] = t.unlockedByDefault;
+    // Giá bán mặc định gợi ý theo giá nhập/phần
+    const unitCost = Math.round(t.packPrice / t.packQty / 1000) * 1000;
+    toppingPrices[t.id] = Math.max(5000, unitCost + 3000);
   });
 
   const unlockedFlavors = {};
   const tankLevels = {};
+  const flavorPrices = {};
   Object.values(FLAVORS).forEach((f) => {
     unlockedFlavors[f.id] = Boolean(f.unlockedByDefault);
     tankLevels[f.id] = GAME_CONSTANTS.TANK_MAX_USES;
+    flavorPrices[f.id] = f.defaultPrice || 32000;
   });
 
   return {
     shopName: '',
     day: 1,
     money: GAME_CONSTANTS.INITIAL_MONEY,
-    price: 32000,
-    toppingPrice: 7000,
+    flavorPrices,
+    toppingPrices,
     hasSign: true,
     milestoneReached: false,
     trendingBuff: 0,

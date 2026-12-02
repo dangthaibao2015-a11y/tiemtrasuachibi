@@ -4,6 +4,7 @@ import DaySummaryModal from './components/DaySummaryModal';
 import GamblingModal from './components/GamblingModal';
 import MilkTeaCup from './components/MilkTeaCup';
 import MilkTeaDispenser from './components/MilkTeaDispenser';
+import PriceMenuModal from './components/PriceMenuModal';
 import ShopModal from './components/ShopModal';
 import {
   CUSTOMER_ARCHETYPES,
@@ -52,6 +53,8 @@ function loadSavedState() {
       unlockedToppings: { ...base.unlockedToppings, ...(parsed.unlockedToppings || {}) },
       unlockedFlavors: { ...base.unlockedFlavors, ...(parsed.unlockedFlavors || {}) },
       tankLevels: { ...base.tankLevels, ...(parsed.tankLevels || {}) },
+      flavorPrices: { ...base.flavorPrices, ...(parsed.flavorPrices || {}) },
+      toppingPrices: { ...base.toppingPrices, ...(parsed.toppingPrices || {}) },
       upgrades: { ...base.upgrades, ...(parsed.upgrades || {}) },
     };
   } catch {
@@ -64,6 +67,7 @@ export default function App() {
   const [phase, setPhase] = useState(() => (loadSavedState().shopName ? 'prep' : 'naming'));
   const [nameInput, setNameInput] = useState(() => loadSavedState().shopName || '');
   const [showShop, setShowShop] = useState(false);
+  const [showPriceModal, setShowPriceModal] = useState(false);
   const [showGambling, setShowGambling] = useState(false);
   const [muted, setMuted] = useState(false);
 
@@ -96,6 +100,14 @@ export default function App() {
   const cupsSoldRef = useRef(0);
 
   const avgRating = game.ratingCount > 0 ? game.ratingSum / game.ratingCount : 5.0;
+  const unlockedFlavorList = Object.values(FLAVORS).filter((f) => game.unlockedFlavors[f.id]);
+  const avgMenuPrice =
+    unlockedFlavorList.length > 0
+      ? Math.round(
+          unlockedFlavorList.reduce((acc, f) => acc + (game.flavorPrices?.[f.id] ?? f.defaultPrice ?? 32000), 0) /
+            unlockedFlavorList.length
+        )
+      : 32000;
   const displayShopName = game.shopName || 'Tiệm Trà Sữa Chibi';
 
   useEffect(() => {
@@ -127,36 +139,9 @@ export default function App() {
   }, []);
 
   const spawnCustomer = useCallback(() => {
-    const priceInfo = getPriceEvaluation(game.price);
-    const lowRatingPenalty = avgRating < 3.2 ? 0.22 : 0;
-    const walkAwayRate =
-      priceInfo.walkAwayChance + (game.hasSign ? 0 : 0.16) + (game.trendingBuff < 0 ? 0.12 : 0) + lowRatingPenalty;
-
-    let pool = CUSTOMER_ARCHETYPES;
-    if (game.price < 30000) {
-      pool = [CUSTOMER_ARCHETYPES[0], CUSTOMER_ARCHETYPES[0], CUSTOMER_ARCHETYPES[2], CUSTOMER_ARCHETYPES[1], CUSTOMER_ARCHETYPES[4]];
-    } else if (game.price >= 50000) {
-      pool = [CUSTOMER_ARCHETYPES[3], CUSTOMER_ARCHETYPES[1], CUSTOMER_ARCHETYPES[2], CUSTOMER_ARCHETYPES[4]];
-    }
-    const archetype = pool[Math.floor(Math.random() * pool.length)];
-
-    const effectivePrice = game.price + (game.toppingPrice || 0);
-    if ((game.price >= 50000 || effectivePrice >= 62000) && !archetype.isReviewer && !archetype.isAppOrder && Math.random() < walkAwayRate) {
-      const complain = EXPENSIVE_QUOTES[Math.floor(Math.random() * EXPENSIVE_QUOTES.length)];
-      setCustomer({
-        archetype,
-        walkedAway: true,
-        quote: complain,
-        patienceLeft: 3,
-        maxPatience: 3,
-      });
-      setCustomerMood('expensive');
-      setStatusBanner(`${archetype.name} chê giá ${formatVND(game.price)} mắc quá nên quay xe bỏ đi!`);
-      return;
-    }
-
     const availableFlavors = Object.values(FLAVORS).filter((f) => game.unlockedFlavors[f.id]);
     const wantFlavorObj = availableFlavors[Math.floor(Math.random() * availableFlavors.length)] || FLAVORS.classic;
+    const drinkPrice = game.flavorPrices?.[wantFlavorObj.id] ?? wantFlavorObj.defaultPrice ?? 32000;
 
     const eligibleToppings = TOPPINGS.filter(
       (t) => game.unlockedToppings[t.id] && wantFlavorObj.allowedGroups.includes(t.group)
@@ -169,6 +154,36 @@ export default function App() {
     const shuffledTops = [...poolTops].sort(() => Math.random() - 0.5);
     for (let i = 0; i < count; i++) {
       wantToppings.push(shuffledTops[i].id);
+    }
+
+    const toppingSum = wantToppings.reduce((s, tid) => s + (game.toppingPrices?.[tid] ?? 7000), 0);
+    const totalOrderPrice = drinkPrice + toppingSum;
+
+    const priceInfo = getPriceEvaluation(drinkPrice);
+    const lowRatingPenalty = avgRating < 3.2 ? 0.22 : 0;
+    const walkAwayRate =
+      priceInfo.walkAwayChance + (game.hasSign ? 0 : 0.16) + (game.trendingBuff < 0 ? 0.12 : 0) + lowRatingPenalty;
+
+    let pool = CUSTOMER_ARCHETYPES;
+    if (drinkPrice < 30000) {
+      pool = [CUSTOMER_ARCHETYPES[0], CUSTOMER_ARCHETYPES[0], CUSTOMER_ARCHETYPES[2], CUSTOMER_ARCHETYPES[1], CUSTOMER_ARCHETYPES[4]];
+    } else if (drinkPrice >= 50000) {
+      pool = [CUSTOMER_ARCHETYPES[3], CUSTOMER_ARCHETYPES[1], CUSTOMER_ARCHETYPES[2], CUSTOMER_ARCHETYPES[4]];
+    }
+    const archetype = pool[Math.floor(Math.random() * pool.length)];
+
+    if ((drinkPrice >= 50000 || totalOrderPrice >= 65000) && !archetype.isReviewer && !archetype.isAppOrder && Math.random() < walkAwayRate) {
+      const complain = EXPENSIVE_QUOTES[Math.floor(Math.random() * EXPENSIVE_QUOTES.length)];
+      setCustomer({
+        archetype,
+        walkedAway: true,
+        quote: complain,
+        patienceLeft: 3,
+        maxPatience: 3,
+      });
+      setCustomerMood('expensive');
+      setStatusBanner(`${archetype.name} thấy ${wantFlavorObj.short} tổng ${formatVND(totalOrderPrice)} mắc quá nên quay xe bỏ đi!`);
+      return;
     }
 
     const wantIce = ICE_LEVELS[Math.floor(Math.random() * ICE_LEVELS.length)].level;
@@ -191,7 +206,7 @@ export default function App() {
       patienceLeft: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
       maxPatience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
     });
-  }, [avgRating, game.hasSign, game.price, game.trendingBuff, game.unlockedFlavors, game.unlockedToppings, resetCup]);
+  }, [avgRating, game.flavorPrices, game.hasSign, game.toppingPrices, game.trendingBuff, game.unlockedFlavors, game.unlockedToppings, resetCup]);
 
   const startShift = () => {
     sound.init();
@@ -286,7 +301,7 @@ export default function App() {
 
   useEffect(() => {
     if (phase !== 'playing' || customer) return;
-    const priceInfo = getPriceEvaluation(game.price);
+    const priceInfo = getPriceEvaluation(avgMenuPrice);
     let delay = priceInfo.spawnMs;
     if (!game.hasSign) delay *= 1.3;
     if (game.trendingBuff > 0) delay *= 0.7;
@@ -294,7 +309,7 @@ export default function App() {
 
     const t = setTimeout(() => spawnCustomer(), Math.max(850, delay * 0.45));
     return () => clearTimeout(t);
-  }, [avgRating, customer, game.hasSign, game.price, game.trendingBuff, phase, spawnCustomer]);
+  }, [avgMenuPrice, avgRating, customer, game.hasSign, game.trendingBuff, phase, spawnCustomer]);
 
   useEffect(() => {
     if (phase !== 'playing' || !customer) return;
@@ -436,8 +451,8 @@ export default function App() {
     if (!customer || customer.walkedAway) return;
 
     const baseCost = GAME_CONSTANTS.BASE_CUP_COST;
-    const cupPrice = game.price;
-    const toppingTotal = customer.wantToppings.length * (game.toppingPrice || 0);
+    const cupPrice = game.flavorPrices?.[customer.wantFlavor] ?? FLAVORS[customer.wantFlavor]?.defaultPrice ?? 32000;
+    const toppingTotal = customer.wantToppings.reduce((sum, tid) => sum + (game.toppingPrices?.[tid] ?? 7000), 0);
     const totalBill = cupPrice + toppingTotal;
 
     if (customer.isTransfer && customer.isFakeTransfer && !bankVerified && !game.upgrades.transfer_speaker) {
@@ -709,46 +724,28 @@ export default function App() {
             </div>
           </div>
 
-          <div style={{ background: '#fff7ed', border: '2px solid #fdba74', borderRadius: 12, padding: 12, marginBottom: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
-              <strong style={{ fontSize: 14 }}>🏷️ Set giá bán mỗi ly:</strong>
-              <span style={{ fontSize: 20, fontWeight: 900, color: '#c2410c' }}>{formatVND(game.price)}</span>
-            </div>
-            <input
-              type="range"
-              min={GAME_CONSTANTS.MIN_PRICE}
-              max={GAME_CONSTANTS.MAX_PRICE}
-              step={1000}
-              value={game.price}
-              onChange={(e) => setGame((prev) => ({ ...prev, price: Number(e.target.value) }))}
-              style={{ width: '100%', accentColor: '#ea580c', cursor: 'pointer' }}
-            />
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#9a3412', marginTop: 2, marginBottom: 12 }}>
-              <span>15.000đ</span>
-              <span>45.000đ</span>
-              <span>80.000đ</span>
-            </div>
-
-            <div style={{ borderTop: '1px dashed #fdba74', paddingTop: 10 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
-                <strong style={{ fontSize: 13.5 }}>🍡 Set giá mỗi phần topping:</strong>
-                <span style={{ fontSize: 18, fontWeight: 900, color: '#c2410c' }}>{formatVND(game.toppingPrice || 0)}</span>
-              </div>
-              <input
-                type="range"
-                min={GAME_CONSTANTS.MIN_TOPPING_PRICE}
-                max={GAME_CONSTANTS.MAX_TOPPING_PRICE}
-                step={1000}
-                value={game.toppingPrice || 7000}
-                onChange={(e) => setGame((prev) => ({ ...prev, toppingPrice: Number(e.target.value) }))}
-                style={{ width: '100%', accentColor: '#ea580c', cursor: 'pointer' }}
-              />
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#9a3412', marginTop: 2 }}>
-                <span>3.000đ</span>
-                <span>14.000đ</span>
-                <span>25.000đ</span>
+          <div style={{ background: '#fff7ed', border: '2px solid #fdba74', borderRadius: 12, padding: 12, marginBottom: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 14, color: '#7c2d12' }}>🏷️ Bảng Giá Menu (từng món)</div>
+              <div style={{ fontSize: 12, color: '#9a3412', marginTop: 2 }}>
+                Giá nước TB: <strong>{formatVND(avgMenuPrice)}</strong> · {unlockedFlavorList.length} món nước
               </div>
             </div>
+            <button
+              onClick={() => setShowPriceModal(true)}
+              style={{
+                padding: '9px 14px',
+                borderRadius: 10,
+                border: 'none',
+                background: '#ea580c',
+                color: '#fff',
+                fontWeight: 800,
+                fontSize: 13,
+                cursor: 'pointer',
+              }}
+            >
+              ✏️ Chỉnh Bảng Giá
+            </button>
           </div>
 
           {game.recentReviews && game.recentReviews.length > 0 && (
@@ -1012,6 +1009,25 @@ export default function App() {
           onOpenShop={() => setShowShop(true)}
           onOpenGambling={() => setShowGambling(true)}
           onNextDay={handleNextDay}
+        />
+      )}
+
+      {showPriceModal && (
+        <PriceMenuModal
+          state={game}
+          onChangeFlavorPrice={(flavorId, val) =>
+            setGame((prev) => ({
+              ...prev,
+              flavorPrices: { ...(prev.flavorPrices || {}), [flavorId]: val },
+            }))
+          }
+          onChangeToppingPrice={(toppingId, val) =>
+            setGame((prev) => ({
+              ...prev,
+              toppingPrices: { ...(prev.toppingPrices || {}), [toppingId]: val },
+            }))
+          }
+          onClose={() => setShowPriceModal(false)}
         />
       )}
 
