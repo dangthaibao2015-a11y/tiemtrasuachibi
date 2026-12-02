@@ -221,20 +221,32 @@ export default function App() {
     const toppingSum = wantToppings.reduce((s, tid) => s + (game.toppingPrices?.[tid] ?? 7000), 0);
     const totalOrderPrice = drinkPrice + toppingSum;
 
-    const priceInfo = getPriceEvaluation(drinkPrice);
+    // Đánh giá theo tổng giá trị thực tế khách phải trả (ly + topping)
+    const effectiveEvalPrice = Math.max(drinkPrice, totalOrderPrice - 8000);
+    const priceInfo = getPriceEvaluation(effectiveEvalPrice);
     const lowRatingPenalty = avgRating < 3.2 ? 0.22 : 0;
-    const walkAwayRate =
-      priceInfo.walkAwayChance + (game.hasSign ? 0 : 0.16) + (game.trendingBuff < 0 ? 0.12 : 0) + lowRatingPenalty;
+    const walkAwayRate = Math.min(
+      0.99,
+      priceInfo.walkAwayChance + (game.hasSign ? 0 : 0.16) + (game.trendingBuff < 0 ? 0.12 : 0) + lowRatingPenalty
+    );
 
     let pool = CUSTOMER_ARCHETYPES;
     if (drinkPrice < 30000) {
       pool = [CUSTOMER_ARCHETYPES[0], CUSTOMER_ARCHETYPES[0], CUSTOMER_ARCHETYPES[2], CUSTOMER_ARCHETYPES[1], CUSTOMER_ARCHETYPES[4]];
-    } else if (drinkPrice >= 50000) {
-      pool = [CUSTOMER_ARCHETYPES[3], CUSTOMER_ARCHETYPES[1], CUSTOMER_ARCHETYPES[2], CUSTOMER_ARCHETYPES[4]];
+    } else if (drinkPrice >= 55000) {
+      // Giá trên trời: chủ yếu khách vãng lai/văn phòng đi ngang lắc đầu, cực hiếm TikToker
+      pool = [CUSTOMER_ARCHETYPES[0], CUSTOMER_ARCHETYPES[1], CUSTOMER_ARCHETYPES[1], CUSTOMER_ARCHETYPES[4], CUSTOMER_ARCHETYPES[3]];
     }
     const archetype = pool[Math.floor(Math.random() * pool.length)];
 
-    if ((drinkPrice >= 50000 || totalOrderPrice >= 65000) && !archetype.isReviewer && !archetype.isAppOrder && Math.random() < walkAwayRate) {
+    // Kể cả Đơn App cũng không ai đặt nếu giá quá chát; TikToker trên 65k cũng dễ chê mắc bỏ đi
+    const effectiveWalkAway = archetype.isReviewer
+      ? totalOrderPrice >= 65000
+        ? Math.min(0.88, walkAwayRate * 0.85)
+        : 0.1
+      : walkAwayRate;
+
+    if ((drinkPrice >= 45000 || totalOrderPrice >= 58000) && Math.random() < effectiveWalkAway) {
       const complain = EXPENSIVE_QUOTES[Math.floor(Math.random() * EXPENSIVE_QUOTES.length)];
       setCustomer({
         archetype,
@@ -356,7 +368,8 @@ export default function App() {
     if (game.trendingBuff > 0) delay *= 0.7;
     if (game.trendingBuff < 0 || avgRating < 3.2) delay *= 1.3;
 
-    const t = setTimeout(() => spawnCustomer(), Math.max(850, delay * 0.45));
+    const actualDelay = priceInfo.tier === 'skyhigh' ? delay : Math.max(850, delay * 0.5);
+    const t = setTimeout(() => spawnCustomer(), actualDelay);
     return () => clearTimeout(t);
   }, [avgMenuPrice, avgRating, customer, game.hasSign, game.trendingBuff, phase, spawnCustomer]);
 

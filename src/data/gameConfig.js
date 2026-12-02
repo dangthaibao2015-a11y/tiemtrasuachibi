@@ -415,9 +415,16 @@ export function formatTimeMMSS(totalSeconds) {
 }
 
 export function getPriceEvaluation(price) {
-  if (price < 30000) return { tier: 'cheap', spawnMs: 2800, walkAwayChance: 0.03 };
-  if (price < 50000) return { tier: 'medium', spawnMs: 4200, walkAwayChance: 0.14 };
-  return { tier: 'expensive', spawnMs: 6400, walkAwayChance: 0.65 };
+  if (price < 30000) return { tier: 'cheap', spawnMs: 2400, walkAwayChance: 0.03 };
+  if (price < 45000) return { tier: 'medium', spawnMs: 3800, walkAwayChance: 0.12 };
+  if (price < 55000) return { tier: 'high', spawnMs: 6500, walkAwayChance: 0.45 };
+  // Giá từ 55k -> 80k+: càng đắt càng ế chỏng chơ (tỷ lệ quay xe tăng tuyến tính từ 70% -> 98%, chờ 9s -> 15s)
+  const overRatio = Math.min(1, (price - 55000) / 25000);
+  return {
+    tier: 'skyhigh',
+    spawnMs: Math.round(9000 + overRatio * 6000),
+    walkAwayChance: Math.min(0.98, 0.7 + overRatio * 0.28),
+  };
 }
 
 export function createInitialGameState() {
