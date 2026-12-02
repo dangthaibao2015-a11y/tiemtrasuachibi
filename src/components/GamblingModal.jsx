@@ -473,13 +473,12 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
   const [revealedBcIndices, setRevealedBcIndices] = useState([]);
   const [revealedXdIndices, setRevealedXdIndices] = useState([]);
 
-  // Tài Xỉu
-  const [txSide, setTxSide] = useState('tai');
-  const [txSideBet, setTxSideBet] = useState(50000);
-  const [txNumberEnabled, setTxNumberEnabled] = useState(false);
+  // Tài Xỉu: chọn phỉnh bên dưới (10k, 50k, 100k, tùy chỉnh) -> bấm vào ô nào mới đặt tiền vào ô đó
+  const [txChipMode, setTxChipMode] = useState(10000); // 10000 | 50000 | 100000 | 'CUSTOM'
+  const [txCustomChip, setTxCustomChip] = useState(25000);
+  const [txBets, setTxBets] = useState({ tai: 10000 }); // { xiu?: amt, tai?: amt, num?: amt }
   const [txPickFace, setTxPickFace] = useState(3);
   const [txPickCount, setTxPickCount] = useState(3);
-  const [txNumberBet, setTxNumberBet] = useState(20000);
   const [txDice, setTxDice] = useState([3, 4, 5]);
 
   // Bầu Cua
@@ -503,7 +502,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
 
   const selectedBcEntries = Object.entries(bcBets).filter(([, amt]) => Number(amt) > 0);
   const bcTotalBet = selectedBcEntries.reduce((sum, [, amt]) => sum + Number(amt), 0);
-  const txTotalBet = Number(txSideBet || 0) + (txNumberEnabled ? Number(txNumberBet || 0) : 0);
+  const txTotalBet = Object.values(txBets).reduce((s, v) => s + Number(v || 0), 0);
 
   const activeTotalBet =
     gameType === 'taixiu'
@@ -655,20 +654,30 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
 
       const total = d1 + d2 + d3;
       const isTriple = d1 === d2 && d2 === d3;
-      const sideStake = Number(txSideBet || 0);
-      const numStake = txNumberEnabled ? Number(txNumberBet || 0) : 0;
+      const xiuStake = Number(txBets.xiu || 0);
+      const taiStake = Number(txBets.tai || 0);
+      const numStake = Number(txBets.num || 0);
 
       let delta = 0;
       const notes = [];
 
-      if (sideStake > 0) {
-        const wonSide = !isTriple && ((txSide === 'tai' && total >= 11) || (txSide === 'xiu' && total <= 10));
-        if (wonSide) {
-          delta += sideStake;
-          notes.push(`${txSide === 'tai' ? 'Tài' : 'Xỉu'} +${formatVND(sideStake)}`);
+      if (xiuStake > 0) {
+        if (!isTriple && total <= 10) {
+          delta += xiuStake;
+          notes.push(`Xỉu +${formatVND(xiuStake)}`);
         } else {
-          delta -= sideStake;
-          notes.push(`Trật ${txSide === 'tai' ? 'Tài' : 'Xỉu'} -${formatVND(sideStake)}`);
+          delta -= xiuStake;
+          notes.push(`Trật Xỉu -${formatVND(xiuStake)}`);
+        }
+      }
+
+      if (taiStake > 0) {
+        if (!isTriple && total >= 11) {
+          delta += taiStake;
+          notes.push(`Tài +${formatVND(taiStake)}`);
+        } else {
+          delta -= taiStake;
+          notes.push(`Trật Tài -${formatVND(taiStake)}`);
         }
       }
 
@@ -1080,182 +1089,284 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
           </div>
         )}
 
-        {/* TÀI XỈU: Đĩa tam giác + Tô úp đè lên để kéo qua nặn */}
+        {/* TÀI XỈU: Chọn phỉnh bên dưới (10k, 50k, 100k, tùy chỉnh) -> bấm vào ô nào mới đặt tiền vào ô đó */}
         {gameType === 'taixiu' && (
           <div style={tableFelt}>
-            <div style={{ background: '#052e16', borderRadius: 10, padding: 8, marginBottom: 8 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 6 }}>
-                <button
-                  type="button"
-                  disabled={stage === 'shaking'}
-                  onClick={() => setTxSide('xiu')}
-                  style={{
-                    padding: '7px',
-                    borderRadius: 8,
-                    border: txSide === 'xiu' ? '2px solid #fde047' : '1px solid #10b981',
-                    background: txSide === 'xiu' ? '#2563eb' : '#064e3b',
-                    color: '#fff',
-                    fontWeight: 800,
-                    fontSize: 12.5,
-                    cursor: 'pointer',
-                  }}
-                >
-                  XỈU (4–10)
-                </button>
-                <button
-                  type="button"
-                  disabled={stage === 'shaking'}
-                  onClick={() => setTxSide('tai')}
-                  style={{
-                    padding: '7px',
-                    borderRadius: 8,
-                    border: txSide === 'tai' ? '2px solid #fde047' : '1px solid #10b981',
-                    background: txSide === 'tai' ? '#dc2626' : '#064e3b',
-                    color: '#fff',
-                    fontWeight: 800,
-                    fontSize: 12.5,
-                    cursor: 'pointer',
-                  }}
-                >
-                  TÀI (11–17)
-                </button>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ fontSize: 11.5, color: '#bbf7d0', fontWeight: 700 }}>Tiền cửa {txSide === 'tai' ? 'Tài' : 'Xỉu'}:</span>
-                <input
-                  type="number"
-                  min={0}
-                  step={5000}
-                  disabled={stage === 'shaking'}
-                  value={txSideBet}
-                  onChange={(e) => setTxSideBet(Math.max(0, Number(e.target.value || 0)))}
-                  style={numInputStyle}
-                />
-              </div>
-            </div>
-
-            <div style={{ background: '#052e16', borderRadius: 10, padding: 8, marginBottom: 8 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, gap: 6 }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 800, color: '#fef08a', cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    disabled={stage === 'shaking'}
-                    checked={txNumberEnabled}
-                    onChange={(e) => setTxNumberEnabled(e.target.checked)}
-                  />
-                  Cược thêm bộ số (vd: {txPickCount} con {txPickFace})
-                </label>
-                {txNumberEnabled && (
-                  <input
-                    type="number"
-                    min={0}
-                    step={5000}
-                    disabled={stage === 'shaking'}
-                    value={txNumberBet}
-                    onChange={(e) => setTxNumberBet(Math.max(0, Number(e.target.value || 0)))}
-                    style={numInputStyle}
-                  />
-                )}
-              </div>
-
-              {txNumberEnabled && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 11, color: '#bbf7d0', fontWeight: 700 }}>Số con:</span>
-                    {[
-                      { cnt: 1, tag: '1 con (x2)' },
-                      { cnt: 2, tag: 'Đôi 2 con (x5)' },
-                      { cnt: 3, tag: '3 con trùng (x12)' },
-                    ].map((opt) => (
-                      <button
-                        key={opt.cnt}
-                        type="button"
-                        disabled={stage === 'shaking'}
-                        onClick={() => setTxPickCount(opt.cnt)}
-                        style={{
-                          padding: '3px 7px',
-                          borderRadius: 6,
-                          border: txPickCount === opt.cnt ? '2px solid #fde047' : '1px solid #34d399',
-                          background: txPickCount === opt.cnt ? '#b45309' : '#064e3b',
-                          color: '#fff',
-                          fontSize: 10.5,
-                          fontWeight: 800,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {opt.tag}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 11, color: '#bbf7d0', fontWeight: 700 }}>Mặt số:</span>
-                    {[1, 2, 3, 4, 5, 6].map((face) => (
-                      <button
-                        key={face}
-                        type="button"
-                        disabled={stage === 'shaking'}
-                        onClick={() => setTxPickFace(face)}
-                        style={{
-                          padding: '3px 8px',
-                          borderRadius: 6,
-                          border: txPickFace === face ? '2px solid #fde047' : '1px solid #34d399',
-                          background: txPickFace === face ? '#ea580c' : '#064e3b',
-                          color: '#fff',
-                          fontSize: 11.5,
-                          fontWeight: 800,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {face} {DICE_FACES[face - 1]}
-                      </button>
-                    ))}
+            <div style={{ marginBottom: 8 }}>
+              {stage === 'shaking' ? (
+                <div style={{ textAlign: 'center', padding: '18px 8px', background: '#052e16', borderRadius: 12 }}>
+                  <div className="shake-10s" style={{ fontSize: 38, display: 'inline-block' }}>🥣🎲</div>
+                  <div style={{ fontSize: 14, fontWeight: 900, color: '#fde047', marginTop: 4 }}>
+                    Đang lắc... còn {shakeLeft}s
                   </div>
                 </div>
+              ) : (
+                <BowlRevealArea
+                  revealed={stage !== 'scratching'}
+                  onRevealComplete={revealBowlNow}
+                  bowlLabel="Kéo tô qua để nặn Tài Xỉu!"
+                >
+                  <RoundPlate itemsKey={txDice.join('-')}>
+                    {txDice.map((val, i) => (
+                      <div
+                        key={i}
+                        style={{
+                          width: 44,
+                          height: 44,
+                          borderRadius: 11,
+                          background: '#fff',
+                          boxShadow: '0 3px 6px rgba(0,0,0,0.3)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: 32,
+                          color: val === 1 || val === 4 ? '#dc2626' : '#0f172a',
+                        }}
+                      >
+                        {DICE_FACES[val - 1]}
+                      </div>
+                    ))}
+                  </RoundPlate>
+                </BowlRevealArea>
               )}
             </div>
 
-            {stage === 'shaking' ? (
-              <div style={{ textAlign: 'center', padding: '18px 8px', background: '#052e16', borderRadius: 12 }}>
-                <div className="shake-10s" style={{ fontSize: 38, display: 'inline-block' }}>🥣🎲</div>
-                <div style={{ fontSize: 14, fontWeight: 900, color: '#fde047', marginTop: 4 }}>
-                  Đang lắc... còn {shakeLeft}s
-                </div>
-              </div>
-            ) : (
-              <BowlRevealArea
-                revealed={stage !== 'scratching'}
-                onRevealComplete={revealBowlNow}
-                bowlLabel="Kéo tô qua để nặn Tài Xỉu!"
-              >
-                <RoundPlate itemsKey={txDice.join('-')} >
-                  {txDice.map((val, i) => (
-                    <div
-                      key={i}
-                      style={{
-                        width: 44,
-                        height: 44,
-                        borderRadius: 11,
-                        background: '#fff',
-                        boxShadow: '0 3px 6px rgba(0,0,0,0.3)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 32,
-                        color: val === 1 || val === 4 ? '#dc2626' : '#0f172a',
-                      }}
-                    >
-                      {DICE_FACES[val - 1]}
+            {(() => {
+              const activeTxChip =
+                txChipMode === 'CUSTOM' ? Math.max(0, Math.round(Number(txCustomChip || 0))) : Number(txChipMode);
+              const placeTxChip = (slotKey) => {
+                if (stage === 'shaking') return;
+                if (activeTxChip <= 0) {
+                  setResultMsg('Chọn mức tiền (10k / 50k / 100k) hoặc nhập tiền tùy chỉnh > 0 bên dưới trước!');
+                  return;
+                }
+                if (txTotalBet + activeTxChip > maxBettable) {
+                  sound.playFail();
+                  setResultMsg(`Vượt hạn mức cược tối đa ${formatVND(maxBettable)} (luôn chừa 100k vốn)!`);
+                  return;
+                }
+                sound.playTopping();
+                setTxBets((prev) => ({ ...prev, [slotKey]: (prev[slotKey] || 0) + activeTxChip }));
+              };
+              const clearTxSlot = (slotKey) => {
+                setTxBets((prev) => {
+                  const copy = { ...prev };
+                  delete copy[slotKey];
+                  return copy;
+                });
+              };
+
+              return (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
+                    <span style={{ fontSize: 11, color: '#fef08a', fontWeight: 700 }}>
+                      Bấm vào ô nào để đặt phỉnh vào ô đó:
+                    </span>
+                    {txTotalBet > 0 && (
+                      <button
+                        type="button"
+                        disabled={stage === 'shaking'}
+                        onClick={() => setTxBets({})}
+                        style={{ padding: '2px 7px', borderRadius: 6, border: '1px solid #fca5a5', background: '#7f1d1d', color: '#fff', fontSize: 10, fontWeight: 800, cursor: 'pointer' }}
+                      >
+                        Xóa cược
+                      </button>
+                    )}
+                  </div>
+
+                  {/* 2 ô Xỉu & Tài */}
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 6 }}>
+                    {[
+                      { key: 'xiu', title: 'XỈU (4–10)', bg: '#2563eb' },
+                      { key: 'tai', title: 'TÀI (11–17)', bg: '#dc2626' },
+                    ].map((s) => {
+                      const stake = txBets[s.key] || 0;
+                      return (
+                        <div key={s.key} style={{ position: 'relative' }}>
+                          <button
+                            type="button"
+                            disabled={stage === 'shaking'}
+                            onClick={() => placeTxChip(s.key)}
+                            style={{
+                              width: '100%',
+                              padding: '7px 5px',
+                              borderRadius: 9,
+                              border: stake > 0 ? '2.5px solid #fde047' : '1.5px solid #10b981',
+                              background: stake > 0 ? s.bg : '#052e16',
+                              color: '#fff',
+                              fontWeight: 800,
+                              fontSize: 11.5,
+                              cursor: 'pointer',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              gap: 2,
+                            }}
+                          >
+                            <span>{s.title}</span>
+                            <span style={{ fontSize: 10, color: stake > 0 ? '#fde047' : '#a7f3d0' }}>
+                              {stake > 0 ? formatVND(stake) : 'Chưa đặt'}
+                            </span>
+                          </button>
+                          {stake > 0 && stage !== 'shaking' && (
+                            <button
+                              type="button"
+                              onClick={() => clearTxSlot(s.key)}
+                              style={{ position: 'absolute', top: 3, right: 3, width: 17, height: 17, borderRadius: 99, border: 'none', background: '#0f172a', color: '#fff', fontSize: 9.5, fontWeight: 900, cursor: 'pointer' }}
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Ô cược thêm bộ số (vd: 3 con 3) */}
+                  <div style={{ background: '#052e16', borderRadius: 10, padding: 7, marginBottom: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 5 }}>
+                      <button
+                        type="button"
+                        disabled={stage === 'shaking'}
+                        onClick={() => placeTxChip('num')}
+                        style={{
+                          flex: 1,
+                          padding: '6px 8px',
+                          borderRadius: 8,
+                          border: (txBets.num || 0) > 0 ? '2px solid #fde047' : '1px solid #34d399',
+                          background: (txBets.num || 0) > 0 ? '#b45309' : '#064e3b',
+                          color: '#fff',
+                          fontWeight: 800,
+                          fontSize: 11,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        ➕ Bấm đặt bộ số ({txPickCount} con {txPickFace}):{' '}
+                        <strong style={{ color: '#fde047' }}>
+                          {(txBets.num || 0) > 0 ? formatVND(txBets.num) : 'Chưa đặt'}
+                        </strong>
+                      </button>
+                      {(txBets.num || 0) > 0 && stage !== 'shaking' && (
+                        <button
+                          type="button"
+                          onClick={() => clearTxSlot('num')}
+                          style={{ padding: '5px 7px', borderRadius: 7, border: 'none', background: '#dc2626', color: '#fff', fontSize: 10, fontWeight: 800, cursor: 'pointer' }}
+                        >
+                          ✕
+                        </button>
+                      )}
                     </div>
-                  ))}
-                </RoundPlate>
-              </BowlRevealArea>
-            )}
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', marginBottom: 5 }}>
+                      <span style={{ fontSize: 10.5, color: '#bbf7d0', fontWeight: 700 }}>Số con:</span>
+                      {[
+                        { cnt: 1, tag: '1 con (x2)' },
+                        { cnt: 2, tag: 'Đôi 2 con (x5)' },
+                        { cnt: 3, tag: '3 con trùng (x12)' },
+                      ].map((opt) => (
+                        <button
+                          key={opt.cnt}
+                          type="button"
+                          disabled={stage === 'shaking'}
+                          onClick={() => setTxPickCount(opt.cnt)}
+                          style={{
+                            padding: '2px 6px',
+                            borderRadius: 6,
+                            border: txPickCount === opt.cnt ? '2px solid #fde047' : '1px solid #34d399',
+                            background: txPickCount === opt.cnt ? '#ea580c' : '#064e3b',
+                            color: '#fff',
+                            fontSize: 10,
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {opt.tag}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: 10.5, color: '#bbf7d0', fontWeight: 700 }}>Mặt:</span>
+                      {[1, 2, 3, 4, 5, 6].map((face) => (
+                        <button
+                          key={face}
+                          type="button"
+                          disabled={stage === 'shaking'}
+                          onClick={() => setTxPickFace(face)}
+                          style={{
+                            padding: '2px 7px',
+                            borderRadius: 6,
+                            border: txPickFace === face ? '2px solid #fde047' : '1px solid #34d399',
+                            background: txPickFace === face ? '#ea580c' : '#064e3b',
+                            color: '#fff',
+                            fontSize: 11,
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {face} {DICE_FACES[face - 1]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Khay chọn phỉnh tiền bên dưới giống Bầu Cua */}
+                  <div style={{ background: '#052e16', borderRadius: 10, padding: 7, marginBottom: 8 }}>
+                    <div style={{ fontSize: 10.5, color: '#bbf7d0', fontWeight: 700, marginBottom: 5 }}>
+                      Chọn mức tiền đặt mỗi lần bấm ({formatVND(activeTxChip)}):
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 5 }}>
+                      {[
+                        { id: 10000, label: '10k' },
+                        { id: 50000, label: '50k' },
+                        { id: 100000, label: '100k' },
+                        { id: 'CUSTOM', label: 'Tùy chỉnh' },
+                      ].map((chip) => (
+                        <button
+                          key={String(chip.id)}
+                          type="button"
+                          disabled={stage === 'shaking'}
+                          onClick={() => setTxChipMode(chip.id)}
+                          style={{
+                            padding: '6px 3px',
+                            borderRadius: 8,
+                            border: txChipMode === chip.id ? '2px solid #fde047' : '1px solid #34d399',
+                            background: txChipMode === chip.id ? '#ea580c' : '#064e3b',
+                            color: '#fff',
+                            fontSize: 11,
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {chip.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {txChipMode === 'CUSTOM' && (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 6 }}>
+                        <span style={{ fontSize: 11, color: '#fef08a', fontWeight: 700 }}>Nhập tiền phỉnh:</span>
+                        <input
+                          type="number"
+                          min={1000}
+                          step={5000}
+                          disabled={stage === 'shaking'}
+                          value={txCustomChip}
+                          onChange={(e) => setTxCustomChip(Math.max(0, Number(e.target.value || 0)))}
+                          style={numInputStyle}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
 
             <button
               disabled={!canBet || isBusy}
               onClick={startShake3s}
-              style={{ marginTop: 8, width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 13.5, cursor: canBet && !isBusy ? 'pointer' : 'not-allowed' }}
+              style={{ width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 13.5, cursor: canBet && !isBusy ? 'pointer' : 'not-allowed' }}
             >
               {stage === 'shaking' ? `Đang lắc (${shakeLeft}s)...` : `🎲 Lắc 3s & Nặn Tô (${formatVND(activeTotalBet)})`}
             </button>

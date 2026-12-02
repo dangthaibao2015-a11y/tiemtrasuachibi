@@ -993,6 +993,13 @@ export default function App() {
           </button>
           <div style={{ ...statPill, background: '#dcfce7', color: '#14532d' }}>💰 {formatVND(game.money)}</div>
           <button
+            onClick={() => setShowGambling(true)}
+            style={{ ...statPill, border: 'none', cursor: 'pointer', background: '#fde047', color: '#422006' }}
+            title="Sới Đỏ Đen"
+          >
+            🎲 Đỏ Đen
+          </button>
+          <button
             onClick={() => setShowLeaderboard(true)}
             style={{ ...statPill, border: 'none', cursor: 'pointer', background: '#fde68a', color: '#78350f' }}
             title="Bảng xếp hạng"
@@ -1159,12 +1166,15 @@ export default function App() {
             </div>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: 8 }}>
-            <button onClick={() => setShowShop(true)} style={{ padding: 12, borderRadius: 11, border: '2px solid #fb923c', background: '#ffedd5', color: '#9a3412', fontWeight: 800, fontSize: 13.5, cursor: 'pointer' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.3fr', gap: 7 }}>
+            <button onClick={() => setShowShop(true)} style={{ padding: 11, borderRadius: 11, border: '2px solid #fb923c', background: '#ffedd5', color: '#9a3412', fontWeight: 800, fontSize: 12.5, cursor: 'pointer' }}>
               🛒 Chợ Đá & Món
             </button>
-            <button onClick={startShift} style={{ padding: 12, borderRadius: 11, border: 'none', background: 'linear-gradient(90deg, #16a34a, #15803d)', color: '#fff', fontWeight: 800, fontSize: 14.5, cursor: 'pointer' }}>
-              🚀 Mở Quán Bán Hàng!
+            <button onClick={() => setShowGambling(true)} style={{ padding: 11, borderRadius: 11, border: '2px solid #eab308', background: '#fef9c3', color: '#422006', fontWeight: 800, fontSize: 12.5, cursor: 'pointer' }}>
+              🎲 Đỏ Đen
+            </button>
+            <button onClick={startShift} style={{ padding: 11, borderRadius: 11, border: 'none', background: 'linear-gradient(90deg, #16a34a, #15803d)', color: '#fff', fontWeight: 800, fontSize: 13.5, cursor: 'pointer' }}>
+              🚀 Mở Quán!
             </button>
           </div>
         </section>
