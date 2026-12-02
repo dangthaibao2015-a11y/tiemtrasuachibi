@@ -252,24 +252,7 @@ function BowlRevealArea({
           <div style={{ fontSize: 10, fontWeight: 800, color: '#78350f', marginTop: 2 }}>
             Kéo mở: {pct}%
           </div>
-          <button
-            type="button"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={onRevealComplete}
-            style={{
-              marginTop: 5,
-              padding: '3px 8px',
-              borderRadius: 6,
-              border: 'none',
-              background: '#451a03',
-              color: '#fef08a',
-              fontSize: 9.5,
-              fontWeight: 800,
-              cursor: 'pointer',
-            }}
-          >
-            Mở luôn
-          </button>
+
         </div>
       )}
     </div>
