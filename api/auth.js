@@ -97,6 +97,7 @@ export default async function handler(req, res) {
       ok: true,
       user: {
         username: user.username,
+        isAdmin: Boolean(user.is_admin),
         gameState: {
           ...(user.game_state || {}),
           shopName: user.shop_name,
