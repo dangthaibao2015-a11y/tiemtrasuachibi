@@ -19,6 +19,7 @@ import {
   SCOLD_QUOTES,
   TOPPINGS,
   createInitialGameState,
+  formatTimeMMSS,
   formatVND,
   getPriceEvaluation,
 } from './data/gameConfig';
@@ -29,6 +30,7 @@ const EMPTY_SUMMARY = {
   cupsRejected: 0,
   revenue: 0,
   tips: 0,
+  targetBonus: 0,
   appFee: 0,
   ingredientCost: 0,
   scamLoss: 0,
@@ -74,7 +76,6 @@ export default function App() {
 
   const [drinkCat, setDrinkCat] = useState('milktea');
 
-  // State ly đang pha (Gọn 4 bước: Rót bình -> Đá -> Topping -> Giao)
   const [cupFlavor, setCupFlavor] = useState('classic');
   const [pourLevel, setPourLevel] = useState(0);
   const [isPouring, setIsPouring] = useState(false);
@@ -91,6 +92,7 @@ export default function App() {
   const pourLastTsRef = useRef(null);
   const pourTickCounterRef = useRef(0);
   const usedTankForCurrentCupRef = useRef(false);
+  const cupsSoldRef = useRef(0);
 
   const avgRating = game.ratingCount > 0 ? game.ratingSum / game.ratingCount : 5.0;
   const displayShopName = game.shopName || 'Tiệm Trà Sữa Chibi';
@@ -169,7 +171,6 @@ export default function App() {
 
     const wantIce = ICE_LEVELS[Math.floor(Math.random() * ICE_LEVELS.length)].level;
 
-    // Giảm tỷ lệ khách lừa bill giả cho đỡ ức chế
     const isTransfer = !archetype.isAppOrder && (archetype.highTransferRisk ? Math.random() < 0.45 : Math.random() < 0.15);
     const isFakeTransfer = isTransfer && (archetype.highTransferRisk ? Math.random() < 0.4 : Math.random() < 0.22);
 
@@ -185,8 +186,8 @@ export default function App() {
       isAppOrder: Boolean(archetype.isAppOrder),
       isTransfer,
       isFakeTransfer,
-      patienceLeft: archetype.patience,
-      maxPatience: archetype.patience,
+      patienceLeft: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
+      maxPatience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
     });
   }, [avgRating, game.hasSign, game.price, game.trendingBuff, game.unlockedFlavors, game.unlockedToppings, resetCup]);
 
@@ -195,13 +196,14 @@ export default function App() {
     setPhase('playing');
     setTimeLeft(GAME_CONSTANTS.SHIFT_DURATION_SEC);
     setDaySummary(EMPTY_SUMMARY);
+    cupsSoldRef.current = 0;
     setDayReviews([]);
     setEodEvent(null);
     setCustomer(null);
     setUrbanAlert(0);
     urbanTriggeredRef.current = false;
     resetCup();
-    setStatusBanner(`${displayShopName} mở bán Ngày ${game.day}! Đè vòi rót 70% -> Đá -> Topping -> Giao!`);
+    setStatusBanner(`Mở bán Ngày ${game.day}! Nhấn ĐÈ vào bình nước đúng vị để rót tới 70% -> Đá -> Topping -> Giao!`);
   };
 
   const finishShift = useCallback(() => {
@@ -209,7 +211,18 @@ export default function App() {
     setCustomer(null);
     setUrbanAlert(0);
 
-    // Giảm xác suất biến cố cuối ngày xuống 22% (ít bị trừ tiền bất ngờ hơn)
+    // Thưởng nếu đạt chỉ tiêu tối thiểu 10 khách/ngày
+    if (cupsSoldRef.current >= GAME_CONSTANTS.MIN_DAILY_CUPS) {
+      setGame((prev) => ({
+        ...prev,
+        money: prev.money + GAME_CONSTANTS.DAILY_TARGET_BONUS,
+      }));
+      setDaySummary((prev) => ({
+        ...prev,
+        targetBonus: GAME_CONSTANTS.DAILY_TARGET_BONUS,
+      }));
+    }
+
     let pickedEvent = null;
     if (Math.random() < 0.22) {
       pickedEvent = RANDOM_EOD_EVENTS[Math.floor(Math.random() * RANDOM_EOD_EVENTS.length)];
@@ -244,8 +257,7 @@ export default function App() {
         }
         return prev - 1;
       });
-      // Giảm tần suất QTE đô thị (chỉ 1.5%/giây, tối đa 1 lần/ca)
-      if (!urbanTriggeredRef.current && game.hasSign && Math.random() < 0.015) {
+      if (!urbanTriggeredRef.current && game.hasSign && Math.random() < 0.008) {
         urbanTriggeredRef.current = true;
         setUrbanAlert(3);
         sound.playSiren();
@@ -296,8 +308,8 @@ export default function App() {
           }
           return null;
         }
-        if (!prev.walkedAway && nextP <= prev.maxPatience * 0.35) setCustomerMood('angry');
-        else if (!prev.walkedAway && nextP <= prev.maxPatience * 0.65) setCustomerMood('waiting');
+        if (!prev.walkedAway && nextP <= prev.maxPatience * 0.3) setCustomerMood('angry');
+        else if (!prev.walkedAway && nextP <= prev.maxPatience * 0.6) setCustomerMood('waiting');
         return { ...prev, patienceLeft: nextP };
       });
     }, 1000);
@@ -455,7 +467,6 @@ export default function App() {
       errors.push('rót nước quá lệch vạch 70%');
     }
 
-    // LÀM SAI -> KHÁCH CHỬI, KHÔNG TRẢ TIỀN (0đ) & ĐÁNH GIÁ 1⭐
     if (errors.length > 0) {
       sound.playFail();
       const scold = SCOLD_QUOTES[Math.floor(Math.random() * SCOLD_QUOTES.length)];
@@ -499,6 +510,7 @@ export default function App() {
     addReview(customer.archetype.name, stars, praise);
 
     setGame((prev) => ({ ...prev, money: prev.money + netEarned }));
+    cupsSoldRef.current += 1;
     setDaySummary((prev) => ({
       ...prev,
       cupsSold: prev.cupsSold + 1,
@@ -584,6 +596,7 @@ export default function App() {
     setNameInput('');
     setPhase('naming');
     setDaySummary(EMPTY_SUMMARY);
+    cupsSoldRef.current = 0;
     setDayReviews([]);
     setEodEvent(null);
     setCustomer(null);
@@ -593,31 +606,28 @@ export default function App() {
   const autoDetectedFake = Boolean(customer && customer.isTransfer && customer.isFakeTransfer && game.upgrades.transfer_speaker);
 
   return (
-    <div style={{ maxWidth: 880, margin: '0 auto', padding: '10px 10px 30px' }}>
-      {/* HEADER */}
+    <div className="app-shell">
+      {/* HEADER GỌN CHO ĐIỆN THOẠI */}
       <header
         style={{
           background: 'linear-gradient(90deg, #fb923c, #f97316)',
-          borderRadius: 15,
-          padding: '10px 14px',
+          borderRadius: 14,
+          padding: '8px 12px',
           color: '#fff',
           display: 'flex',
           flexWrap: 'wrap',
           justifyContent: 'space-between',
           alignItems: 'center',
-          gap: 8,
-          boxShadow: '0 8px 20px rgba(234, 88, 12, 0.25)',
-          marginBottom: 12,
+          gap: 6,
+          boxShadow: '0 6px 16px rgba(234, 88, 12, 0.22)',
+          marginBottom: 8,
         }}
       >
-        <div>
-          <div style={{ fontSize: 10.5, fontWeight: 700, opacity: 0.92 }}>TIỆM TRÀ SỮA CHIBI · VÔ HẠN NGÀY</div>
-          <h1 style={{ margin: '1px 0 0', fontSize: 19 }}>🧋 {displayShopName}</h1>
-        </div>
+        <h1 style={{ margin: 0, fontSize: 16 }}>🧋 {displayShopName}</h1>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-          <div style={statPill}>📅 Ngày {game.day}</div>
-          <div style={{ ...statPill, background: '#fef08a', color: '#713f12' }}>⭐ {avgRating.toFixed(1)} ({game.ratingCount})</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+          <div style={statPill}>N.{game.day}</div>
+          <div style={{ ...statPill, background: '#fef08a', color: '#713f12' }}>⭐ {avgRating.toFixed(1)}</div>
           <div style={{ ...statPill, background: '#dcfce7', color: '#14532d' }}>💰 {formatVND(game.money)}</div>
           <button
             onClick={() => { sound.muted = !muted; setMuted(!muted); }}
@@ -630,10 +640,10 @@ export default function App() {
 
       {/* MÀN HÌNH ĐẶT TÊN QUÁN */}
       {phase === 'naming' && (
-        <section className="pop-in" style={{ background: '#ffffff', border: '3px solid #fb923c', borderRadius: 18, padding: 24, textAlign: 'center', maxWidth: 480, margin: '24px auto' }}>
-          <ChibiCustomer isBoss mood="happy" size={120} />
-          <h2 style={{ margin: '8px 0 6px', fontSize: 22, color: '#7c2d12' }}>Đặt Tên Quán Trà Sữa Của Bạn</h2>
-          <p style={{ margin: '0 0 16px', fontSize: 13.5, color: '#9a3412' }}>
+        <section className="pop-in" style={{ background: '#ffffff', border: '3px solid #fb923c', borderRadius: 16, padding: 20, textAlign: 'center', maxWidth: 460, margin: '18px auto' }}>
+          <ChibiCustomer isBoss mood="happy" size={110} />
+          <h2 style={{ margin: '8px 0 6px', fontSize: 20, color: '#7c2d12' }}>Đặt Tên Quán Trà Sữa</h2>
+          <p style={{ margin: '0 0 14px', fontSize: 13, color: '#9a3412' }}>
             Tên quán sẽ hiện trên bảng hiệu và sổ đánh giá của khách hàng!
           </p>
           <input
@@ -643,24 +653,14 @@ export default function App() {
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') handleSaveShopName(); }}
-            style={{
-              width: '100%',
-              padding: '12px 14px',
-              borderRadius: 10,
-              border: '2px solid #fdba74',
-              fontSize: 15,
-              fontWeight: 700,
-              color: '#431407',
-              marginBottom: 10,
-              outline: 'none',
-            }}
+            style={{ width: '100%', padding: '11px 13px', borderRadius: 10, border: '2px solid #fdba74', fontSize: 15, fontWeight: 700, color: '#431407', marginBottom: 10, outline: 'none' }}
           />
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={handleRandomName} style={{ flex: 1, padding: '11px', borderRadius: 10, border: '2px solid #fb923c', background: '#ffedd5', color: '#9a3412', fontWeight: 800, cursor: 'pointer' }}>
-              🎲 Gợi ý tên
+            <button onClick={handleRandomName} style={{ flex: 1, padding: '10px', borderRadius: 10, border: '2px solid #fb923c', background: '#ffedd5', color: '#9a3412', fontWeight: 800, cursor: 'pointer' }}>
+              🎲 Gợi ý
             </button>
-            <button onClick={handleSaveShopName} style={{ flex: 1.4, padding: '11px', borderRadius: 10, border: 'none', background: '#16a34a', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
-              Khai Trương Quán →
+            <button onClick={handleSaveShopName} style={{ flex: 1.5, padding: '10px', borderRadius: 10, border: 'none', background: '#16a34a', color: '#fff', fontWeight: 800, fontSize: 14.5, cursor: 'pointer' }}>
+              Khai Trương →
             </button>
           </div>
         </section>
@@ -668,14 +668,14 @@ export default function App() {
 
       {/* CẢNH BÁO QTE ĐÔ THỊ */}
       {urbanAlert > 0 && phase === 'playing' && (
-        <div className="siren-box" style={{ background: '#fef2f2', border: '3px solid #ef4444', borderRadius: 14, padding: '10px 14px', marginBottom: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+        <div className="siren-box" style={{ background: '#fef2f2', border: '3px solid #ef4444', borderRadius: 12, padding: '8px 12px', marginBottom: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <div>
-            <div style={{ fontWeight: 900, fontSize: 15, color: '#b91c1c' }}>🚨 TRẬT TỰ ĐÔ THỊ ĐANG TỚI! ({urbanAlert}s)</div>
-            <div style={{ fontSize: 12.5, color: '#7f1d1d' }}>Cất bảng hiệu gấp kẻo bị thu & phạt {formatVND(GAME_CONSTANTS.URBAN_FINE)}!</div>
+            <div style={{ fontWeight: 900, fontSize: 14, color: '#b91c1c' }}>🚨 ĐÔ THỊ ĐANG TỚI! ({urbanAlert}s)</div>
+            <div style={{ fontSize: 11.5, color: '#7f1d1d' }}>Cất bảng hiệu gấp kẻo bị phạt {formatVND(GAME_CONSTANTS.URBAN_FINE)}!</div>
           </div>
           <button
             onClick={() => { setUrbanAlert(0); sound.playWin(); setStatusBanner('Phản xạ đỉnh cao! Đã cất bảng hiệu kịp!'); }}
-            style={{ padding: '10px 14px', borderRadius: 10, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 800, cursor: 'pointer' }}
+            style={{ padding: '9px 12px', borderRadius: 9, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' }}
           >
             Cất gấp!
           </button>
@@ -684,32 +684,30 @@ export default function App() {
 
       {/* MÀN HÌNH CHUẨN BỊ ĐẦU NGÀY */}
       {phase === 'prep' && (
-        <section className="pop-in" style={{ background: '#ffffff', border: '2px solid #fed7aa', borderRadius: 18, padding: 18 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 14 }}>
-            <ChibiCustomer isBoss mood={game.hasSign ? 'happy' : 'shocked'} size={96} />
-            <div style={{ flex: 1, minWidth: 220 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <h2 style={{ margin: 0, fontSize: 19 }}>{displayShopName} — Ngày {game.day}</h2>
+        <section className="pop-in" style={{ background: '#ffffff', border: '2px solid #fed7aa', borderRadius: 16, padding: 15 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+            <ChibiCustomer isBoss mood={game.hasSign ? 'happy' : 'shocked'} size={84} />
+            <div style={{ flex: 1 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <h2 style={{ margin: 0, fontSize: 17 }}>{displayShopName} — Ngày {game.day}</h2>
                 <button
                   onClick={() => { setNameInput(displayShopName); setPhase('naming'); }}
-                  style={{ padding: '3px 8px', borderRadius: 7, border: '1px solid #fdba74', background: '#fff7ed', color: '#9a3412', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                  style={{ padding: '2px 7px', borderRadius: 6, border: '1px solid #fdba74', background: '#fff7ed', color: '#9a3412', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
                 >
                   ✏️ Đổi tên
                 </button>
               </div>
-              <div style={{ fontSize: 13, color: '#78350f', lineHeight: 1.5, marginTop: 4 }}>
-                {!game.hasSign && <div style={{ color: '#dc2626', fontWeight: 700 }}>⚠️ Đang mất bảng hiệu! Hãy vào Shop làm lại.</div>}
-                {avgRating < 3.2 && <div style={{ color: '#b91c1c', fontWeight: 700 }}>⚠️ Đánh giá đang thấp ({avgRating.toFixed(1)}⭐), khách sẽ hơi vắng!</div>}
-                Làm sai order khách sẽ chửi, đánh giá 1⭐ và không trả tiền!
+              <div style={{ fontSize: 12.5, color: '#78350f', lineHeight: 1.45, marginTop: 3 }}>
+                {!game.hasSign && <div style={{ color: '#dc2626', fontWeight: 700 }}>⚠️ Đang mất bảng hiệu! Vào Shop làm lại nhé.</div>}
+                1 ngày = <strong>5 phút</strong> · 1 ly = <strong>45 giây</strong> · Mục tiêu: <strong>≥ 10 khách/ngày</strong>.
               </div>
             </div>
           </div>
 
-          {/* Set giá (Ẩn gợi ý) */}
-          <div style={{ background: '#fff7ed', border: '2px solid #fdba74', borderRadius: 14, padding: 14, marginBottom: 14 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <strong style={{ fontSize: 14.5 }}>🏷️ Set giá bán mỗi ly:</strong>
-              <span style={{ fontSize: 21, fontWeight: 900, color: '#c2410c' }}>{formatVND(game.price)}</span>
+          <div style={{ background: '#fff7ed', border: '2px solid #fdba74', borderRadius: 12, padding: 12, marginBottom: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
+              <strong style={{ fontSize: 14 }}>🏷️ Set giá bán mỗi ly:</strong>
+              <span style={{ fontSize: 20, fontWeight: 900, color: '#c2410c' }}>{formatVND(game.price)}</span>
             </div>
             <input
               type="range"
@@ -720,7 +718,7 @@ export default function App() {
               onChange={(e) => setGame((prev) => ({ ...prev, price: Number(e.target.value) }))}
               style={{ width: '100%', accentColor: '#ea580c', cursor: 'pointer' }}
             />
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#9a3412', marginTop: 3 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#9a3412', marginTop: 2 }}>
               <span>15.000đ</span>
               <span>45.000đ</span>
               <span>80.000đ</span>
@@ -728,7 +726,7 @@ export default function App() {
           </div>
 
           {game.recentReviews && game.recentReviews.length > 0 && (
-            <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '8px 12px', marginBottom: 14, fontSize: 12 }}>
+            <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '8px 10px', marginBottom: 12, fontSize: 12 }}>
               <div style={{ fontWeight: 800, color: '#92400e', marginBottom: 3 }}>💬 Đánh giá gần đây:</div>
               {game.recentReviews.slice(0, 2).map((r, idx) => (
                 <div key={idx} style={{ marginBottom: 2 }}>
@@ -738,45 +736,65 @@ export default function App() {
             </div>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: 10 }}>
-            <button onClick={() => setShowShop(true)} style={{ padding: 13, borderRadius: 12, border: '2px solid #fb923c', background: '#ffedd5', color: '#9a3412', fontWeight: 800, fontSize: 14, cursor: 'pointer' }}>
-              🛒 Chợ Topping & Mở Món
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: 8 }}>
+            <button onClick={() => setShowShop(true)} style={{ padding: 12, borderRadius: 11, border: '2px solid #fb923c', background: '#ffedd5', color: '#9a3412', fontWeight: 800, fontSize: 13.5, cursor: 'pointer' }}>
+              🛒 Chợ & Mở Món
             </button>
-            <button onClick={startShift} style={{ padding: 13, borderRadius: 12, border: 'none', background: 'linear-gradient(90deg, #16a34a, #15803d)', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
+            <button onClick={startShift} style={{ padding: 12, borderRadius: 11, border: 'none', background: 'linear-gradient(90deg, #16a34a, #15803d)', color: '#fff', fontWeight: 800, fontSize: 14.5, cursor: 'pointer' }}>
               🚀 Mở Quán Bán Hàng!
             </button>
           </div>
         </section>
       )}
 
-      {/* MÀN HÌNH ĐANG BÁN HÀNG (GỌN - NHANH - FULL TOPPING) */}
+      {/* MÀN HÌNH BÁN HÀNG (TỐI ƯU MOBILE) */}
       {phase === 'playing' && (
         <main>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', border: '1px solid #fed7aa', borderRadius: 12, padding: '6px 12px', marginBottom: 10, fontSize: 12.5, fontWeight: 700 }}>
-            <span>⏱️ Còn: <strong style={{ color: timeLeft <= 12 ? '#dc2626' : '#ea580c' }}>{timeLeft}s</strong></span>
-            <span>🏷️ Giá: {formatVND(game.price)}</span>
-            <span>✅ {daySummary.cupsSold} đúng · 💢 {daySummary.cupsRejected} sai</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', background: '#ffffff', border: '1px solid #fed7aa', borderRadius: 10, padding: '5px 9px', marginBottom: 8, fontSize: 12, fontWeight: 700 }}>
+            <span>⏱️ <strong style={{ color: timeLeft <= 20 ? '#dc2626' : '#ea580c' }}>{formatTimeMMSS(timeLeft)}</strong></span>
+            <span>
+              ✅ <strong style={{ color: daySummary.cupsSold >= GAME_CONSTANTS.MIN_DAILY_CUPS ? '#16a34a' : '#ea580c' }}>{daySummary.cupsSold}/{GAME_CONSTANTS.MIN_DAILY_CUPS}</strong> · 💢 {daySummary.cupsRejected}
+            </span>
+            <button
+              onClick={finishShift}
+              style={{
+                padding: '4px 9px',
+                borderRadius: 7,
+                border: 'none',
+                background: '#dc2626',
+                color: '#fff',
+                fontSize: 11,
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              🚪 Đóng cửa ngay
+            </button>
           </div>
 
-          {/* KHU VỰC KHÁCH + TEM BILL GỌN */}
-          <div style={{ background: 'linear-gradient(180deg, #fffbeb 0%, #ffedd5 100%)', border: '2px solid #fdba74', borderRadius: 14, padding: 10, marginBottom: 10, minHeight: 126, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          {/* KHU VỰC KHÁCH + ORDER GỌN */}
+          <div className="customer-card">
             {customer ? (
               <>
-                <div style={{ textAlign: 'center' }}>
-                  <ChibiCustomer archetype={customer.archetype} mood={customerMood} size={88} />
-                  <div style={{ fontSize: 11, fontWeight: 800, color: '#7c2d12' }}>{customer.archetype.name}</div>
+                <div style={{ textAlign: 'center', flexShrink: 0 }}>
+                  <ChibiCustomer archetype={customer.archetype} mood={customerMood} size={74} />
+                  <div style={{ fontSize: 10, fontWeight: 800, color: '#7c2d12', maxWidth: 78, lineHeight: 1.15 }}>
+                    {customer.archetype.name}
+                  </div>
                 </div>
 
-                <div style={{ flex: 1, minWidth: 210 }}>
-                  <div style={{ fontSize: 12.5, fontStyle: 'italic', marginBottom: 5, color: '#431407' }}>“{customer.quote}”</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 11.5, fontStyle: 'italic', marginBottom: 4, color: '#431407' }}>“{customer.quote}”</div>
 
                   {!customer.walkedAway && (
                     <div className="receipt-ticket">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 800, marginBottom: 3 }}>
-                        <span style={{ color: '#c2410c', fontSize: 13 }}>{FLAVORS[customer.wantFlavor].name}</span>
-                        <span>{customer.isAppOrder ? '📱 APP (-20%)' : '🧾 ORDER'}</span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, fontWeight: 800, marginBottom: 2 }}>
+                        <span style={{ color: '#c2410c', fontSize: 12.5 }}>{FLAVORS[customer.wantFlavor].name}</span>
+                        <span style={{ color: customer.patienceLeft <= 10 ? '#dc2626' : '#0f172a' }}>
+                          {customer.patienceLeft}s
+                        </span>
                       </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: 11.5, fontWeight: 800 }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, fontSize: 11, fontWeight: 800 }}>
                         <span>🧊 {ICE_LEVELS.find((i) => i.level === customer.wantIce)?.label}</span>
                         <span>•</span>
                         <span>
@@ -790,41 +808,43 @@ export default function App() {
                   )}
 
                   {!customer.walkedAway && (
-                    <div style={{ height: 6, background: '#fed7aa', borderRadius: 99, overflow: 'hidden', marginTop: 6 }}>
-                      <div style={{ height: '100%', width: `${(customer.patienceLeft / customer.maxPatience) * 100}%`, background: customer.patienceLeft <= 8 ? '#ef4444' : '#22c55e', transition: 'width 0.4s linear' }} />
+                    <div style={{ height: 5, background: '#fed7aa', borderRadius: 99, overflow: 'hidden', marginTop: 5 }}>
+                      <div style={{ height: '100%', width: `${(customer.patienceLeft / customer.maxPatience) * 100}%`, background: customer.patienceLeft <= 10 ? '#ef4444' : '#22c55e', transition: 'width 0.4s linear' }} />
                     </div>
                   )}
 
                   {!customer.walkedAway && customer.isTransfer && (
-                    <div style={{ marginTop: 6, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <div style={{ marginTop: 5, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                       {autoDetectedFake ? (
                         <>
-                          <span style={{ fontSize: 11.5, fontWeight: 800, color: '#dc2626' }}>🔊 Loa báo: BILL GIẢ!</span>
-                          <button onClick={handleKickScammer} style={kickBtn}>Đuổi khách lừa đảo!</button>
+                          <span style={{ fontSize: 11, fontWeight: 800, color: '#dc2626' }}>🔊 BILL GIẢ!</span>
+                          <button onClick={handleKickScammer} style={kickBtn}>Đuổi ngay!</button>
                         </>
                       ) : bankVerified && customer.isFakeTransfer ? (
-                        <button onClick={handleKickScammer} style={kickBtn}>🚫 Đuổi kẻ dùng bill giả!</button>
+                        <button onClick={handleKickScammer} style={kickBtn}>🚫 Đuổi bill giả!</button>
                       ) : !bankVerified && !game.upgrades.transfer_speaker ? (
-                        <button disabled={checkingBank} onClick={handleCheckBank} style={{ padding: '4px 10px', borderRadius: 7, border: 'none', background: '#2563eb', color: '#fff', fontWeight: 700, fontSize: 11.5, cursor: 'pointer' }}>
-                          {checkingBank ? 'Đang check...' : '🔍 Check app ngân hàng'}
+                        <button disabled={checkingBank} onClick={handleCheckBank} style={{ padding: '4px 9px', borderRadius: 7, border: 'none', background: '#2563eb', color: '#fff', fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
+                          {checkingBank ? 'Đang check...' : '🔍 Check app CK'}
                         </button>
                       ) : (
-                        <span style={{ fontSize: 11.5, fontWeight: 700, color: '#15803d' }}>✓ Chuyển khoản thật!</span>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: '#15803d' }}>✓ CK thật!</span>
                       )}
                     </div>
                   )}
                 </div>
               </>
             ) : (
-              <div style={{ width: '100%', textAlign: 'center', color: '#9a3412', fontWeight: 600 }}>Đang chờ khách hàng ghé quầy...</div>
+              <div style={{ width: '100%', textAlign: 'center', color: '#9a3412', fontWeight: 600, fontSize: 13, padding: '14px 0' }}>
+                Đang chờ khách hàng ghé quầy...
+              </div>
             )}
           </div>
 
-          {/* QUẦY PHA CHẾ: LY NHỎ GỌN + BÌNH NƯỚC + FULL KHAY INOX */}
-          <div style={{ background: '#ffffff', border: '2px solid #fed7aa', borderRadius: 16, padding: 12, marginBottom: 10 }}>
-            {/* Hàng trên: Ly nhỏ gọn bên trái + Bình nước có vòi bên phải */}
-            <div style={{ display: 'grid', gridTemplateColumns: '190px 1fr', gap: 12, alignItems: 'center', marginBottom: 12 }}>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 7 }}>
+          {/* QUẦY PHA CHẾ GỌN CHO ĐIỆN THOẠI */}
+          <div style={{ background: '#ffffff', border: '2px solid #fed7aa', borderRadius: 14, padding: 9, marginBottom: 8 }}>
+            <div className="prep-station-top">
+              {/* CỘT TRÁI: LY NHỎ GỌN + NÚT ĐỔ/GIAO */}
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
                 <MilkTeaCup
                   flavorId={cupFlavor}
                   fillPercent={pourLevel}
@@ -833,30 +853,48 @@ export default function App() {
                   isPouring={isPouring}
                   smoothTap={game.upgrades.smooth_tap}
                 />
-                <div style={{ display: 'flex', gap: 6, width: '100%' }}>
-                  <button onClick={resetCup} style={{ flex: 0.8, padding: '7px 4px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#f8fafc', color: '#475569', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}>
-                    🗑️ Đổ
+                <div style={{ display: 'flex', gap: 4, width: '100%' }}>
+                  <button onClick={resetCup} style={{ flex: 0.75, padding: '7px 3px', borderRadius: 7, border: '1px solid #cbd5e1', background: '#f8fafc', color: '#475569', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>
+                    🗑️
                   </button>
-                  <button disabled={!customer || customer.walkedAway} onClick={handleServeCup} style={{ flex: 1.6, padding: '8px 6px', borderRadius: 8, border: 'none', background: '#16a34a', color: '#fff', fontSize: 12.5, fontWeight: 800, cursor: 'pointer' }}>
+                  <button disabled={!customer || customer.walkedAway} onClick={handleServeCup} style={{ flex: 2, padding: '7px 4px', borderRadius: 7, border: 'none', background: '#16a34a', color: '#fff', fontSize: 12, fontWeight: 800, cursor: 'pointer' }}>
                     ✅ Giao Ly
                   </button>
                 </div>
               </div>
 
-              {/* Dãy bình nước có vòi (3 nhóm) */}
-              <div>
-                <div style={{ display: 'flex', gap: 5, marginBottom: 6 }}>
+              {/* CỘT PHẢI: HƯỚNG DẪN RÓT + DÃY BÌNH CÓ VÒI */}
+              <div style={{ minWidth: 0 }}>
+                {/* HƯỚNG DẪN RÕ RÀNG NHẤN VÀO ĐÂU ĐỂ ĐỔ TRÀ SỮA */}
+                <div
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 800,
+                    color: '#c2410c',
+                    background: '#fff7ed',
+                    border: '1px dashed #fb923c',
+                    borderRadius: 7,
+                    padding: '4px 7px',
+                    marginBottom: 6,
+                    textAlign: 'center',
+                  }}
+                >
+                  👇 Nhấn ĐÈ vào bình nước bên dưới để rót (tới vạch 70%)
+                </div>
+
+                <div style={{ display: 'flex', gap: 4, marginBottom: 5 }}>
                   {DRINK_CATEGORIES.map((c) => (
                     <button
                       key={c.id}
                       onClick={() => setDrinkCat(c.id)}
-                      style={{ flex: 1, padding: '5px 4px', borderRadius: 8, border: 'none', fontSize: 11, fontWeight: 800, cursor: 'pointer', background: drinkCat === c.id ? '#ea580c' : '#ffedd5', color: drinkCat === c.id ? '#fff' : '#7c2d12' }}
+                      style={{ flex: 1, padding: '4px 3px', borderRadius: 7, border: 'none', fontSize: 10.5, fontWeight: 800, cursor: 'pointer', background: drinkCat === c.id ? '#ea580c' : '#ffedd5', color: drinkCat === c.id ? '#fff' : '#7c2d12', whiteSpace: 'nowrap' }}
                     >
                       {c.label}
                     </button>
                   ))}
                 </div>
-                <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
+
+                <div className="dispenser-row">
                   {Object.values(FLAVORS)
                     .filter((f) => f.category === drinkCat)
                     .map((f) => (
@@ -866,6 +904,7 @@ export default function App() {
                         unlocked={Boolean(game.unlockedFlavors[f.id])}
                         tankLeft={game.tankLevels[f.id] ?? GAME_CONSTANTS.TANK_MAX_USES}
                         activePouring={isPouring && cupFlavor === f.id}
+                        highlightHint={Boolean(customer && !customer.walkedAway && pourLevel === 0 && customer.wantFlavor === f.id)}
                         onStartPour={handleStartPour}
                         onStopPour={() => setIsPouring(false)}
                         onRefillTank={handleRefillTank}
@@ -875,19 +914,17 @@ export default function App() {
               </div>
             </div>
 
-            {/* Hàng dưới: SHOW FULL TẤT CẢ TOPPING ĐÃ MỞ TRÊN KHAY INOX (Không cần đổi tab) */}
+            {/* FULL KHAY INOX ĐÁ & TOPPING */}
             <div className="inox-counter">
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))', gap: 6 }}>
-                {/* Khay Đá */}
+              <div className="inox-grid">
                 <button onClick={handleAddIce} className="inox-tray">
-                  <span style={{ position: 'absolute', top: 3, right: 5, fontSize: 10, fontWeight: 800, color: '#0369a1' }}>{cupIce}/3</span>
-                  <div style={{ fontSize: 26, lineHeight: 1.1 }}>🧊</div>
-                  <div style={{ fontSize: 10.5, fontWeight: 800, color: '#0f172a', marginTop: 3 }}>
+                  <span style={{ position: 'absolute', top: 2, right: 4, fontSize: 9.5, fontWeight: 800, color: '#0369a1' }}>{cupIce}/3</span>
+                  <div style={{ fontSize: 24, lineHeight: 1.1 }}>🧊</div>
+                  <div style={{ fontSize: 10, fontWeight: 800, color: '#0f172a', marginTop: 2 }}>
                     {cupIce === 0 ? 'Đá viên' : ICE_LEVELS[cupIce - 1].label}
                   </div>
                 </button>
 
-                {/* Show FULL toàn bộ topping đã mở khóa */}
                 {TOPPINGS.filter((t) => game.unlockedToppings[t.id]).map((t) => {
                   const qty = game.stock[t.id] || 0;
                   const added = cupToppings.includes(t.id);
@@ -899,15 +936,15 @@ export default function App() {
                         className={`inox-tray ${added ? 'inox-tray-active' : qty === 0 ? 'inox-tray-empty' : ''}`}
                         style={{ width: '100%' }}
                       >
-                        <span style={{ position: 'absolute', top: 3, right: 5, fontSize: 10, fontWeight: 800, color: qty === 0 ? '#dc2626' : '#334155' }}>x{qty}</span>
-                        <div style={{ fontSize: 26, lineHeight: 1.1 }}>{t.icon}</div>
-                        <div style={{ fontSize: 10, fontWeight: 800, color: '#0f172a', marginTop: 3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
+                        <span style={{ position: 'absolute', top: 2, right: 4, fontSize: 9.5, fontWeight: 800, color: qty === 0 ? '#dc2626' : '#334155' }}>x{qty}</span>
+                        <div style={{ fontSize: 24, lineHeight: 1.1 }}>{t.icon}</div>
+                        <div style={{ fontSize: 9.5, fontWeight: 800, color: '#0f172a', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
                           {t.short}
                         </div>
                       </button>
                       {qty === 0 && (
-                        <button onClick={() => handleUrgentRestock(t)} style={{ padding: '2px 3px', borderRadius: 5, border: 'none', background: '#dc2626', color: '#fff', fontSize: 9, fontWeight: 700, cursor: 'pointer' }}>
-                          ⚡ Gấp {formatVND(t.urgentPrice)}
+                        <button onClick={() => handleUrgentRestock(t)} style={{ padding: '2px', borderRadius: 5, border: 'none', background: '#dc2626', color: '#fff', fontSize: 8.5, fontWeight: 700, cursor: 'pointer' }}>
+                          ⚡ Gấp
                         </button>
                       )}
                     </div>
@@ -917,7 +954,7 @@ export default function App() {
             </div>
           </div>
 
-          <div style={{ background: '#fffbeb', borderLeft: '4px solid #f97316', borderRadius: 8, padding: '9px 12px', fontSize: 12.5, fontWeight: 600, color: '#7c2d12' }}>
+          <div style={{ background: '#fffbeb', borderLeft: '4px solid #f97316', borderRadius: 8, padding: '7px 10px', fontSize: 12, fontWeight: 600, color: '#7c2d12' }}>
             📢 {statusBanner}
           </div>
         </main>
@@ -925,13 +962,13 @@ export default function App() {
 
       {/* PHÁ SẢN */}
       {phase === 'bankrupt' && (
-        <section className="pop-in" style={{ background: '#ffffff', border: '3px solid #dc2626', borderRadius: 18, padding: 24, textAlign: 'center' }}>
-          <ChibiCustomer isBoss mood="shocked" size={125} />
-          <h2 style={{ fontSize: 23, margin: '8px 0', color: '#b91c1c' }}>💸 {displayShopName} PHÁ SẢN Ở NGÀY {game.day}!</h2>
-          <p style={{ fontSize: 14, color: '#431407', lineHeight: 1.6, maxWidth: 480, margin: '0 auto 16px' }}>
+        <section className="pop-in" style={{ background: '#ffffff', border: '3px solid #dc2626', borderRadius: 16, padding: 20, textAlign: 'center' }}>
+          <ChibiCustomer isBoss mood="shocked" size={115} />
+          <h2 style={{ fontSize: 21, margin: '8px 0', color: '#b91c1c' }}>💸 {displayShopName} PHÁ SẢN Ở NGÀY {game.day}!</h2>
+          <p style={{ fontSize: 13.5, color: '#431407', lineHeight: 1.55, maxWidth: 460, margin: '0 auto 14px' }}>
             Quỹ của bạn đã cạn ({formatVND(game.money)}). Rút kinh nghiệm pha chuẩn và bớt sa đà sới bài nha!
           </p>
-          <button onClick={handleResetAll} style={{ padding: '12px 24px', borderRadius: 12, border: 'none', background: '#ea580c', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
+          <button onClick={handleResetAll} style={{ padding: '11px 22px', borderRadius: 11, border: 'none', background: '#ea580c', color: '#fff', fontWeight: 800, fontSize: 14.5, cursor: 'pointer' }}>
             🔄 Mở Quán Lại Từ Đầu
           </button>
         </section>
@@ -973,5 +1010,5 @@ export default function App() {
   );
 }
 
-const statPill = { background: 'rgba(255,255,255,0.2)', padding: '5px 10px', borderRadius: 99, fontSize: 12.5, fontWeight: 800 };
-const kickBtn = { padding: '4px 10px', borderRadius: 7, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 800, fontSize: 11.5, cursor: 'pointer' };
+const statPill = { background: 'rgba(255,255,255,0.2)', padding: '4px 8px', borderRadius: 99, fontSize: 11.5, fontWeight: 800 };
+const kickBtn = { padding: '4px 9px', borderRadius: 7, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 800, fontSize: 11, cursor: 'pointer' };

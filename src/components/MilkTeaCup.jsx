@@ -1,7 +1,7 @@
 import React from 'react';
 import { FLAVORS, GAME_CONSTANTS, TOPPINGS } from '../data/gameConfig';
 
-// Ly trà sữa thu gọn để không chiếm diện tích, thao tác nhanh
+// Ly trà sữa nhỏ gọn tối ưu cho điện thoại (96x108)
 export default function MilkTeaCup({
   flavorId = 'classic',
   fillPercent = 0,
@@ -31,9 +31,9 @@ export default function MilkTeaCup({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
-      <svg viewBox="0 0 190 212" width="132" height="148" role="img" aria-label="Ly đồ uống đang pha">
+      <svg viewBox="0 0 190 212" width="96" height="108" role="img" aria-label="Ly đồ uống đang pha">
         <defs>
-          <clipPath id="cupInnerClipV5">
+          <clipPath id="cupInnerClipV51">
             <polygon points="42,58 148,58 134,198 56,198" />
           </clipPath>
         </defs>
@@ -44,7 +44,7 @@ export default function MilkTeaCup({
 
         <polygon points="116,12 128,15 108,194 98,192" fill="#fb7185" stroke="#431407" strokeWidth="2.5" opacity="0.9" />
 
-        <g clipPath="url(#cupInnerClipV5)">
+        <g clipPath="url(#cupInnerClipV51)">
           <rect x="34" y="54" width="124" height="148" fill="rgba(255,255,255,0.72)" />
 
           {clampedFill > 0 && (
@@ -70,7 +70,7 @@ export default function MilkTeaCup({
 
           {/* Vạch chuẩn nằm ngang xuyên thân ly */}
           <rect x="34" y={zoneTopY} width="124" height={zoneBottomY - zoneTopY} fill={inTargetZone ? 'rgba(34, 197, 94, 0.25)' : 'rgba(34, 197, 94, 0.14)'} />
-          <line x1="34" y1={idealY} x2="156" y2={idealY} stroke="#15803d" strokeWidth="2.2" strokeDasharray="6 4" />
+          <line x1="34" y1={idealY} x2="156" y2={idealY} stroke="#15803d" strokeWidth="2.5" strokeDasharray="6 4" />
 
           {/* Topping trong ly */}
           {toppings.map((tid, idx) => {
@@ -80,9 +80,8 @@ export default function MilkTeaCup({
             const xOff = idx % 2 === 0 ? -10 : 10;
             return (
               <g key={tid}>
-                <text x={74 + xOff} y={yPos} fontSize="17" textAnchor="middle">{t.icon}</text>
-                <text x={110 + xOff * 0.4} y={yPos - 4} fontSize="17" textAnchor="middle">{t.icon}</text>
-                <text x={94} y={yPos + 4} fontSize="15" textAnchor="middle">{t.icon}</text>
+                <text x={74 + xOff} y={yPos} fontSize="18" textAnchor="middle">{t.icon}</text>
+                <text x={110 + xOff * 0.4} y={yPos - 4} fontSize="18" textAnchor="middle">{t.icon}</text>
               </g>
             );
           })}
@@ -124,23 +123,18 @@ export default function MilkTeaCup({
           )}
         </g>
 
-        <polygon points="42,58 148,58 134,198 56,198" fill="none" stroke="#431407" strokeWidth="3.2" strokeLinejoin="round" />
+        <polygon points="42,58 148,58 134,198 56,198" fill="none" stroke="#431407" strokeWidth="3.5" strokeLinejoin="round" />
         <rect x="36" y="51" width="118" height="9" rx="4.5" fill="#fed7aa" stroke="#431407" strokeWidth="2.8" />
-        <circle cx="84" cy="128" r="2.8" fill="#431407" opacity="0.65" />
-        <circle cx="106" cy="128" r="2.8" fill="#431407" opacity="0.65" />
-        <path d="M89 134 Q95 140 101 134" fill="none" stroke="#431407" strokeWidth="2" strokeLinecap="round" opacity="0.65" />
       </svg>
 
       {/* THANH VẠCH NẰM NGANG GỌN */}
-      <div style={{ width: '100%', maxWidth: 180, marginTop: 2 }}>
-        <div style={{ position: 'relative', height: 13, background: '#ffedd5', borderRadius: 99, border: '2px solid #9a3412', overflow: 'hidden' }}>
-          <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${minZone}%`, width: `${maxZone - minZone}%`, background: 'rgba(34, 197, 94, 0.35)', borderLeft: '2px dashed #15803d', borderRight: '2px dashed #15803d', zIndex: 2 }} />
+      <div style={{ width: '100%', maxWidth: 132, marginTop: 2 }}>
+        <div style={{ position: 'relative', height: 11, background: '#ffedd5', borderRadius: 99, border: '1.8px solid #9a3412', overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${minZone}%`, width: `${maxZone - minZone}%`, background: 'rgba(34, 197, 94, 0.38)', borderLeft: '1.8px dashed #15803d', borderRight: '1.8px dashed #15803d', zIndex: 2 }} />
           <div style={{ height: '100%', width: `${clampedFill}%`, background: inTargetZone ? '#22c55e' : clampedFill > maxZone ? '#ef4444' : '#f97316', transition: 'width 0.04s linear' }} />
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, fontWeight: 800, marginTop: 2, color: inTargetZone ? '#15803d' : clampedFill > maxZone ? '#b91c1c' : '#9a3412' }}>
-          <span>0%</span>
-          <span>{Math.round(clampedFill)}% {inTargetZone ? '✓ Chuẩn' : '(70%)'}</span>
-          <span>100%</span>
+        <div style={{ textAlign: 'center', fontSize: 10, fontWeight: 800, marginTop: 2, color: inTargetZone ? '#15803d' : clampedFill > maxZone ? '#b91c1c' : '#9a3412' }}>
+          {Math.round(clampedFill)}% {inTargetZone ? '✓ Chuẩn' : '(70%)'}
         </div>
       </div>
     </div>

@@ -9,6 +9,7 @@ body {
   background: linear-gradient(160deg, #fff7ed 0%, #ffedd5 45%, #fef3c7 100%);
   color: #431407;
   min-height: 100vh;
+  overflow-x: hidden;
 }
 
 button {
@@ -48,10 +49,16 @@ button:disabled {
   100% { transform: scale(1); opacity: 1; }
 }
 
+@keyframes pulseHint {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.55); }
+  50% { box-shadow: 0 0 0 6px rgba(234, 88, 12, 0); }
+}
+
 .chibi-float { animation: floatChibi 2.4s ease-in-out infinite; }
 .shake-anim { animation: shakeHard 0.38s ease-in-out; }
 .siren-box { animation: sirenFlash 0.55s linear infinite; }
 .pop-in { animation: popIn 0.22s ease-out; }
+.pulse-hint { animation: pulseHint 1.2s ease-in-out infinite; }
 
 .hold-btn {
   touch-action: none;
@@ -59,35 +66,75 @@ button:disabled {
   -webkit-user-select: none;
 }
 
+.app-shell {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 8px 8px 24px;
+}
+
 .receipt-ticket {
   background: #ffffff;
   border: 2px dashed #94a3b8;
   border-radius: 8px;
-  padding: 7px 10px;
+  padding: 6px 9px;
   font-family: 'Courier New', Courier, monospace;
   color: #0f172a;
   box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
 }
 
+.customer-card {
+  background: linear-gradient(180deg, #fffbeb 0%, #ffedd5 100%);
+  border: 2px solid #fdba74;
+  border-radius: 14px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Khu vực pha chế: PC nằm ngang (Ly trái, Bình phải), Mobile gọn gàng không tràn */
+.prep-station-top {
+  display: grid;
+  grid-template-columns: 142px 1fr;
+  gap: 10px;
+  align-items: start;
+  margin-bottom: 10px;
+}
+
+.dispenser-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 3px;
+  -webkit-overflow-scrolling: touch;
+}
+
 .inox-counter {
   background: linear-gradient(145deg, #e2e8f0 0%, #cbd5e1 48%, #94a3b8 100%);
-  border: 2.5px solid #64748b;
-  border-radius: 14px;
-  padding: 8px;
-  box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.82), 0 4px 10px rgba(15, 23, 42, 0.14);
+  border: 2px solid #64748b;
+  border-radius: 12px;
+  padding: 7px;
+  box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.82), 0 3px 8px rgba(15, 23, 42, 0.12);
+}
+
+.inox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 6px;
 }
 
 .inox-tray {
   background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 60%, #cbd5e1 100%);
   border: 2px solid #64748b;
-  border-radius: 10px;
+  border-radius: 9px;
   box-shadow: inset 0 3px 6px rgba(15, 23, 42, 0.16), 0 1px 0 rgba(255, 255, 255, 0.9);
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 8px 4px 6px;
+  padding: 7px 3px 5px;
   cursor: pointer;
 }
 
@@ -99,4 +146,30 @@ button:disabled {
 .inox-tray-empty {
   border-color: #ef4444;
   background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%);
+}
+
+/* Responsive tối ưu riêng cho màn hình điện thoại nhỏ */
+@media (max-width: 540px) {
+  .app-shell {
+    padding: 6px 6px 20px;
+  }
+
+  .customer-card {
+    padding: 7px 8px;
+    gap: 8px;
+  }
+
+  .prep-station-top {
+    grid-template-columns: 118px 1fr;
+    gap: 8px;
+  }
+
+  .inox-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+
+  .inox-tray {
+    padding: 6px 2px 4px;
+  }
 }

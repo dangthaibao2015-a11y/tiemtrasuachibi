@@ -16,6 +16,7 @@ export default function DaySummaryModal({
   const netProfit =
     summary.revenue +
     summary.tips +
+    (summary.targetBonus || 0) +
     summary.gamblingNet +
     (eodEvent && eodEvent.moneyDelta > 0 ? eodEvent.moneyDelta : 0) -
     summary.ingredientCost -
@@ -30,9 +31,27 @@ export default function DaySummaryModal({
       <div style={modalStyle} className="pop-in">
         <div style={{ textAlign: 'center', marginBottom: 10 }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: '#c2410c' }}>{shopName.toUpperCase()}</div>
-          <h2 style={{ margin: '3px 0 0', fontSize: 21, color: '#431407' }}>
+          <h2 style={{ margin: '3px 0 0', fontSize: 20, color: '#431407' }}>
             Tổng Kết Ngày {day} · ⭐ {avgRating.toFixed(1)}
           </h2>
+        </div>
+
+        <div
+          style={{
+            background: summary.cupsSold >= GAME_CONSTANTS.MIN_DAILY_CUPS ? '#dcfce7' : '#fef3c7',
+            border: `1.5px solid ${summary.cupsSold >= GAME_CONSTANTS.MIN_DAILY_CUPS ? '#22c55e' : '#f59e0b'}`,
+            borderRadius: 10,
+            padding: '7px 10px',
+            marginBottom: 10,
+            fontSize: 12.5,
+            fontWeight: 800,
+            textAlign: 'center',
+            color: summary.cupsSold >= GAME_CONSTANTS.MIN_DAILY_CUPS ? '#166534' : '#92400e',
+          }}
+        >
+          {summary.cupsSold >= GAME_CONSTANTS.MIN_DAILY_CUPS
+            ? `🎯 Đạt chỉ tiêu ngày (${summary.cupsSold}/${GAME_CONSTANTS.MIN_DAILY_CUPS} khách) · Thưởng +${formatVND(GAME_CONSTANTS.DAILY_TARGET_BONUS)}`
+            : `⚠️ Chưa đạt chỉ tiêu ngày (${summary.cupsSold}/${GAME_CONSTANTS.MIN_DAILY_CUPS} khách)`}
         </div>
 
         {eodEvent && (
@@ -50,6 +69,7 @@ export default function DaySummaryModal({
           <Row label="Ly giao đúng / Bị chửi trả lại" value={`${summary.cupsSold} đúng · ${summary.cupsRejected} sai (0đ)`} />
           <Row label="Doanh thu bán nước" value={`+${formatVND(summary.revenue)}`} color="#15803d" />
           <Row label="Tiền tip khách thưởng" value={`+${formatVND(summary.tips)}`} color="#15803d" />
+          {(summary.targetBonus || 0) > 0 && <Row label="Thưởng đạt chỉ tiêu 10 khách" value={`+${formatVND(summary.targetBonus)}`} color="#15803d" />}
           <Row label="Chiết khấu đơn App (20%)" value={`-${formatVND(summary.appFee)}`} color="#b91c1c" />
           <Row label="Vốn ly, ủ trà & nhập topping" value={`-${formatVND(summary.ingredientCost)}`} color="#b91c1c" />
           <Row label="Bị lừa (CK giả / lừa đảo)" value={`-${formatVND(summary.scamLoss)}`} color="#dc2626" />
@@ -102,6 +122,6 @@ function Row({ label, value, color = '#431407', bold = false }) {
   );
 }
 
-const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 14, zIndex: 45 };
-const modalStyle = { width: '100%', maxWidth: 490, maxHeight: '92vh', overflowY: 'auto', background: '#fff7ed', border: '3px solid #fb923c', borderRadius: 16, padding: 16, boxShadow: '0 20px 45px rgba(0,0,0,0.3)' };
+const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 45 };
+const modalStyle = { width: '100%', maxWidth: 480, maxHeight: '92vh', overflowY: 'auto', background: '#fff7ed', border: '3px solid #fb923c', borderRadius: 16, padding: 15, boxShadow: '0 20px 45px rgba(0,0,0,0.3)' };
 const actionBtn = { padding: '10px', borderRadius: 10, border: 'none', color: '#fff', fontWeight: 700, fontSize: 13.5, cursor: 'pointer' };

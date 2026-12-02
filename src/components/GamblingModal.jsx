@@ -88,19 +88,16 @@ function CardView({ card, hidden = false }) {
 }
 
 export default function GamblingModal({ money, onApplyResult, onClose }) {
-  const [gameType, setGameType] = useState('baucua'); // 'baucua' | 'baicao' | 'xidach'
+  const [gameType, setGameType] = useState('baucua');
   const [bet, setBet] = useState(50000);
   const [resultMsg, setResultMsg] = useState('Chọn trò chơi và mức cược để thử vận may cuối ngày!');
 
-  // Bầu Cua state
   const [pickedMascot, setPickedMascot] = useState('bau');
   const [dice, setDice] = useState([BAU_CUA_ITEMS[0], BAU_CUA_ITEMS[1], BAU_CUA_ITEMS[2]]);
 
-  // Bài Cào state
   const [bcPlayer, setBcPlayer] = useState([]);
   const [bcDealer, setBcDealer] = useState([]);
 
-  // Xì Dách state
   const [xdDeck, setXdDeck] = useState([]);
   const [xdPlayer, setXdPlayer] = useState([]);
   const [xdDealer, setXdDealer] = useState([]);
@@ -271,7 +268,7 @@ export default function GamblingModal({ money, onApplyResult, onClose }) {
       <div style={modalStyle} className="pop-in">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: 19, color: '#fef08a' }}>🎲 Sới Đỏ Đen Cuối Ngày</h2>
+            <h2 style={{ margin: 0, fontSize: 18, color: '#fef08a' }}>🎲 Sới Đỏ Đen Cuối Ngày</h2>
             <div style={{ fontSize: 13, color: '#bbf7d0' }}>Quỹ: <strong>{formatVND(money)}</strong></div>
           </div>
           <button disabled={xdPhase === 'playing'} onClick={onClose} style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid #86efac', background: '#14532d', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
@@ -279,8 +276,7 @@ export default function GamblingModal({ money, onApplyResult, onClose }) {
           </button>
         </div>
 
-        {/* 3 Trò: Bầu Cua / Bài Cào / Xì Dách */}
-        <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
+        <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
           {[
             { id: 'baucua', label: '🦀 Bầu Cua' },
             { id: 'baicao', label: '🃏 Bài Cào' },
@@ -293,27 +289,16 @@ export default function GamblingModal({ money, onApplyResult, onClose }) {
                 setGameType(g.id);
                 if (g.id === 'xidach') setXdPhase('idle');
               }}
-              style={{
-                flex: 1,
-                padding: '9px 4px',
-                borderRadius: 9,
-                border: 'none',
-                fontWeight: 800,
-                fontSize: 12.5,
-                cursor: 'pointer',
-                background: gameType === g.id ? '#facc15' : '#14532d',
-                color: gameType === g.id ? '#422006' : '#dcfce7',
-              }}
+              style={{ flex: 1, padding: '8px 4px', borderRadius: 9, border: 'none', fontWeight: 800, fontSize: 12, cursor: 'pointer', background: gameType === g.id ? '#facc15' : '#14532d', color: gameType === g.id ? '#422006' : '#dcfce7' }}
             >
               {g.label}
             </button>
           ))}
         </div>
 
-        {/* Mức cược */}
-        <div style={{ display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 5, marginBottom: 10, flexWrap: 'wrap' }}>
           {[50000, 100000, 200000, 'ALL_IN'].map((amt) => (
-            <button key={amt} disabled={xdPhase === 'playing'} onClick={() => setBet(amt)} style={{ flex: 1, minWidth: 72, padding: '7px 6px', borderRadius: 8, border: bet === amt ? '2px solid #fde047' : '1px solid #166534', background: bet === amt ? '#ca8a04' : '#052e16', color: '#fff', fontWeight: 700, fontSize: 11.5, cursor: 'pointer' }}>
+            <button key={amt} disabled={xdPhase === 'playing'} onClick={() => setBet(amt)} style={{ flex: 1, minWidth: 68, padding: '7px 4px', borderRadius: 8, border: bet === amt ? '2px solid #fde047' : '1px solid #166534', background: bet === amt ? '#ca8a04' : '#052e16', color: '#fff', fontWeight: 700, fontSize: 11.5, cursor: 'pointer' }}>
               {amt === 'ALL_IN' ? 'ALL-IN 🔥' : formatVND(amt)}
             </button>
           ))}
@@ -321,40 +306,26 @@ export default function GamblingModal({ money, onApplyResult, onClose }) {
 
         {gameType === 'baucua' && (
           <div style={tableFelt}>
-            {/* 3 viên xúc xắc kết quả */}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginBottom: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginBottom: 10 }}>
               {dice.map((d, i) => (
-                <div key={i} style={{ width: 58, height: 58, borderRadius: 12, background: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(0,0,0,0.3)' }}>
-                  <span style={{ fontSize: 28, lineHeight: 1 }}>{d.icon}</span>
+                <div key={i} style={{ width: 54, height: 54, borderRadius: 12, background: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(0,0,0,0.3)' }}>
+                  <span style={{ fontSize: 26, lineHeight: 1 }}>{d.icon}</span>
                   <span style={{ fontSize: 10, fontWeight: 800, color: '#0f172a' }}>{d.name}</span>
                 </div>
               ))}
             </div>
-
-            {/* Chọn cửa đặt */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 10 }}>
               {BAU_CUA_ITEMS.map((item) => (
                 <button
                   key={item.id}
                   onClick={() => setPickedMascot(item.id)}
-                  style={{
-                    padding: '8px 4px',
-                    borderRadius: 10,
-                    border: pickedMascot === item.id ? '2.5px solid #fde047' : '1px solid #10b981',
-                    background: pickedMascot === item.id ? '#ca8a04' : '#064e3b',
-                    color: '#fff',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                  }}
+                  style={{ padding: '7px 4px', borderRadius: 10, border: pickedMascot === item.id ? '2.5px solid #fde047' : '1px solid #10b981', background: pickedMascot === item.id ? '#ca8a04' : '#064e3b', color: '#fff', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
                 >
-                  <span style={{ fontSize: 24 }}>{item.icon}</span>
+                  <span style={{ fontSize: 22 }}>{item.icon}</span>
                   <span style={{ fontSize: 11, fontWeight: 800 }}>{item.name}</span>
                 </button>
               ))}
             </div>
-
             <button disabled={money <= 0} onClick={playBauCua} style={{ width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer' }}>
               🎲 Xóc Bầu Cua ({formatVND(effectiveBet)})
             </button>
@@ -408,7 +379,7 @@ export default function GamblingModal({ money, onApplyResult, onClose }) {
           </div>
         )}
 
-        <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 8, background: '#052e16', border: '1px solid #166534', color: '#fef08a', fontSize: 13 }}>
+        <div style={{ marginTop: 10, padding: '9px 11px', borderRadius: 8, background: '#052e16', border: '1px solid #166534', color: '#fef08a', fontSize: 12.5 }}>
           {resultMsg}
         </div>
       </div>
@@ -416,7 +387,7 @@ export default function GamblingModal({ money, onApplyResult, onClose }) {
   );
 }
 
-const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 14, zIndex: 60 };
-const modalStyle = { width: '100%', maxWidth: 480, background: '#064e3b', border: '3px solid #facc15', borderRadius: 16, padding: 18, color: '#fff', boxShadow: '0 20px 50px rgba(0,0,0,0.45)' };
-const tableFelt = { background: '#065f46', border: '2px solid #10b981', borderRadius: 12, padding: 12 };
-const cardStyle = { width: 50, height: 68, borderRadius: 8, background: '#fff', border: '2px solid #cbd5e1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: '4px 6px', boxShadow: '0 3px 6px rgba(0,0,0,0.25)' };
+const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 60 };
+const modalStyle = { width: '100%', maxWidth: 460, maxHeight: '92vh', overflowY: 'auto', background: '#064e3b', border: '3px solid #facc15', borderRadius: 16, padding: 15, color: '#fff', boxShadow: '0 20px 50px rgba(0,0,0,0.45)' };
+const tableFelt = { background: '#065f46', border: '2px solid #10b981', borderRadius: 12, padding: 11 };
+const cardStyle = { width: 48, height: 66, borderRadius: 8, background: '#fff', border: '2px solid #cbd5e1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: '4px 6px', boxShadow: '0 3px 6px rgba(0,0,0,0.25)' };

@@ -6,6 +6,7 @@ export default function MilkTeaDispenser({
   unlocked,
   tankLeft,
   activePouring,
+  highlightHint = false,
   onStartPour,
   onStopPour,
   onRefillTank,
@@ -14,9 +15,9 @@ export default function MilkTeaDispenser({
   const tankPercent = Math.round((tankLeft / GAME_CONSTANTS.TANK_MAX_USES) * 100);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1, minWidth: 82 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: '1 0 78px', maxWidth: 110 }}>
       <button
-        className="hold-btn"
+        className={`hold-btn ${highlightHint && unlocked && !isEmpty ? 'pulse-hint' : ''}`}
         disabled={!unlocked || isEmpty}
         onPointerDown={(e) => {
           if (!unlocked || isEmpty) return;
@@ -31,9 +32,15 @@ export default function MilkTeaDispenser({
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '6px 4px 5px',
+          padding: '5px 3px 4px',
           borderRadius: 11,
-          border: activePouring ? '2.5px solid #ea580c' : isEmpty ? '2px solid #ef4444' : '2px solid #cbd5e1',
+          border: activePouring
+            ? '2.5px solid #ea580c'
+            : highlightHint && unlocked && !isEmpty
+            ? '2.5px solid #f97316'
+            : isEmpty
+            ? '2px solid #ef4444'
+            : '2px solid #cbd5e1',
           background: unlocked
             ? activePouring
               ? '#ffedd5'
@@ -45,7 +52,7 @@ export default function MilkTeaDispenser({
           width: '100%',
         }}
       >
-        <svg viewBox="0 0 80 84" width="54" height="58" role="img" aria-label={flavor.name}>
+        <svg viewBox="0 0 80 84" width="48" height="52" role="img" aria-label={flavor.name}>
           <rect x="20" y="6" width="40" height="8" rx="3" fill="#94a3b8" stroke="#334155" strokeWidth="2.2" />
           <rect x="33" y="2" width="14" height="5" rx="2" fill="#64748b" stroke="#334155" strokeWidth="1.8" />
           <rect x="16" y="14" width="48" height="48" rx="8" fill={unlocked ? '#f8fafc' : '#cbd5e1'} stroke="#334155" strokeWidth="2.5" />
@@ -60,16 +67,28 @@ export default function MilkTeaDispenser({
           {!unlocked && <text x="40" y="45" textAnchor="middle" fontSize="18">🔒</text>}
         </svg>
 
-        <div style={{ fontSize: 10.5, fontWeight: 800, color: '#431407', marginTop: 1, textAlign: 'center' }}>{flavor.short}</div>
-        <div style={{ fontSize: 9, color: isEmpty ? '#dc2626' : '#64748b', fontWeight: 700 }}>
-          {unlocked ? (isEmpty ? 'Hết!' : `${tankLeft}/${GAME_CONSTANTS.TANK_MAX_USES} ly`) : `Ngày ${flavor.unlockDay}`}
+        <div style={{ fontSize: 10, fontWeight: 800, color: '#431407', marginTop: 1, textAlign: 'center', lineHeight: 1.15 }}>
+          {flavor.short}
+        </div>
+        <div
+          style={{
+            fontSize: 9,
+            marginTop: 2,
+            padding: '1px 5px',
+            borderRadius: 99,
+            background: activePouring ? '#ea580c' : unlocked && !isEmpty ? '#ffedd5' : 'transparent',
+            color: activePouring ? '#fff' : isEmpty ? '#dc2626' : '#9a3412',
+            fontWeight: 800,
+          }}
+        >
+          {unlocked ? (isEmpty ? 'Hết!' : activePouring ? 'Đang rót' : `Đè rót (${tankLeft})`) : `Ngày ${flavor.unlockDay}`}
         </div>
       </button>
 
       {unlocked && isEmpty && (
         <button
           onClick={() => onRefillTank(flavor.id)}
-          style={{ padding: '4px 5px', borderRadius: 7, border: 'none', background: '#ea580c', color: '#fff', fontSize: 9.5, fontWeight: 800, cursor: 'pointer' }}
+          style={{ padding: '4px 4px', borderRadius: 7, border: 'none', background: '#ea580c', color: '#fff', fontSize: 9.5, fontWeight: 800, cursor: 'pointer' }}
         >
           🫖 Ủ mới ({formatVND(GAME_CONSTANTS.REFILL_TANK_COST)})
         </button>

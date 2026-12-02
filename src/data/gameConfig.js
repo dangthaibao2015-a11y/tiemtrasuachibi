@@ -1,4 +1,4 @@
-export const SAVE_KEY = 'chibi_milktea_shop_v5';
+export const SAVE_KEY = 'chibi_milktea_shop_v5_1';
 
 export const RANDOM_SHOP_NAMES = [
   'Trà Sữa Cô Ba Vỉa Hè',
@@ -13,7 +13,10 @@ export const RANDOM_SHOP_NAMES = [
 export const GAME_CONSTANTS = {
   INITIAL_MONEY: 500000,
   MILESTONE_MONEY: 2000000,
-  SHIFT_DURATION_SEC: 70,
+  SHIFT_DURATION_SEC: 300, // 5 phút mỗi ngày (300 giây)
+  MIN_DAILY_CUPS: 10, // Tối thiểu 10 khách/ngày
+  DAILY_TARGET_BONUS: 50000, // Thưởng đạt chỉ tiêu 10 khách
+  CUSTOMER_PATIENCE_SEC: 45, // 45 giây cho mỗi ly
   MIN_PRICE: 15000,
   MAX_PRICE: 80000,
   BASE_CUP_COST: 6000,
@@ -28,8 +31,8 @@ export const GAME_CONSTANTS = {
 
 export const DRINK_CATEGORIES = [
   { id: 'milktea', label: '🧋 Trà Sữa' },
-  { id: 'matcha_coffee', label: '🍵 Matcha & CF' },
-  { id: 'fruit_tea', label: '🍑 Trà Trái Cây' },
+  { id: 'matcha_coffee', label: '🍵 Matcha/CF' },
+  { id: 'fruit_tea', label: '🍑 Trái Cây' },
 ];
 
 export const FLAVORS = {
@@ -228,7 +231,7 @@ export const CUSTOMER_ARCHETYPES = [
     shirt: '#3b82f6',
     hair: '#1e293b',
     skin: '#fde2c4',
-    patience: 30,
+    patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
     isReviewer: false,
     quotes: ['Cô ơi cho con 1 ly uống tan trường nha!', 'Làm đúng món giúp con nha cô!'],
   },
@@ -238,7 +241,7 @@ export const CUSTOMER_ARCHETYPES = [
     shirt: '#ec4899',
     hair: '#451a03',
     skin: '#fce1c6',
-    patience: 28,
+    patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
     isReviewer: false,
     quotes: ['Cho chị 1 ly tỉnh táo chạy deadline với em!', 'Ủng hộ quán mình nha em ơi!'],
   },
@@ -248,7 +251,7 @@ export const CUSTOMER_ARCHETYPES = [
     shirt: '#16a34a',
     hair: '#0f172a',
     skin: '#e9c39b',
-    patience: 28,
+    patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
     isReviewer: false,
     isAppOrder: true,
     quotes: ['Ting ting! Có đơn App giao gấp nè chủ quán!', 'Làm nhanh đúng món giúp anh nha!'],
@@ -259,7 +262,7 @@ export const CUSTOMER_ARCHETYPES = [
     shirt: '#a855f7',
     hair: '#9d174d',
     skin: '#fff0db',
-    patience: 28,
+    patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
     isReviewer: true,
     quotes: ['Hello mấy bà! Nay tui review quán này nha!', 'Làm chuẩn tui chấm 5 sao lên xu hướng liền!'],
   },
@@ -269,7 +272,7 @@ export const CUSTOMER_ARCHETYPES = [
     shirt: '#334155',
     hair: '#18181b',
     skin: '#f3cfb3',
-    patience: 26,
+    patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
     isReviewer: false,
     highTransferRisk: true,
     quotes: ['Làm lẹ giùm anh, anh chuyển khoản trước rồi nè!', 'Mạng hơi lag, đưa ly trước đi tiền qua liền á!'],
@@ -330,6 +333,12 @@ export const RANDOM_EOD_EVENTS = [
 export function formatVND(amount) {
   const sign = amount < 0 ? '-' : '';
   return `${sign}${Math.abs(Math.round(amount)).toLocaleString('vi-VN')}đ`;
+}
+
+export function formatTimeMMSS(totalSeconds) {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 export function getPriceEvaluation(price) {

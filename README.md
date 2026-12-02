@@ -1,4 +1,4 @@
-# Tiệm Trà Sữa Chibi Vỉa Hè v5 (Gọn – Nhanh – Full Topping)
+# Tiệm Trà Sữa Chibi Vỉa Hè v5.1 (Mobile Responsive)
 
 ## Chạy thử tại máy
 ```bash
