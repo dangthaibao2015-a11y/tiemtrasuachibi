@@ -15,6 +15,7 @@ export default function DaySummaryModal({
 }) {
   const netProfit =
     summary.revenue +
+    (summary.toppingRevenue || 0) +
     summary.tips +
     (summary.targetBonus || 0) +
     summary.gamblingNet +
@@ -67,7 +68,8 @@ export default function DaySummaryModal({
 
         <div style={{ background: '#ffffff', borderRadius: 12, border: '1px solid #fed7aa', padding: 11, marginBottom: 12 }}>
           <Row label="Ly giao đúng / Bị chửi trả lại" value={`${summary.cupsSold} đúng · ${summary.cupsRejected} sai (0đ)`} />
-          <Row label="Doanh thu bán nước" value={`+${formatVND(summary.revenue)}`} color="#15803d" />
+          <Row label="Doanh thu bán nước (ly nền)" value={`+${formatVND(summary.revenue)}`} color="#15803d" />
+          <Row label="Doanh thu bán topping" value={`+${formatVND(summary.toppingRevenue || 0)}`} color="#15803d" />
           <Row label="Tiền tip khách thưởng" value={`+${formatVND(summary.tips)}`} color="#15803d" />
           {(summary.targetBonus || 0) > 0 && <Row label="Thưởng đạt chỉ tiêu 10 khách" value={`+${formatVND(summary.targetBonus)}`} color="#15803d" />}
           <Row label="Chiết khấu đơn App (20%)" value={`-${formatVND(summary.appFee)}`} color="#b91c1c" />

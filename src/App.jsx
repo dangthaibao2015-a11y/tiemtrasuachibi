@@ -29,6 +29,7 @@ const EMPTY_SUMMARY = {
   cupsSold: 0,
   cupsRejected: 0,
   revenue: 0,
+  toppingRevenue: 0,
   tips: 0,
   targetBonus: 0,
   appFee: 0,
@@ -139,7 +140,8 @@ export default function App() {
     }
     const archetype = pool[Math.floor(Math.random() * pool.length)];
 
-    if (game.price >= 50000 && !archetype.isReviewer && !archetype.isAppOrder && Math.random() < walkAwayRate) {
+    const effectivePrice = game.price + (game.toppingPrice || 0);
+    if ((game.price >= 50000 || effectivePrice >= 62000) && !archetype.isReviewer && !archetype.isAppOrder && Math.random() < walkAwayRate) {
       const complain = EXPENSIVE_QUOTES[Math.floor(Math.random() * EXPENSIVE_QUOTES.length)];
       setCustomer({
         archetype,
@@ -435,6 +437,8 @@ export default function App() {
 
     const baseCost = GAME_CONSTANTS.BASE_CUP_COST;
     const cupPrice = game.price;
+    const toppingTotal = customer.wantToppings.length * (game.toppingPrice || 0);
+    const totalBill = cupPrice + toppingTotal;
 
     if (customer.isTransfer && customer.isFakeTransfer && !bankVerified && !game.upgrades.transfer_speaker) {
       sound.playFail();
@@ -442,9 +446,9 @@ export default function App() {
       setDaySummary((prev) => ({
         ...prev,
         ingredientCost: prev.ingredientCost + baseCost,
-        scamLoss: prev.scamLoss + cupPrice,
+        scamLoss: prev.scamLoss + totalBill,
       }));
-      setStatusBanner(`BỊ LỪA RỒI! ${customer.archetype.name} đưa bill giả rồi chuồn mất! Mất trắng ${formatVND(cupPrice)}!`);
+      setStatusBanner(`BỊ LỪA RỒI! ${customer.archetype.name} đưa bill giả rồi chuồn mất! Mất trắng ${formatVND(totalBill)}!`);
       setCustomer(null);
       resetCup();
       return;
@@ -502,8 +506,8 @@ export default function App() {
       trendMsg = ` 🔥 Vy Review khen ${displayShopName} 5⭐ -> LÊN XU HƯỚNG!`;
     }
 
-    const appFee = customer.isAppOrder ? Math.round(cupPrice * GAME_CONSTANTS.APP_COMMISSION_RATE) : 0;
-    const netEarned = cupPrice + tip - appFee - baseCost;
+    const appFee = customer.isAppOrder ? Math.round(totalBill * GAME_CONSTANTS.APP_COMMISSION_RATE) : 0;
+    const netEarned = totalBill + tip - appFee - baseCost;
 
     sound.playTingTing();
     const praise = stars === 5 ? PRAISE_QUOTES[Math.floor(Math.random() * PRAISE_QUOTES.length)] : 'Ngon, chỉ hơi lệch mực nước xíu, cho 4 sao!';
@@ -515,13 +519,14 @@ export default function App() {
       ...prev,
       cupsSold: prev.cupsSold + 1,
       revenue: prev.revenue + cupPrice,
+      toppingRevenue: prev.toppingRevenue + toppingTotal,
       tips: prev.tips + tip,
       appFee: prev.appFee + appFee,
       ingredientCost: prev.ingredientCost + baseCost,
     }));
 
     setStatusBanner(
-      `✅ Giao chuẩn ${stars}⭐! Thu ${formatVND(cupPrice)}${tip > 0 ? ` + Tip ${formatVND(tip)}` : ''}${appFee > 0 ? ` (-${formatVND(appFee)} phí App)` : ''}.${trendMsg}`
+      `✅ Giao chuẩn ${stars}⭐! Thu ${formatVND(totalBill)} (Ly ${formatVND(cupPrice)} + Topping ${formatVND(toppingTotal)})${tip > 0 ? ` + Tip ${formatVND(tip)}` : ''}${appFee > 0 ? ` (-${formatVND(appFee)} phí App)` : ''}.${trendMsg}`
     );
     setCustomer(null);
     resetCup();
@@ -718,10 +723,31 @@ export default function App() {
               onChange={(e) => setGame((prev) => ({ ...prev, price: Number(e.target.value) }))}
               style={{ width: '100%', accentColor: '#ea580c', cursor: 'pointer' }}
             />
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#9a3412', marginTop: 2 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#9a3412', marginTop: 2, marginBottom: 12 }}>
               <span>15.000đ</span>
               <span>45.000đ</span>
               <span>80.000đ</span>
+            </div>
+
+            <div style={{ borderTop: '1px dashed #fdba74', paddingTop: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
+                <strong style={{ fontSize: 13.5 }}>🍡 Set giá mỗi phần topping:</strong>
+                <span style={{ fontSize: 18, fontWeight: 900, color: '#c2410c' }}>{formatVND(game.toppingPrice || 0)}</span>
+              </div>
+              <input
+                type="range"
+                min={GAME_CONSTANTS.MIN_TOPPING_PRICE}
+                max={GAME_CONSTANTS.MAX_TOPPING_PRICE}
+                step={1000}
+                value={game.toppingPrice || 7000}
+                onChange={(e) => setGame((prev) => ({ ...prev, toppingPrice: Number(e.target.value) }))}
+                style={{ width: '100%', accentColor: '#ea580c', cursor: 'pointer' }}
+              />
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#9a3412', marginTop: 2 }}>
+                <span>3.000đ</span>
+                <span>14.000đ</span>
+                <span>25.000đ</span>
+              </div>
             </div>
           </div>
 

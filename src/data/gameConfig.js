@@ -19,6 +19,8 @@ export const GAME_CONSTANTS = {
   CUSTOMER_PATIENCE_SEC: 45, // 45 giây cho mỗi ly
   MIN_PRICE: 15000,
   MAX_PRICE: 80000,
+  MIN_TOPPING_PRICE: 3000,
+  MAX_TOPPING_PRICE: 25000,
   BASE_CUP_COST: 6000,
   REFILL_TANK_COST: 15000,
   TANK_MAX_USES: 6,
@@ -367,6 +369,7 @@ export function createInitialGameState() {
     day: 1,
     money: GAME_CONSTANTS.INITIAL_MONEY,
     price: 32000,
+    toppingPrice: 7000,
     hasSign: true,
     milestoneReached: false,
     trendingBuff: 0,
