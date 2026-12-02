@@ -79,20 +79,53 @@ function evalXiDach(cards) {
   return { rankTier: 2, total, label: `${total} điểm` };
 }
 
-// Bố cục tam giác cho 3 viên Tài Xỉu hoặc 3 con Bầu Cua trên đĩa tròn
-function TrianglePlate({ children }) {
+// Đĩa tròn chứa 3 xúc xắc / bầu cua nằm lộn xộn tự nhiên (không xếp tam giác)
+function RoundPlate({ itemsKey, children }) {
   const items = React.Children.toArray(children);
+  const spots = React.useMemo(() => {
+    const presets = [
+      [
+        { top: 24, left: 26, rot: -18 },
+        { top: 38, left: 96, rot: 22 },
+        { top: 96, left: 54, rot: -11 },
+      ],
+      [
+        { top: 30, left: 74, rot: 16 },
+        { top: 82, left: 24, rot: -24 },
+        { top: 94, left: 94, rot: 14 },
+      ],
+      [
+        { top: 22, left: 52, rot: -14 },
+        { top: 76, left: 32, rot: 19 },
+        { top: 72, left: 96, rot: -21 },
+      ],
+    ];
+    const pick = presets[Math.floor(Math.random() * presets.length)];
+    return pick.map((p) => ({
+      top: p.top + Math.round((Math.random() - 0.5) * 8),
+      left: p.left + Math.round((Math.random() - 0.5) * 8),
+      rot: p.rot + Math.round((Math.random() - 0.5) * 14),
+    }));
+  }, [itemsKey]);
+
   return (
     <div style={plateCircleStyle}>
-      {/* Đỉnh tam giác (1 con ở trên) */}
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 6 }}>
-        {items[0]}
-      </div>
-      {/* Đáy tam giác (2 con ở 2 góc dưới) */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', width: 132 }}>
-        {items[1]}
-        {items[2]}
-      </div>
+      {items.slice(0, 3).map((item, idx) => {
+        const sp = spots[idx] || { top: 50, left: 50, rot: 0 };
+        return (
+          <div
+            key={idx}
+            style={{
+              position: 'absolute',
+              top: sp.top,
+              left: sp.left,
+              transform: `rotate(${sp.rot}deg)`,
+            }}
+          >
+            {item}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -949,7 +982,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
   const isBusy = stage === 'shaking' || stage === 'scratching' || xdPhase === 'playing' || Boolean(squeezingCard);
 
   return (
-    <div className="app-shell">
+    <div style={overlayStyle}>
       <div style={modalStyle} className="pop-in">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
           <div>
@@ -1195,7 +1228,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
                 onRevealComplete={revealBowlNow}
                 bowlLabel="Kéo tô qua để nặn Tài Xỉu!"
               >
-                <TrianglePlate>
+                <RoundPlate itemsKey={txDice.join('-')} >
                   {txDice.map((val, i) => (
                     <div
                       key={i}
@@ -1215,7 +1248,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
                       {DICE_FACES[val - 1]}
                     </div>
                   ))}
-                </TrianglePlate>
+                </RoundPlate>
               </BowlRevealArea>
             )}
 
@@ -1246,7 +1279,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
                   onRevealComplete={revealBowlNow}
                   bowlLabel="Kéo tô qua để nặn Bầu Cua!"
                 >
-                  <TrianglePlate>
+                  <RoundPlate itemsKey={dice.map((x) => x.id).join('-')} >
                     {dice.map((d, i) => (
                       <div
                         key={i}
@@ -1266,7 +1299,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
                         <span style={{ fontSize: 9.5, fontWeight: 800, color: '#0f172a' }}>{d.name}</span>
                       </div>
                     ))}
-                  </TrianglePlate>
+                  </RoundPlate>
                 </BowlRevealArea>
               )}
             </div>
@@ -1700,7 +1733,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
 const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 60 };
 const modalStyle = { width: '100%', maxWidth: 480, maxHeight: '92vh', overflowY: 'auto', background: '#064e3b', border: '3px solid #facc15', borderRadius: 16, padding: 14, color: '#fff', boxShadow: '0 20px 50px rgba(0,0,0,0.45)' };
 const tableFelt = { background: '#065f46', border: '2px solid #10b981', borderRadius: 12, padding: 10 };
-const plateCircleStyle = { width: 164, height: 164, borderRadius: '50%', background: 'radial-gradient(circle, #f8fafc 0%, #cbd5e1 85%, #94a3b8 100%)', border: '4px solid #475569', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: 'inset 0 4px 10px rgba(15,23,42,0.22)' };
+const plateCircleStyle = { position: 'relative', width: 164, height: 164, borderRadius: '50%', background: 'radial-gradient(circle, #f8fafc 0%, #cbd5e1 85%, #94a3b8 100%)', border: '4px solid #475569', boxShadow: 'inset 0 4px 10px rgba(15,23,42,0.22)' };
 const cardStyle = { width: 46, height: 64, borderRadius: 8, background: '#fff', border: '2px solid #cbd5e1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: '4px 6px', boxShadow: '0 3px 6px rgba(0,0,0,0.25)' };
 const numInputStyle = { width: 104, padding: '5px 8px', borderRadius: 7, border: '1.5px solid #34d399', background: '#064e3b', color: '#fef08a', fontWeight: 800, fontSize: 12.5, outline: 'none' };
 const squeezeBackdrop = { position: 'fixed', inset: 0, background: 'rgba(2, 6, 23, 0.82)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 75 };
