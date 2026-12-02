@@ -1,119 +1,170 @@
 import React, { useState } from 'react';
-import { TOPPINGS, UPGRADES, formatVND } from '../data/gameConfig';
+import { FLAVORS, TOPPINGS, TOPPING_GROUPS, UPGRADES, formatVND } from '../data/gameConfig';
 import { sound } from '../utils/sound';
 
-export default function ShopModal({ state, onBuyTopping, onBuyUpgrade, onClose }) {
+export default function ShopModal({ state, onBuyTopping, onBuyFlavor, onBuyUpgrade, onClose }) {
   const [tab, setTab] = useState('toppings');
+  const [groupFilter, setGroupFilter] = useState('pearl');
 
   return (
     <div style={overlayStyle}>
       <div style={modalStyle} className="pop-in">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: 19, color: '#7c2d12' }}>Chợ Nguyên Liệu & Nâng Cấp</h2>
-            <div style={{ fontSize: 13, color: '#9a3412', marginTop: 2 }}>
-              Tiền quỹ hiện có: <strong style={{ color: '#15803d', fontSize: 15 }}>{formatVND(state.money)}</strong>
+            <h2 style={{ margin: 0, fontSize: 18, color: '#7c2d12' }}>Chợ Nguyên Liệu & Mở Món</h2>
+            <div style={{ fontSize: 12.5, color: '#9a3412', marginTop: 2 }}>
+              Ngày {state.day} · Quỹ: <strong style={{ color: '#15803d', fontSize: 15 }}>{formatVND(state.money)}</strong>
             </div>
           </div>
-          <button onClick={onClose} style={closeBtn}>
-            Đóng ✕
+          <button onClick={onClose} style={closeBtn}>Đóng ✕</button>
+        </div>
+
+        <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
+          <button onClick={() => setTab('toppings')} style={{ ...tabBtn, background: tab === 'toppings' ? '#ea580c' : '#ffedd5', color: tab === 'toppings' ? '#fff' : '#7c2d12' }}>
+            🧋 Topping
+          </button>
+          <button onClick={() => setTab('drinks')} style={{ ...tabBtn, background: tab === 'drinks' ? '#ea580c' : '#ffedd5', color: tab === 'drinks' ? '#fff' : '#7c2d12' }}>
+            🍵 Món Nước
+          </button>
+          <button onClick={() => setTab('upgrades')} style={{ ...tabBtn, background: tab === 'upgrades' ? '#ea580c' : '#ffedd5', color: tab === 'upgrades' ? '#fff' : '#7c2d12' }}>
+            ⚡ Nâng Cấp
           </button>
         </div>
 
-        {/* 2 Tabs */}
-        <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-          <button
-            onClick={() => setTab('toppings')}
-            style={{
-              ...tabBtn,
-              background: tab === 'toppings' ? '#ea580c' : '#ffedd5',
-              color: tab === 'toppings' ? '#fff' : '#7c2d12',
-            }}
-          >
-            🧋 Mua Topping (Kho)
-          </button>
-          <button
-            onClick={() => setTab('upgrades')}
-            style={{
-              ...tabBtn,
-              background: tab === 'upgrades' ? '#ea580c' : '#ffedd5',
-              color: tab === 'upgrades' ? '#fff' : '#7c2d12',
-            }}
-          >
-            ⚡ Nâng Cấp Quán
-          </button>
-        </div>
+        {tab === 'toppings' && (
+          <>
+            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 10 }}>
+              {TOPPING_GROUPS.map((g) => (
+                <button
+                  key={g.id}
+                  onClick={() => setGroupFilter(g.id)}
+                  style={{
+                    padding: '5px 9px',
+                    borderRadius: 8,
+                    border: 'none',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    background: groupFilter === g.id ? '#9a3412' : '#fed7aa',
+                    color: groupFilter === g.id ? '#fff' : '#7c2d12',
+                  }}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </div>
 
-        {tab === 'toppings' ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {TOPPINGS.map((t) => {
-              const qty = state.stock[t.id] || 0;
-              const unlocked = state.unlockedToppings[t.id];
-              const canAfford = state.money >= t.packPrice;
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9 }}>
+              {TOPPINGS.filter((t) => t.group === groupFilter).map((t) => {
+                const qty = state.stock[t.id] || 0;
+                const isDayLocked = state.day < t.unlockDay;
+                const canAfford = state.money >= t.packPrice && !isDayLocked;
 
+                return (
+                  <div
+                    key={t.id}
+                    style={{
+                      background: isDayLocked ? '#f1f5f9' : '#ffffff',
+                      border: isDayLocked ? '2px dashed #cbd5e1' : '2px solid #fed7aa',
+                      borderRadius: 12,
+                      padding: '10px 8px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      textAlign: 'center',
+                      gap: 3,
+                    }}
+                  >
+                    <div style={{ fontSize: 32, lineHeight: 1.1 }}>{isDayLocked ? '🔒' : t.icon}</div>
+                    <div style={{ fontWeight: 800, fontSize: 13 }}>{t.name}</div>
+                    {isDayLocked ? (
+                      <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700 }}>Mở từ Ngày {t.unlockDay}</div>
+                    ) : (
+                      <div style={{ fontSize: 11, color: '#78350f' }}>
+                        Kho: <strong style={{ color: qty <= 2 ? '#dc2626' : '#15803d' }}>{qty}</strong> · +{t.packQty}/gói
+                      </div>
+                    )}
+                    <button
+                      disabled={!canAfford}
+                      onClick={() => {
+                        sound.playTingTing();
+                        onBuyTopping(t);
+                      }}
+                      style={{
+                        marginTop: 4,
+                        width: '100%',
+                        padding: '7px',
+                        borderRadius: 8,
+                        border: 'none',
+                        background: isDayLocked ? '#94a3b8' : canAfford ? '#16a34a' : '#cbd5e1',
+                        color: '#fff',
+                        fontWeight: 700,
+                        fontSize: 12,
+                        cursor: canAfford ? 'pointer' : 'not-allowed',
+                      }}
+                    >
+                      {isDayLocked ? `Chờ Ngày ${t.unlockDay}` : `Nhập ${formatVND(t.packPrice)}`}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        {tab === 'drinks' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {Object.values(FLAVORS).map((f) => {
+              const owned = Boolean(state.unlockedFlavors[f.id]);
+              const isDayLocked = state.day < f.unlockDay;
+              const canAfford = !owned && !isDayLocked && state.money >= f.unlockPrice;
               return (
-                <div key={t.id} style={itemCard}>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: 14 }}>
-                      {t.icon} {t.name}{' '}
-                      {!unlocked && (
-                        <span style={{ fontSize: 11, background: '#fef08a', color: '#854d0e', padding: '2px 6px', borderRadius: 6 }}>
-                          Mua để mở khóa
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ fontSize: 12, color: '#78350f', marginTop: 3 }}>
-                      Tồn kho: <strong style={{ color: qty <= 2 ? '#dc2626' : '#15803d' }}>{qty} phần</strong> · Gói nhập: +{t.packQty} phần
+                <div key={f.id} style={itemCard}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{ width: 26, height: 26, borderRadius: 99, background: f.color, border: '2px solid #431407' }} />
+                    <div>
+                      <div style={{ fontWeight: 800, fontSize: 13.5 }}>{f.name}</div>
+                      <div style={{ fontSize: 11.5, color: '#78350f' }}>
+                        {isDayLocked ? `Mở bán từ Ngày ${f.unlockDay}` : `Tip thêm: +${formatVND(f.bonusTip)} khi pha chuẩn`}
+                      </div>
                     </div>
                   </div>
                   <button
                     disabled={!canAfford}
                     onClick={() => {
-                      sound.playTingTing();
-                      onBuyTopping(t);
+                      sound.playWin();
+                      onBuyFlavor(f);
                     }}
                     style={{
-                      padding: '8px 12px',
+                      padding: '8px 11px',
                       borderRadius: 8,
                       border: 'none',
-                      background: canAfford ? '#16a34a' : '#cbd5e1',
+                      background: owned ? '#94a3b8' : isDayLocked ? '#94a3b8' : canAfford ? '#2563eb' : '#cbd5e1',
                       color: '#fff',
                       fontWeight: 700,
-                      fontSize: 13,
+                      fontSize: 12,
                       cursor: canAfford ? 'pointer' : 'not-allowed',
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    Nhập {formatVND(t.packPrice)}
+                    {owned ? 'Đã mở' : isDayLocked ? `Ngày ${f.unlockDay}` : `Mở ${formatVND(f.unlockPrice)}`}
                   </button>
                 </div>
               );
             })}
           </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        )}
+
+        {tab === 'upgrades' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             {UPGRADES.map((u) => {
-              let owned = false;
-              let disabledReason = '';
-
-              if (u.type === 'sign') {
-                owned = state.hasSign;
-                disabledReason = 'Đang có bảng hiệu';
-              } else if (u.type === 'permanent') {
-                owned = Boolean(state.upgrades[u.id]);
-                disabledReason = 'Đã sở hữu';
-              } else if (u.type === 'flavor') {
-                owned = Boolean(state.unlockedFlavors[u.flavorId]);
-                disabledReason = 'Đã mở khóa';
-              }
-
+              const owned = u.type === 'sign' ? state.hasSign : Boolean(state.upgrades[u.id]);
               const canAfford = state.money >= u.price && !owned;
-
               return (
                 <div key={u.id} style={itemCard}>
                   <div style={{ paddingRight: 10 }}>
-                    <div style={{ fontWeight: 700, fontSize: 14 }}>{u.name}</div>
-                    <div style={{ fontSize: 12, color: '#78350f', marginTop: 3, lineHeight: 1.4 }}>{u.desc}</div>
+                    <div style={{ fontWeight: 700, fontSize: 13.5 }}>{u.name}</div>
+                    <div style={{ fontSize: 11.5, color: '#78350f', marginTop: 2 }}>{u.desc}</div>
                   </div>
                   <button
                     disabled={!canAfford}
@@ -122,18 +173,18 @@ export default function ShopModal({ state, onBuyTopping, onBuyUpgrade, onClose }
                       onBuyUpgrade(u);
                     }}
                     style={{
-                      padding: '8px 12px',
+                      padding: '8px 11px',
                       borderRadius: 8,
                       border: 'none',
                       background: owned ? '#94a3b8' : canAfford ? '#2563eb' : '#cbd5e1',
                       color: '#fff',
                       fontWeight: 700,
-                      fontSize: 12.5,
+                      fontSize: 12,
                       cursor: canAfford ? 'pointer' : 'not-allowed',
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {owned ? disabledReason : `Mua ${formatVND(u.price)}`}
+                    {owned ? 'Đã có' : `Mua ${formatVND(u.price)}`}
                   </button>
                 </div>
               );
@@ -145,55 +196,8 @@ export default function ShopModal({ state, onBuyTopping, onBuyUpgrade, onClose }
   );
 }
 
-const overlayStyle = {
-  position: 'fixed',
-  inset: 0,
-  background: 'rgba(15, 23, 42, 0.6)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: 14,
-  zIndex: 50,
-};
-
-const modalStyle = {
-  width: '100%',
-  maxWidth: 520,
-  maxHeight: '88vh',
-  overflowY: 'auto',
-  background: '#fff7ed',
-  border: '3px solid #fb923c',
-  borderRadius: 16,
-  padding: 18,
-  boxShadow: '0 20px 45px rgba(0,0,0,0.28)',
-};
-
-const closeBtn = {
-  padding: '6px 12px',
-  borderRadius: 8,
-  border: '1px solid #fdba74',
-  background: '#ffedd5',
-  color: '#9a3412',
-  fontWeight: 700,
-  cursor: 'pointer',
-};
-
-const tabBtn = {
-  flex: 1,
-  padding: '10px',
-  borderRadius: 10,
-  border: 'none',
-  fontWeight: 700,
-  fontSize: 13.5,
-  cursor: 'pointer',
-};
-
-const itemCard = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  background: '#ffffff',
-  border: '1px solid #fed7aa',
-  borderRadius: 12,
-  padding: '10px 12px',
-};
+const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 14, zIndex: 50 };
+const modalStyle = { width: '100%', maxWidth: 520, maxHeight: '88vh', overflowY: 'auto', background: '#fff7ed', border: '3px solid #fb923c', borderRadius: 16, padding: 16, boxShadow: '0 20px 45px rgba(0,0,0,0.28)' };
+const closeBtn = { padding: '6px 12px', borderRadius: 8, border: '1px solid #fdba74', background: '#ffedd5', color: '#9a3412', fontWeight: 700, cursor: 'pointer' };
+const tabBtn = { flex: 1, padding: '9px 6px', borderRadius: 10, border: 'none', fontWeight: 700, fontSize: 13, cursor: 'pointer' };
+const itemCard = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', border: '1px solid #fed7aa', borderRadius: 12, padding: '10px 12px' };

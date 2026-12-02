@@ -1,7 +1,7 @@
 {
-  "name": "chibi-milktea-shop",
+  "name": "chibi-milktea-shop-v4",
   "private": true,
-  "version": "1.0.0",
+  "version": "4.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
