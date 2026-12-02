@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { formatVND } from '../data/gameConfig';
+import { GAME_CONSTANTS, formatVND } from '../data/gameConfig';
 import { sound } from '../utils/sound';
 
 const SUITS = ['♠', '♣', '♦', '♥'];
 const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 
 const BAU_CUA_ITEMS = [
   { id: 'bau', name: 'Bầu', icon: '🍐' },
@@ -88,26 +89,71 @@ function CardView({ card, hidden = false }) {
 }
 
 export default function GamblingModal({ money, onApplyResult, onClose }) {
-  const [gameType, setGameType] = useState('baucua');
+  const [gameType, setGameType] = useState('taixiu'); // 'taixiu' | 'baucua' | 'baicao' | 'xidach'
   const [bet, setBet] = useState(50000);
   const [resultMsg, setResultMsg] = useState('Chọn trò chơi và mức cược để thử vận may cuối ngày!');
 
+  // Tài Xỉu state
+  const [txPick, setTxPick] = useState('tai'); // 'tai' | 'xiu'
+  const [txDice, setTxDice] = useState([3, 4, 5]);
+
+  // Bầu Cua state
   const [pickedMascot, setPickedMascot] = useState('bau');
   const [dice, setDice] = useState([BAU_CUA_ITEMS[0], BAU_CUA_ITEMS[1], BAU_CUA_ITEMS[2]]);
 
+  // Bài Cào state
   const [bcPlayer, setBcPlayer] = useState([]);
   const [bcDealer, setBcDealer] = useState([]);
 
+  // Xì Dách state
   const [xdDeck, setXdDeck] = useState([]);
   const [xdPlayer, setXdPlayer] = useState([]);
   const [xdDealer, setXdDealer] = useState([]);
   const [xdPhase, setXdPhase] = useState('idle');
 
-  const effectiveBet = bet === 'ALL_IN' ? money : Math.min(bet, money);
+  // Luôn chừa lại tối thiểu 100.000đ vốn để mở quán tiếp
+  const reserve = GAME_CONSTANTS.MIN_RESERVE_MONEY || 100000;
+  const maxBettable = Math.max(0, money - reserve);
+  const effectiveBet = bet === 'ALL_IN' ? maxBettable : Math.min(bet, maxBettable);
+  const canBet = maxBettable > 0 && effectiveBet > 0;
+
+  const playTaiXiu = () => {
+    if (!canBet) {
+      setResultMsg(`Cần giữ lại ít nhất ${formatVND(reserve)} vốn để mai mở quán tiếp!`);
+      return;
+    }
+    sound.playDice();
+    const d1 = Math.floor(Math.random() * 6) + 1;
+    const d2 = Math.floor(Math.random() * 6) + 1;
+    const d3 = Math.floor(Math.random() * 6) + 1;
+    setTxDice([d1, d2, d3]);
+
+    const total = d1 + d2 + d3;
+    const isBao = d1 === d2 && d2 === d3;
+
+    if (isBao) {
+      sound.playFail();
+      onApplyResult(-effectiveBet);
+      setResultMsg(`BÃO ${d1}-${d2}-${d3} (Tổng ${total})! Nhà cái hốt trọn -> Mất -${formatVND(effectiveBet)}`);
+      return;
+    }
+
+    const resultSide = total >= 11 ? 'tai' : 'xiu';
+    const sideLabel = resultSide === 'tai' ? 'TÀI' : 'XỈU';
+    if (txPick === resultSide) {
+      sound.playWin();
+      onApplyResult(effectiveBet);
+      setResultMsg(`NỔ ${sideLabel} (${total} điểm)! Bạn thắng +${formatVND(effectiveBet)}`);
+    } else {
+      sound.playFail();
+      onApplyResult(-effectiveBet);
+      setResultMsg(`RA ${sideLabel} (${total} điểm)! Bạn thua -${formatVND(effectiveBet)}`);
+    }
+  };
 
   const playBauCua = () => {
-    if (money <= 0 || effectiveBet <= 0) {
-      setResultMsg('Hết tiền rồi chủ quán ơi!');
+    if (!canBet) {
+      setResultMsg(`Cần giữ lại ít nhất ${formatVND(reserve)} vốn để mai mở quán tiếp!`);
       return;
     }
     sound.playDice();
@@ -133,8 +179,8 @@ export default function GamblingModal({ money, onApplyResult, onClose }) {
   };
 
   const playBaiCao = () => {
-    if (money <= 0 || effectiveBet <= 0) {
-      setResultMsg('Hết tiền rồi chủ quán ơi!');
+    if (!canBet) {
+      setResultMsg(`Cần giữ lại ít nhất ${formatVND(reserve)} vốn để mai mở quán tiếp!`);
       return;
     }
     sound.playCard();
@@ -162,8 +208,8 @@ export default function GamblingModal({ money, onApplyResult, onClose }) {
   };
 
   const startXiDach = () => {
-    if (money <= 0 || effectiveBet <= 0) {
-      setResultMsg('Hết sạch tiền rồi!');
+    if (!canBet) {
+      setResultMsg(`Cần giữ lại ít nhất ${formatVND(reserve)} vốn để mai mở quán tiếp!`);
       return;
     }
     sound.playCard();
@@ -266,18 +312,26 @@ export default function GamblingModal({ money, onApplyResult, onClose }) {
   return (
     <div style={overlayStyle}>
       <div style={modalStyle} className="pop-in">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 18, color: '#fef08a' }}>🎲 Sới Đỏ Đen Cuối Ngày</h2>
-            <div style={{ fontSize: 13, color: '#bbf7d0' }}>Quỹ: <strong>{formatVND(money)}</strong></div>
+            <div style={{ fontSize: 12.5, color: '#bbf7d0' }}>
+              Quỹ: <strong>{formatVND(money)}</strong> · Được cược tối đa: <strong style={{ color: '#fde047' }}>{formatVND(maxBettable)}</strong>
+            </div>
           </div>
           <button disabled={xdPhase === 'playing'} onClick={onClose} style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid #86efac', background: '#14532d', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
             Rời sới ✕
           </button>
         </div>
 
-        <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
+        <div style={{ fontSize: 11, color: '#a7f3d0', marginBottom: 8 }}>
+          🛡️ Hệ thống luôn giữ lại ít nhất <strong>{formatVND(reserve)}</strong> tiền vốn để bạn mở quán tiếp!
+        </div>
+
+        {/* 4 Trò: Tài Xỉu / Bầu Cua / Bài Cào / Xì Dách */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 5, marginBottom: 10 }}>
           {[
+            { id: 'taixiu', label: '🎲 Tài Xỉu' },
             { id: 'baucua', label: '🦀 Bầu Cua' },
             { id: 'baicao', label: '🃏 Bài Cào' },
             { id: 'xidach', label: '♠️ Xì Dách' },
@@ -289,13 +343,23 @@ export default function GamblingModal({ money, onApplyResult, onClose }) {
                 setGameType(g.id);
                 if (g.id === 'xidach') setXdPhase('idle');
               }}
-              style={{ flex: 1, padding: '8px 4px', borderRadius: 9, border: 'none', fontWeight: 800, fontSize: 12, cursor: 'pointer', background: gameType === g.id ? '#facc15' : '#14532d', color: gameType === g.id ? '#422006' : '#dcfce7' }}
+              style={{
+                padding: '8px 2px',
+                borderRadius: 9,
+                border: 'none',
+                fontWeight: 800,
+                fontSize: 11,
+                cursor: 'pointer',
+                background: gameType === g.id ? '#facc15' : '#14532d',
+                color: gameType === g.id ? '#422006' : '#dcfce7',
+              }}
             >
               {g.label}
             </button>
           ))}
         </div>
 
+        {/* Chọn mức cược */}
         <div style={{ display: 'flex', gap: 5, marginBottom: 10, flexWrap: 'wrap' }}>
           {[50000, 100000, 200000, 'ALL_IN'].map((amt) => (
             <button key={amt} disabled={xdPhase === 'playing'} onClick={() => setBet(amt)} style={{ flex: 1, minWidth: 68, padding: '7px 4px', borderRadius: 8, border: bet === amt ? '2px solid #fde047' : '1px solid #166534', background: bet === amt ? '#ca8a04' : '#052e16', color: '#fff', fontWeight: 700, fontSize: 11.5, cursor: 'pointer' }}>
@@ -303,6 +367,58 @@ export default function GamblingModal({ money, onApplyResult, onClose }) {
             </button>
           ))}
         </div>
+
+        {gameType === 'taixiu' && (
+          <div style={tableFelt}>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginBottom: 8 }}>
+              {txDice.map((val, i) => (
+                <div key={i} style={{ width: 54, height: 54, borderRadius: 12, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 38, color: val === 1 || val === 4 ? '#dc2626' : '#0f172a', boxShadow: '0 4px 10px rgba(0,0,0,0.3)' }}>
+                  {DICE_FACES[val - 1]}
+                </div>
+              ))}
+            </div>
+            <div style={{ textAlign: 'center', fontSize: 12.5, fontWeight: 800, color: '#fef08a', marginBottom: 10 }}>
+              Tổng: {txDice[0] + txDice[1] + txDice[2]} điểm ({txDice[0] === txDice[1] && txDice[1] === txDice[2] ? 'BÃO!' : txDice[0] + txDice[1] + txDice[2] >= 11 ? 'TÀI' : 'XỈU'})
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
+              <button
+                onClick={() => setTxPick('xiu')}
+                style={{
+                  padding: '12px 6px',
+                  borderRadius: 11,
+                  border: txPick === 'xiu' ? '2.5px solid #fde047' : '1px solid #10b981',
+                  background: txPick === 'xiu' ? '#2563eb' : '#064e3b',
+                  color: '#fff',
+                  fontWeight: 900,
+                  fontSize: 15,
+                  cursor: 'pointer',
+                }}
+              >
+                XỈU (4 – 10)
+              </button>
+              <button
+                onClick={() => setTxPick('tai')}
+                style={{
+                  padding: '12px 6px',
+                  borderRadius: 11,
+                  border: txPick === 'tai' ? '2.5px solid #fde047' : '1px solid #10b981',
+                  background: txPick === 'tai' ? '#dc2626' : '#064e3b',
+                  color: '#fff',
+                  fontWeight: 900,
+                  fontSize: 15,
+                  cursor: 'pointer',
+                }}
+              >
+                TÀI (11 – 17)
+              </button>
+            </div>
+
+            <button disabled={!canBet} onClick={playTaiXiu} style={{ width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 14, cursor: canBet ? 'pointer' : 'not-allowed' }}>
+              🎲 Lắc Tài Xỉu ({formatVND(effectiveBet)})
+            </button>
+          </div>
+        )}
 
         {gameType === 'baucua' && (
           <div style={tableFelt}>
@@ -326,7 +442,7 @@ export default function GamblingModal({ money, onApplyResult, onClose }) {
                 </button>
               ))}
             </div>
-            <button disabled={money <= 0} onClick={playBauCua} style={{ width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer' }}>
+            <button disabled={!canBet} onClick={playBauCua} style={{ width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 14, cursor: canBet ? 'pointer' : 'not-allowed' }}>
               🎲 Xóc Bầu Cua ({formatVND(effectiveBet)})
             </button>
           </div>
@@ -346,7 +462,7 @@ export default function GamblingModal({ money, onApplyResult, onClose }) {
                 {bcPlayer.length > 0 ? bcPlayer.map((c, i) => <CardView key={i} card={c} />) : [0, 1, 2].map((i) => <CardView key={i} hidden />)}
               </div>
             </div>
-            <button disabled={money <= 0} onClick={playBaiCao} style={{ width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer' }}>
+            <button disabled={!canBet} onClick={playBaiCao} style={{ width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 14, cursor: canBet ? 'pointer' : 'not-allowed' }}>
               Chia 3 lá Bài Cào ({formatVND(effectiveBet)})
             </button>
           </div>
@@ -367,7 +483,7 @@ export default function GamblingModal({ money, onApplyResult, onClose }) {
               </div>
             </div>
             {xdPhase !== 'playing' ? (
-              <button disabled={money <= 0} onClick={startXiDach} style={{ width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer' }}>
+              <button disabled={!canBet} onClick={startXiDach} style={{ width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 14, cursor: canBet ? 'pointer' : 'not-allowed' }}>
                 Vào ván Xì Dách ({formatVND(effectiveBet)})
               </button>
             ) : (

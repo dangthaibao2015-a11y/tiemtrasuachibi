@@ -12,10 +12,9 @@ export const RANDOM_SHOP_NAMES = [
 
 export const GAME_CONSTANTS = {
   INITIAL_MONEY: 500000,
+  MIN_RESERVE_MONEY: 100000, // Luôn giữ lại ít nhất 100k để mở quán tiếp
   MILESTONE_MONEY: 2000000,
   SHIFT_DURATION_SEC: 300, // 5 phút mỗi ngày (300 giây)
-  MIN_DAILY_CUPS: 10, // Tối thiểu 10 khách/ngày
-  DAILY_TARGET_BONUS: 50000, // Thưởng đạt chỉ tiêu 10 khách
   CUSTOMER_PATIENCE_SEC: 45, // 45 giây cho mỗi ly
   MIN_PRICE: 15000,
   MAX_PRICE: 80000,
@@ -244,7 +243,15 @@ export const CUSTOMER_ARCHETYPES = [
     skin: '#fde2c4',
     patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
     isReviewer: false,
-    quotes: ['Cô ơi cho con 1 ly uống tan trường nha!', 'Làm đúng món giúp con nha cô!'],
+    quotes: [
+      'Cô ơi cho con 1 ly uống tan trường nha!',
+      'Hôm nay kiểm tra 10 điểm, tự thưởng ly trà sữa!',
+      'Cho con nhiều topping xíu nha chủ quán dễ thương!',
+      'Nắng quá trời, làm giùm con ly mát lạnh với!',
+      'Mấy bạn cùng lớp khen quán mình ngon nên con ghé thử nè!',
+      'Làm nhanh giúp con kẻo trễ chuyến xe buýt cuối nha!',
+      'Cho con 1 ly nạp năng lượng học thêm buổi tối ạ!',
+    ],
   },
   {
     id: 'office',
@@ -254,7 +261,15 @@ export const CUSTOMER_ARCHETYPES = [
     skin: '#fce1c6',
     patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
     isReviewer: false,
-    quotes: ['Cho chị 1 ly tỉnh táo chạy deadline với em!', 'Ủng hộ quán mình nha em ơi!'],
+    quotes: [
+      'Cho chị 1 ly tỉnh táo chạy deadline với em!',
+      'Chiều nay buồn ngủ quá, cứu chị một ly đi chủ quán!',
+      'Sếp vừa duyệt lương nên chị tự thưởng ly ngon nè!',
+      'Ủng hộ quán mình nha, làm đậm vị giúp chị với!',
+      'Hôm nay họp căng thẳng quá, phải làm ly ngọt mới dịu lại được.',
+      'Chị mua uống trước, ngon thì mai rủ cả phòng đặt chung nha!',
+      'Pha chuẩn gu giúp chị nhé, chị ghiền quán em lắm đó!',
+    ],
   },
   {
     id: 'shipper',
@@ -265,7 +280,14 @@ export const CUSTOMER_ARCHETYPES = [
     patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
     isReviewer: false,
     isAppOrder: true,
-    quotes: ['Ting ting! Có đơn App giao gấp nè chủ quán!', 'Làm nhanh đúng món giúp anh nha!'],
+    quotes: [
+      'Ting ting! Có đơn App giao gấp nè chủ quán!',
+      'Khách đặt trên app dặn làm đúng món, đừng sai kẻo anh bị 1 sao nha!',
+      'Nắng bể đầu luôn, làm nhanh giúp anh còn đi đơn tiếp!',
+      'Đơn này khách quen đặt lại nè, pha chuẩn giúp anh nha!',
+      'Quán mình nay nổ đơn App liên tục luôn ha!',
+      'Làm lẹ tay giùm anh, khách đang hối quá trời rồi!',
+    ],
   },
   {
     id: 'tiktoker',
@@ -275,7 +297,14 @@ export const CUSTOMER_ARCHETYPES = [
     skin: '#fff0db',
     patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
     isReviewer: true,
-    quotes: ['Hello mấy bà! Nay tui review quán này nha!', 'Làm chuẩn tui chấm 5 sao lên xu hướng liền!'],
+    quotes: [
+      'Hello mấy bà! Nay tui đi test thử quán trà sữa vỉa hè này nha!',
+      'Nghe đồn quán này pha đỉnh lắm, để tui kiểm chứng trực tiếp luôn!',
+      'Làm chuẩn chỉnh tui quay clip cho lên xu hướng 1 triệu view liền!',
+      'Đang livestream nè chủ quán ơi, pha đẹp đẹp lên hình cho xinh nha!',
+      'Khán giả comment kêu tui thử món này, làm xuất sắc giùm tui nhé!',
+      'Tui chấm gắt lắm đó nha, ngon là 5 sao còn dở là tui nói thẳng à!',
+    ],
   },
   {
     id: 'shady',
@@ -286,7 +315,14 @@ export const CUSTOMER_ARCHETYPES = [
     patience: GAME_CONSTANTS.CUSTOMER_PATIENCE_SEC,
     isReviewer: false,
     highTransferRisk: true,
-    quotes: ['Làm lẹ giùm anh, anh chuyển khoản trước rồi nè!', 'Mạng hơi lag, đưa ly trước đi tiền qua liền á!'],
+    quotes: [
+      'Làm lẹ giùm anh, anh chuyển khoản trước rồi nè!',
+      'Mạng 4G hơi lag, đưa ly trước đi lát tiền qua liền á!',
+      'Anh đang bận nghe điện thoại, làm nhanh giúp anh 1 ly mang đi!',
+      'Cho 1 ly y như order, anh vội đón bạn gái lắm rồi!',
+      'Pha gấp giùm cái, đứng ngoài nắng nóng muốn xỉu!',
+      'Đừng quên topping của anh nha, vội nhưng vẫn soi kỹ đó!',
+    ],
   },
 ];
 
@@ -295,18 +331,44 @@ export const SCOLD_QUOTES = [
   'Đặt một đằng làm một nẻo, bán buôn kiểu này dẹp tiệm đi! Tôi không trả tiền!',
   'Làm ăn cẩu thả quá trời! Mang về mà uống đi, cho 1 sao cảnh cáo!',
   'Sai món tùm lum thế này ai mà trả tiền cho nổi!',
+  'Ủa chủ quán có đọc order không vậy?! Ly này bỏ đi, tôi không trả tiền đâu!',
+  'Pha kiểu gì mà lệch hết trơn vậy trời, quá thất vọng, 1 sao không nói nhiều!',
+  'Tốn thời gian đứng chờ mà giao sai món, bye luôn khỏi ghé lại!',
+  'Trời ơi tin được không, order rõ ràng thế mà làm sai bét nhè!',
 ];
 
 export const PRAISE_QUOTES = [
   'Ngon xuất sắc luôn chủ quán ơi! Đúng chuẩn 5 sao!',
   'Pha vừa miệng, topping ngập tràn, mai ghé ủng hộ tiếp nha!',
   'Quán nhỏ mà chất lượng không thua tiệm lớn, 10 điểm!',
+  'Uống một ngụm là tỉnh cả người, đúng gu tôi luôn!',
+  'Thơm béo vừa phải, topping giòn sần sật, đỉnh của chóp!',
+  'Chủ quán pha mát tay quá trời, sẽ giới thiệu cho bạn bè tới mua!',
+  'Ly này xứng đáng 100 điểm không có nhưng!',
+  'Chuẩn vị, giá ổn, phục vụ nhanh gọn — cho hẳn 5 sao!',
+];
+
+export const GOOD_4STAR_QUOTES = [
+  'Ngon, chỉ hơi lệch mực nước xíu, cho 4 sao nha!',
+  'Vị ổn áp lắm, lần sau rót chuẩn vạch hơn là 5 sao liền!',
+  'Uống cũng cuốn đó chủ quán, trừ nhẹ 1 sao vì mực trà hơi lệch.',
+  'Đúng món đúng topping rồi, chỉ hơi ít/nhiều nước xíu thôi!',
+];
+
+export const TIMEOUT_QUOTES = [
+  'Chờ lâu quá chưa có nước, bỏ về luôn!',
+  'Đứng mỏi cả chân mà chưa thấy ly đâu, 1 sao!',
+  'Quán làm chậm quá trời, trễ giờ của tôi rồi!',
+  'Thôi khỏi uống nữa, chờ lâu phát bực!',
 ];
 
 export const EXPENSIVE_QUOTES = [
   'Trời ơi mắc dữ vậy! Thôi uống nước lọc!',
   'Gì mà giá chát dữ vậy, chê nha!',
   'Giá này vô quán máy lạnh ngồi sướng hơn!',
+  'Đắt xắt ra miếng luôn, sinh viên nghèo sao dám mua!',
+  'Nhìn cái bảng giá xong hết khát nước luôn á trời!',
+  'Quán vỉa hè mà bán giá trung tâm thương mại hả chủ quán?!',
 ];
 
 export const RANDOM_EOD_EVENTS = [
@@ -391,7 +453,7 @@ export function createInitialGameState() {
     ratingSum: 24,
     ratingCount: 5,
     recentReviews: [
-      { customer: 'Khách quen', stars: 5, text: 'Quán mới mở dễ thương, trà sữa thơm!' },
+      { id: 'init_1', customer: 'Khách quen', stars: 5, text: 'Quán mới mở dễ thương, trà sữa thơm!', reply: null, effectNote: null },
     ],
     stock: initialStock,
     unlockedToppings,

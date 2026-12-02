@@ -5,6 +5,7 @@ import GamblingModal from './components/GamblingModal';
 import MilkTeaCup from './components/MilkTeaCup';
 import MilkTeaDispenser from './components/MilkTeaDispenser';
 import PriceMenuModal from './components/PriceMenuModal';
+import ReviewsModal from './components/ReviewsModal';
 import ShopModal from './components/ShopModal';
 import {
   CUSTOMER_ARCHETYPES,
@@ -13,11 +14,13 @@ import {
   FLAVORS,
   GAME_CONSTANTS,
   ICE_LEVELS,
+  GOOD_4STAR_QUOTES,
   PRAISE_QUOTES,
   RANDOM_EOD_EVENTS,
   RANDOM_SHOP_NAMES,
   SAVE_KEY,
   SCOLD_QUOTES,
+  TIMEOUT_QUOTES,
   TOPPINGS,
   createInitialGameState,
   formatTimeMMSS,
@@ -32,7 +35,6 @@ const EMPTY_SUMMARY = {
   revenue: 0,
   toppingRevenue: 0,
   tips: 0,
-  targetBonus: 0,
   appFee: 0,
   ingredientCost: 0,
   scamLoss: 0,
@@ -69,6 +71,7 @@ export default function App() {
   const [showShop, setShowShop] = useState(false);
   const [showPriceModal, setShowPriceModal] = useState(false);
   const [showGambling, setShowGambling] = useState(false);
+  const [showReviews, setShowReviews] = useState(false);
   const [muted, setMuted] = useState(false);
 
   const [timeLeft, setTimeLeft] = useState(GAME_CONSTANTS.SHIFT_DURATION_SEC);
@@ -97,7 +100,6 @@ export default function App() {
   const pourLastTsRef = useRef(null);
   const pourTickCounterRef = useRef(0);
   const usedTankForCurrentCupRef = useRef(false);
-  const cupsSoldRef = useRef(0);
 
   const avgRating = game.ratingCount > 0 ? game.ratingSum / game.ratingCount : 5.0;
   const unlockedFlavorList = Object.values(FLAVORS).filter((f) => game.unlockedFlavors[f.id]);
@@ -109,6 +111,7 @@ export default function App() {
         )
       : 32000;
   const displayShopName = game.shopName || 'Tiệm Trà Sữa Chibi';
+  const unrepliedCount = (game.recentReviews || []).filter((r) => !r.reply).length;
 
   useEffect(() => {
     try {
@@ -129,14 +132,73 @@ export default function App() {
   }, []);
 
   const addReview = useCallback((customerName, stars, text) => {
-    setDayReviews((prev) => [{ customer: customerName, stars, text }, ...prev]);
+    const newRev = {
+      id: `rev_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      customer: customerName,
+      stars,
+      text,
+      reply: null,
+      effectNote: null,
+    };
+    setDayReviews((prev) => [newRev, ...prev]);
     setGame((prev) => ({
       ...prev,
       ratingSum: prev.ratingSum + stars,
       ratingCount: prev.ratingCount + 1,
-      recentReviews: [{ customer: customerName, stars, text }, ...(prev.recentReviews || [])].slice(0, 10),
+      recentReviews: [newRev, ...(prev.recentReviews || [])].slice(0, 20),
     }));
   }, []);
+
+  const handleReplyReview = (reviewId, replyText, mode) => {
+    setGame((prev) => {
+      const target = (prev.recentReviews || []).find((r) => r.id === reviewId);
+      if (!target || target.reply) return prev;
+
+      let starDelta = 0;
+      let moneyDelta = 0;
+      let trendDelta = prev.trendingBuff;
+      let effectNote = 'Đã phản hồi khách hàng.';
+
+      if (mode === 'refund') {
+        moneyDelta = -25000;
+        const newStars = Math.max(target.stars, 4);
+        starDelta = newStars - target.stars;
+        effectNote = `Khách vui vẻ sửa thành ${newStars}⭐ (-25.000đ hoàn tiền)`;
+      } else if (mode === 'apologize') {
+        if (Math.random() < 0.65) {
+          const newStars = Math.min(5, target.stars + 2);
+          starDelta = newStars - target.stars;
+          effectNote = `Khách nguôi giận, nâng lên ${newStars}⭐!`;
+        } else {
+          effectNote = 'Khách đã đọc lời xin lỗi của quán.';
+        }
+      } else if (mode === 'clapback') {
+        if (Math.random() < 0.35) {
+          trendDelta = 1;
+          effectNote = '🔥 Drama khẩu chiến viral, ngày mai khách tò mò kéo tới đông!';
+        } else {
+          trendDelta = -1;
+          effectNote = '📉 Khách bóc phốt thêm, ngày mai quán hơi vắng!';
+        }
+      } else if (mode === 'thank' || mode === 'custom') {
+        effectNote = 'Khách rất thích thái độ thân thiện của chủ quán!';
+      }
+
+      const updatedReviews = (prev.recentReviews || []).map((r) =>
+        r.id === reviewId
+          ? { ...r, stars: r.stars + starDelta, reply: replyText, effectNote }
+          : r
+      );
+
+      return {
+        ...prev,
+        money: prev.money + moneyDelta,
+        ratingSum: prev.ratingSum + starDelta,
+        trendingBuff: trendDelta,
+        recentReviews: updatedReviews,
+      };
+    });
+  };
 
   const spawnCustomer = useCallback(() => {
     const availableFlavors = Object.values(FLAVORS).filter((f) => game.unlockedFlavors[f.id]);
@@ -213,7 +275,6 @@ export default function App() {
     setPhase('playing');
     setTimeLeft(GAME_CONSTANTS.SHIFT_DURATION_SEC);
     setDaySummary(EMPTY_SUMMARY);
-    cupsSoldRef.current = 0;
     setDayReviews([]);
     setEodEvent(null);
     setCustomer(null);
@@ -227,18 +288,6 @@ export default function App() {
     setIsPouring(false);
     setCustomer(null);
     setUrbanAlert(0);
-
-    // Thưởng nếu đạt chỉ tiêu tối thiểu 10 khách/ngày
-    if (cupsSoldRef.current >= GAME_CONSTANTS.MIN_DAILY_CUPS) {
-      setGame((prev) => ({
-        ...prev,
-        money: prev.money + GAME_CONSTANTS.DAILY_TARGET_BONUS,
-      }));
-      setDaySummary((prev) => ({
-        ...prev,
-        targetBonus: GAME_CONSTANTS.DAILY_TARGET_BONUS,
-      }));
-    }
 
     let pickedEvent = null;
     if (Math.random() < 0.22) {
@@ -320,7 +369,8 @@ export default function App() {
         if (nextP <= 0) {
           if (!prev.walkedAway) {
             sound.playFail();
-            addReview(prev.archetype.name, 1, 'Chờ lâu quá chưa có nước, bỏ về luôn!');
+            const timeoutMsg = TIMEOUT_QUOTES[Math.floor(Math.random() * TIMEOUT_QUOTES.length)];
+            addReview(prev.archetype.name, 1, timeoutMsg);
             setStatusBanner(`${prev.archetype.name} chờ lâu quá nên đánh giá 1⭐ rồi bỏ đi!`);
           }
           return null;
@@ -525,11 +575,10 @@ export default function App() {
     const netEarned = totalBill + tip - appFee - baseCost;
 
     sound.playTingTing();
-    const praise = stars === 5 ? PRAISE_QUOTES[Math.floor(Math.random() * PRAISE_QUOTES.length)] : 'Ngon, chỉ hơi lệch mực nước xíu, cho 4 sao!';
+    const praise = stars === 5 ? PRAISE_QUOTES[Math.floor(Math.random() * PRAISE_QUOTES.length)] : GOOD_4STAR_QUOTES[Math.floor(Math.random() * GOOD_4STAR_QUOTES.length)];
     addReview(customer.archetype.name, stars, praise);
 
     setGame((prev) => ({ ...prev, money: prev.money + netEarned }));
-    cupsSoldRef.current += 1;
     setDaySummary((prev) => ({
       ...prev,
       cupsSold: prev.cupsSold + 1,
@@ -595,8 +644,16 @@ export default function App() {
     setDaySummary((prev) => ({ ...prev, gamblingNet: prev.gamblingNet + delta }));
   };
 
+  const hasAnyDrinkLeft = Object.keys(game.unlockedFlavors).some(
+    (fid) => game.unlockedFlavors[fid] && (game.tankLevels?.[fid] || 0) > 0
+  );
+  const hasAnyToppingLeft = TOPPINGS.some(
+    (t) => game.unlockedToppings[t.id] && (game.stock?.[t.id] || 0) > 0
+  );
+  const isTrulyBankrupt = game.money <= 0 && (!hasAnyDrinkLeft || !hasAnyToppingLeft);
+
   const handleNextDay = () => {
-    if (game.money <= 0) {
+    if (isTrulyBankrupt) {
       setPhase('bankrupt');
       return;
     }
@@ -616,7 +673,6 @@ export default function App() {
     setNameInput('');
     setPhase('naming');
     setDaySummary(EMPTY_SUMMARY);
-    cupsSoldRef.current = 0;
     setDayReviews([]);
     setEodEvent(null);
     setCustomer(null);
@@ -647,7 +703,13 @@ export default function App() {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
           <div style={statPill}>N.{game.day}</div>
-          <div style={{ ...statPill, background: '#fef08a', color: '#713f12' }}>⭐ {avgRating.toFixed(1)}</div>
+          <button
+            onClick={() => setShowReviews(true)}
+            style={{ ...statPill, border: 'none', cursor: 'pointer', background: '#fef08a', color: '#713f12' }}
+            title="Xem & trả lời đánh giá"
+          >
+            ⭐ {avgRating.toFixed(1)}{unrepliedCount > 0 ? ` (${unrepliedCount})` : ''}
+          </button>
           <div style={{ ...statPill, background: '#dcfce7', color: '#14532d' }}>💰 {formatVND(game.money)}</div>
           <button
             onClick={() => { sound.muted = !muted; setMuted(!muted); }}
@@ -719,7 +781,7 @@ export default function App() {
               </div>
               <div style={{ fontSize: 12.5, color: '#78350f', lineHeight: 1.45, marginTop: 3 }}>
                 {!game.hasSign && <div style={{ color: '#dc2626', fontWeight: 700 }}>⚠️ Đang mất bảng hiệu! Vào Shop làm lại nhé.</div>}
-                1 ngày = <strong>5 phút</strong> · 1 ly = <strong>45 giây</strong> · Mục tiêu: <strong>≥ 10 khách/ngày</strong>.
+                1 ngày = <strong>5 phút</strong> · 1 ly = <strong>45 giây</strong> · Làm sai khách chửi & 0đ.
               </div>
             </div>
           </div>
@@ -750,7 +812,15 @@ export default function App() {
 
           {game.recentReviews && game.recentReviews.length > 0 && (
             <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '8px 10px', marginBottom: 12, fontSize: 12 }}>
-              <div style={{ fontWeight: 800, color: '#92400e', marginBottom: 3 }}>💬 Đánh giá gần đây:</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                <span style={{ fontWeight: 800, color: '#92400e' }}>💬 Đánh giá gần đây:</span>
+                <button
+                  onClick={() => setShowReviews(true)}
+                  style={{ padding: '3px 8px', borderRadius: 7, border: 'none', background: '#7c3aed', color: '#fff', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}
+                >
+                  Trả lời ({unrepliedCount})
+                </button>
+              </div>
               {game.recentReviews.slice(0, 2).map((r, idx) => (
                 <div key={idx} style={{ marginBottom: 2 }}>
                   {'⭐'.repeat(r.stars)} <strong>{r.customer}:</strong> “{r.text}”
@@ -776,7 +846,7 @@ export default function App() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', background: '#ffffff', border: '1px solid #fed7aa', borderRadius: 10, padding: '5px 9px', marginBottom: 8, fontSize: 12, fontWeight: 700 }}>
             <span>⏱️ <strong style={{ color: timeLeft <= 20 ? '#dc2626' : '#ea580c' }}>{formatTimeMMSS(timeLeft)}</strong></span>
             <span>
-              ✅ <strong style={{ color: daySummary.cupsSold >= GAME_CONSTANTS.MIN_DAILY_CUPS ? '#16a34a' : '#ea580c' }}>{daySummary.cupsSold}/{GAME_CONSTANTS.MIN_DAILY_CUPS}</strong> · 💢 {daySummary.cupsRejected}
+              ✅ <strong style={{ color: '#16a34a' }}>{daySummary.cupsSold} ly</strong> · 💢 {daySummary.cupsRejected}
             </span>
             <button
               onClick={finishShift}
@@ -1002,10 +1072,13 @@ export default function App() {
           shopName={displayShopName}
           day={game.day}
           money={game.money}
+          isBankrupt={isTrulyBankrupt}
           avgRating={avgRating}
           dayReviews={dayReviews}
           summary={daySummary}
           eodEvent={eodEvent}
+          unrepliedCount={unrepliedCount}
+          onOpenReviews={() => setShowReviews(true)}
           onOpenShop={() => setShowShop(true)}
           onOpenGambling={() => setShowGambling(true)}
           onNextDay={handleNextDay}
@@ -1038,6 +1111,18 @@ export default function App() {
           onBuyFlavor={handleBuyFlavor}
           onBuyUpgrade={handleBuyUpgrade}
           onClose={() => setShowShop(false)}
+        />
+      )}
+
+      {showReviews && (
+        <ReviewsModal
+          shopName={displayShopName}
+          money={game.money}
+          avgRating={avgRating}
+          ratingCount={game.ratingCount}
+          reviews={game.recentReviews || []}
+          onReplyReview={handleReplyReview}
+          onClose={() => setShowReviews(false)}
         />
       )}
 
