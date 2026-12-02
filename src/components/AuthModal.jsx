@@ -12,10 +12,6 @@ export default function AuthModal({ currentUser, neonReady, currentGameState, on
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
-    if (!neonReady) {
-      setErrorMsg('Chưa kết nối Neon DB. Bạn có thể bấm "Chơi tạm tại máy" bên dưới.');
-      return;
-    }
     setLoading(true);
     try {
       const user = await authNeonUser(mode, username, password, mode === 'register' ? currentGameState : null);
@@ -24,7 +20,7 @@ export default function AuthModal({ currentUser, neonReady, currentGameState, on
       onClose();
     } catch (err) {
       sound.playFail();
-      setErrorMsg(err.message || 'Có lỗi xảy ra');
+      setErrorMsg(err.message || 'Không thể đăng nhập / đăng ký');
     } finally {
       setLoading(false);
     }
@@ -37,7 +33,7 @@ export default function AuthModal({ currentUser, neonReady, currentGameState, on
           <div>
             <h2 style={{ margin: 0, fontSize: 18, color: '#7c2d12' }}>🔐 Tài Khoản Quán (Neon DB)</h2>
             <div style={{ fontSize: 11.5, color: neonReady ? '#15803d' : '#b45309', fontWeight: 700, marginTop: 2 }}>
-              {neonReady ? '🟢 Đã kết nối Neon PostgreSQL' : '🟡 Chế độ máy cục bộ (chưa gắn DATABASE_URL Neon)'}
+              {neonReady ? '🟢 Đã kết nối Neon PostgreSQL' : '🟡 Đang kiểm tra / chờ kết nối Neon'}
               {currentUser ? ` · Đang đăng nhập: @${currentUser}` : ''}
             </div>
           </div>

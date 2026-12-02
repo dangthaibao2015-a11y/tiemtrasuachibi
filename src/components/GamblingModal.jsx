@@ -17,7 +17,7 @@ const BAU_CUA_ITEMS = [
 ];
 
 const NPC_ROOMMATES = [
-  { username: 'boba_chibi_247', shopName: 'Boba Chibi 24/7', gameMode: 'taixiu', betAmount: 50000, statusText: 'Đang canh cầu Tài Xỉu', lastOutcome: 'Ăn Đôi +150k' },
+  { username: 'boba_chibi_247', shopName: 'Boba Chibi 24/7', gameMode: 'taixiu', betAmount: 50000, statusText: 'Đang canh cầu Tài Xỉu', lastOutcome: 'Ăn Tài +50k' },
   { username: 'co_ba_via_he', shopName: 'Trà Sữa Cô Ba', gameMode: 'baucua', betAmount: 50000, statusText: 'Đang nặn chén Bầu Cua', lastOutcome: 'Trúng Cua +50k' },
 ];
 
@@ -79,7 +79,6 @@ function evalXiDach(cards) {
   return { rankTier: 2, total, label: `${total} điểm` };
 }
 
-// Khung "nặn" / chà mở bằng chuột hoặc cảm ứng tay
 function ScratchRevealBox({
   progress,
   revealed,
@@ -117,12 +116,10 @@ function ScratchRevealBox({
         cursor: revealed ? 'default' : 'grab',
       }}
     >
-      {/* Nội dung thật bên dưới */}
       <div style={{ opacity: revealed ? 1 : Math.min(0.95, 0.2 + (progress / 100) * 0.75), transition: 'opacity 0.1s ease' }}>
         {children}
       </div>
 
-      {/* Lớp phủ "nặn / chà tay" kéo mở dần */}
       {!revealed && (
         <div
           style={{
@@ -188,20 +185,22 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
   const [roomPlayers, setRoomPlayers] = useState(NPC_ROOMMATES);
 
   // Giai đoạn lắc 10s & tự nặn
-  // stage: 'betting' | 'shaking' | 'scratching' | 'done'
-  const [stage, setStage] = useState('betting');
+  const [stage, setStage] = useState('betting'); // 'betting' | 'shaking' | 'scratching' | 'done'
   const [shakeLeft, setShakeLeft] = useState(0);
   const [scratchPct, setScratchPct] = useState(0);
   const lastPointerXRef = useRef(null);
   const pendingRoundRef = useRef(null);
 
-  // Tài Xỉu: 'tai' | 'xiu' | 'double' | 'triple'
-  const [txBetType, setTxBetType] = useState('tai');
-  const [txPickNumber, setTxPickNumber] = useState(6);
+  // Tài Xỉu: 1 cửa Tài hoặc Xỉu + số (tổng điểm 4-17 hoặc mặt 1-6) đặt bao nhiêu tùy ý
+  const [txSide, setTxSide] = useState('tai'); // 'tai' | 'xiu'
+  const [txSideBet, setTxSideBet] = useState(50000);
+  const [txNumberEnabled, setTxNumberEnabled] = useState(false);
+  const [txPickNumber, setTxPickNumber] = useState(12); // Tổng điểm 4-17
+  const [txNumberBet, setTxNumberBet] = useState(20000);
   const [txDice, setTxDice] = useState([3, 4, 5]);
 
-  // Bầu Cua
-  const [pickedMascot, setPickedMascot] = useState('bau');
+  // Bầu Cua: đặt tối đa 3 ô, mỗi ô tự chọn số tiền đặt riêng
+  const [bcBets, setBcBets] = useState({ bau: 30000 }); // { [id]: amount }
   const [dice, setDice] = useState([BAU_CUA_ITEMS[0], BAU_CUA_ITEMS[1], BAU_CUA_ITEMS[2]]);
 
   // Bài Cào
@@ -212,12 +211,26 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
   const [xdDeck, setXdDeck] = useState([]);
   const [xdPlayer, setXdPlayer] = useState([]);
   const [xdDealer, setXdDealer] = useState([]);
-  const [xdPhase, setXdPhase] = useState('idle'); // 'idle' | 'playing' | 'scratching' | 'done'
+  const [xdPhase, setXdPhase] = useState('idle');
 
   const reserve = GAME_CONSTANTS.MIN_RESERVE_MONEY || 100000;
   const maxBettable = Math.max(0, money - reserve);
-  const effectiveBet = bet === 'ALL_IN' ? maxBettable : Math.min(bet, maxBettable);
-  const canBet = maxBettable > 0 && effectiveBet > 0;
+
+  const selectedBcEntries = Object.entries(bcBets).filter(([, amt]) => Number(amt) > 0);
+  const bcTotalBet = selectedBcEntries.reduce((sum, [, amt]) => sum + Number(amt), 0);
+
+  const txTotalBet = Number(txSideBet || 0) + (txNumberEnabled ? Number(txNumberBet || 0) : 0);
+
+  const activeTotalBet =
+    gameType === 'taixiu'
+      ? txTotalBet
+      : gameType === 'baucua'
+      ? bcTotalBet
+      : bet === 'ALL_IN'
+      ? maxBettable
+      : Math.min(Number(bet || 0), maxBettable);
+
+  const canBet = maxBettable > 0 && activeTotalBet > 0 && activeTotalBet <= maxBettable;
 
   const pushRoomStatus = useCallback(
     async (statusText, outcomeText = '') => {
@@ -226,7 +239,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
         username: myUser,
         shopName: shopName || 'Tiệm Trà Sữa Chibi',
         gameMode: gameType,
-        betAmount: effectiveBet,
+        betAmount: activeTotalBet,
         statusText,
         lastOutcome: outcomeText,
       });
@@ -234,7 +247,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
         setRoomPlayers(updated);
       }
     },
-    [effectiveBet, gameType, shopName, username]
+    [activeTotalBet, gameType, shopName, username]
   );
 
   useEffect(() => {
@@ -315,10 +328,35 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     }
   };
 
-  // Bắt đầu lắc 10s cho Tài Xỉu / Bầu Cua / Bài Cào
+  // Toggle chọn ô Bầu Cua (tối đa 3 ô)
+  const toggleBcBox = (id) => {
+    setBcBets((prev) => {
+      if (prev[id] !== undefined) {
+        const copy = { ...prev };
+        delete copy[id];
+        return copy;
+      }
+      if (Object.keys(prev).length >= 3) {
+        setResultMsg('Chỉ được đặt tối đa 3 ô Bầu Cua mỗi ván nhé!');
+        return prev;
+      }
+      return { ...prev, [id]: Math.min(maxBettable || 20000, 20000) };
+    });
+  };
+
+  const setBcBoxAmount = (id, rawVal) => {
+    const val = Math.max(0, Math.round(Number(rawVal || 0)));
+    setBcBets((prev) => ({ ...prev, [id]: val }));
+  };
+
+  // Bắt đầu lắc 10s
   const startShake10s = () => {
     if (!canBet) {
-      setResultMsg(`Cần giữ lại ít nhất ${formatVND(reserve)} vốn để mở quán tiếp!`);
+      setResultMsg(
+        maxBettable <= 0
+          ? `Cần giữ lại ít nhất ${formatVND(reserve)} vốn để mở quán tiếp!`
+          : `Tổng cược vượt quá hạn mức ${formatVND(maxBettable)}!`
+      );
       return;
     }
     sound.playDice();
@@ -326,7 +364,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     setStage('shaking');
     setScratchPct(0);
     setResultMsg('🎲 Đang lắc 10 giây... Chuẩn bị nặn mở!');
-    pushRoomStatus(`Đang lắc (${formatVND(effectiveBet)})...`);
+    pushRoomStatus(`Đang lắc (${formatVND(activeTotalBet)})...`);
 
     if (gameType === 'taixiu') {
       const d1 = Math.floor(Math.random() * 6) + 1;
@@ -335,70 +373,41 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
       setTxDice([d1, d2, d3]);
 
       const total = d1 + d2 + d3;
-      const counts = [0, 0, 0, 0, 0, 0];
-      [d1, d2, d3].forEach((v) => { counts[v - 1] += 1; });
-      const hasDouble = counts.some((c) => c >= 2);
-      const isTriple = counts.some((c) => c === 3);
+      const isTriple = d1 === d2 && d2 === d3;
+      const sideStake = Number(txSideBet || 0);
+      const numStake = txNumberEnabled ? Number(txNumberBet || 0) : 0;
 
       let delta = 0;
-      let message = '';
-      let shortOutcome = '';
+      const notes = [];
 
-      if (txBetType === 'tai') {
-        if (!isTriple && total >= 11) {
-          delta = effectiveBet;
-          message = `NỔ TÀI (${d1}-${d2}-${d3}, tổng ${total})! Thắng +${formatVND(delta)}`;
-          shortOutcome = `Tài ${total} (+${formatVND(delta)})`;
+      if (sideStake > 0) {
+        const wonSide = !isTriple && ((txSide === 'tai' && total >= 11) || (txSide === 'xiu' && total <= 10));
+        if (wonSide) {
+          delta += sideStake;
+          notes.push(`${txSide === 'tai' ? 'Tài' : 'Xỉu'} +${formatVND(sideStake)}`);
         } else {
-          delta = -effectiveBet;
-          message = `KHÔNG VỀ TÀI (${d1}-${d2}-${d3}, tổng ${total})! Thua -${formatVND(effectiveBet)}`;
-          shortOutcome = `Thua Tài (${total})`;
-        }
-      } else if (txBetType === 'xiu') {
-        if (!isTriple && total <= 10) {
-          delta = effectiveBet;
-          message = `NỔ XỈU (${d1}-${d2}-${d3}, tổng ${total})! Thắng +${formatVND(delta)}`;
-          shortOutcome = `Xỉu ${total} (+${formatVND(delta)})`;
-        } else {
-          delta = -effectiveBet;
-          message = `KHÔNG VỀ XỈU (${d1}-${d2}-${d3}, tổng ${total})! Thua -${formatVND(effectiveBet)}`;
-          shortOutcome = `Thua Xỉu (${total})`;
-        }
-      } else if (txBetType === 'double') {
-        // Đánh Đôi: trúng khi có cặp đôi (ưu tiên đúng mặt chọn ăn x4, hoặc đôi bất kỳ ăn x2)
-        const exactDouble = counts[txPickNumber - 1] >= 2;
-        if (exactDouble) {
-          delta = effectiveBet * 4;
-          message = `TRÚNG ĐÔI ${txPickNumber} (${d1}-${d2}-${d3})! Ăn đậm +${formatVND(delta)}`;
-          shortOutcome = `Đôi ${txPickNumber} (+${formatVND(delta)})`;
-        } else if (hasDouble) {
-          delta = effectiveBet * 2;
-          message = `VỀ ĐÔI (${d1}-${d2}-${d3})! Ăn +${formatVND(delta)}`;
-          shortOutcome = `Đôi (+${formatVND(delta)})`;
-        } else {
-          delta = -effectiveBet;
-          message = `TRẬT ĐÔI (${d1}-${d2}-${d3})! Mất -${formatVND(effectiveBet)}`;
-          shortOutcome = `Trật Đôi`;
-        }
-      } else if (txBetType === 'triple') {
-        // Bộ Ba / Ba Đồ: trúng khi cả 3 viên trùng mặt chọn ăn x10, hoặc ba đồ bất kỳ ăn x6
-        const exactTriple = d1 === txPickNumber && d2 === txPickNumber && d3 === txPickNumber;
-        if (exactTriple) {
-          delta = effectiveBet * 10;
-          message = `NỔ BỘ BA ${txPickNumber} ĐỒNG NHẤT (${d1}-${d2}-${d3})! Ăn +${formatVND(delta)}`;
-          shortOutcome = `Ba ${txPickNumber} (+${formatVND(delta)})`;
-        } else if (isTriple) {
-          delta = effectiveBet * 6;
-          message = `VỀ BA ĐỒ (${d1}-${d2}-${d3})! Ăn +${formatVND(delta)}`;
-          shortOutcome = `Ba đồ (+${formatVND(delta)})`;
-        } else {
-          delta = -effectiveBet;
-          message = `TRẬT BỘ BA (${d1}-${d2}-${d3})! Mất -${formatVND(effectiveBet)}`;
-          shortOutcome = `Trật Ba`;
+          delta -= sideStake;
+          notes.push(`Trật ${txSide === 'tai' ? 'Tài' : 'Xỉu'} -${formatVND(sideStake)}`);
         }
       }
 
-      pendingRoundRef.current = { delta, message, shortOutcome };
+      if (numStake > 0) {
+        if (total === Number(txPickNumber)) {
+          const numWin = numStake * 8;
+          delta += numWin;
+          notes.push(`Trúng tổng ${txPickNumber} +${formatVND(numWin)}`);
+        } else {
+          delta -= numStake;
+          notes.push(`Trật tổng ${txPickNumber} -${formatVND(numStake)}`);
+        }
+      }
+
+      const netLabel = delta >= 0 ? `+${formatVND(delta)}` : formatVND(delta);
+      pendingRoundRef.current = {
+        delta,
+        message: `Mặt ${d1}-${d2}-${d3} (Tổng ${total}) -> ${notes.join(' | ')} (Ròng: ${netLabel})`,
+        shortOutcome: `TX ${total} (${netLabel})`,
+      };
     } else if (gameType === 'baucua') {
       const rolled = [
         BAU_CUA_ITEMS[Math.floor(Math.random() * 6)],
@@ -406,22 +415,29 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
         BAU_CUA_ITEMS[Math.floor(Math.random() * 6)],
       ];
       setDice(rolled);
-      const matches = rolled.filter((d) => d.id === pickedMascot).length;
-      const pickedObj = BAU_CUA_ITEMS.find((x) => x.id === pickedMascot);
-      if (matches > 0) {
-        const winAmt = effectiveBet * matches;
-        pendingRoundRef.current = {
-          delta: winAmt,
-          message: `TRÚNG ${matches} CON ${pickedObj.name.toUpperCase()} ${pickedObj.icon}! Ăn +${formatVND(winAmt)}`,
-          shortOutcome: `${pickedObj.name} x${matches} (+${formatVND(winAmt)})`,
-        };
-      } else {
-        pendingRoundRef.current = {
-          delta: -effectiveBet,
-          message: `TRẬT RỒI! Không có ${pickedObj.name} nào -> Mất -${formatVND(effectiveBet)}`,
-          shortOutcome: `Trật ${pickedObj.name}`,
-        };
-      }
+
+      let delta = 0;
+      const notes = [];
+      selectedBcEntries.forEach(([mascotId, stakeRaw]) => {
+        const stake = Number(stakeRaw);
+        const itemObj = BAU_CUA_ITEMS.find((x) => x.id === mascotId);
+        const matches = rolled.filter((d) => d.id === mascotId).length;
+        if (matches > 0) {
+          const win = stake * matches;
+          delta += win;
+          notes.push(`${itemObj.name} x${matches} +${formatVND(win)}`);
+        } else {
+          delta -= stake;
+          notes.push(`${itemObj.name} trật -${formatVND(stake)}`);
+        }
+      });
+
+      const netLabel = delta >= 0 ? `+${formatVND(delta)}` : formatVND(delta);
+      pendingRoundRef.current = {
+        delta,
+        message: `Kết quả: ${rolled.map((x) => `${x.icon}${x.name}`).join(' - ')} -> ${notes.join(' | ')} (Ròng: ${netLabel})`,
+        shortOutcome: `BC (${netLabel})`,
+      };
     } else if (gameType === 'baicao') {
       const deck = createShuffledDeck();
       const pCards = deck.slice(0, 3);
@@ -432,7 +448,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
       const dEval = evalBaiCao(dCards);
 
       if (pEval.score > dEval.score) {
-        const winAmt = pEval.score === 10 ? effectiveBet * 2 : effectiveBet;
+        const winAmt = pEval.score === 10 ? activeTotalBet * 2 : activeTotalBet;
         pendingRoundRef.current = {
           delta: winAmt,
           message: `THẮNG! Bạn (${pEval.label}) ăn Nhà cái (${dEval.label}) -> +${formatVND(winAmt)}`,
@@ -440,9 +456,9 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
         };
       } else if (pEval.score < dEval.score) {
         pendingRoundRef.current = {
-          delta: -effectiveBet,
-          message: `THUA! Bạn (${pEval.label}) thua Nhà cái (${dEval.label}) -> -${formatVND(effectiveBet)}`,
-          shortOutcome: `Thua Cào -${formatVND(effectiveBet)}`,
+          delta: -activeTotalBet,
+          message: `THUA! Bạn (${pEval.label}) thua Nhà cái (${dEval.label}) -> -${formatVND(activeTotalBet)}`,
+          shortOutcome: `Thua Cào -${formatVND(activeTotalBet)}`,
         };
       } else {
         pendingRoundRef.current = {
@@ -454,7 +470,6 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     }
   };
 
-  // Xì Dách: chia bài, rút nặng, rồi nặn mở bài
   const startXiDach = () => {
     if (!canBet) {
       setResultMsg(`Cần giữ lại ít nhất ${formatVND(reserve)} vốn để mở quán tiếp!`);
@@ -467,8 +482,8 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     setXdDeck(deck.slice(4));
     setXdPhase('playing');
     setScratchPct(0);
-    setResultMsg('Đã chia 2 lá! Có thể Rút thêm ("rút nặng") hoặc bấm Dằn để NẶN bài!');
-    pushRoomStatus(`Đang cân bài Xì Dách (${formatVND(effectiveBet)})`);
+    setResultMsg('Đã chia 2 lá! Có thể Rút nặng hoặc bấm Dằn để NẶN bài!');
+    pushRoomStatus(`Đang cân bài Xì Dách (${formatVND(activeTotalBet)})`);
   };
 
   const hitXiDach = () => {
@@ -479,14 +494,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     const nextPlayer = [...xdPlayer, nextCard];
     setXdDeck(nextDeck);
     setXdPlayer(nextPlayer);
-    const pEval = evalXiDach(nextPlayer);
-    if (pEval.rankTier === 0) {
-      setResultMsg(`Đã rút lá thứ ${nextPlayer.length} (quá 21 điểm) — bấm Dằn để NẶN bài xem kết cục!`);
-    } else if (nextPlayer.length === 5) {
-      setResultMsg('Đủ 5 lá Ngũ Linh! Bấm Dằn để NẶN bài mở kết quả!');
-    } else {
-      setResultMsg(`Đã rút thêm lá thứ ${nextPlayer.length}. Rút tiếp hoặc bấm Dằn để NẶN!`);
-    }
+    setResultMsg(`Đã rút lá thứ ${nextPlayer.length}. Rút tiếp hoặc bấm Dằn để NẶN!`);
   };
 
   const standXiDachAndScratch = () => {
@@ -519,13 +527,13 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     let message = '';
     let shortOutcome = '';
     if (outcome === 1) {
-      delta = effectiveBet;
-      message = `THẮNG! Bạn (${pEval.label}) vs Nhà cái (${dEval.label}) -> +${formatVND(effectiveBet)}`;
-      shortOutcome = `Xì Dách +${formatVND(effectiveBet)}`;
+      delta = activeTotalBet;
+      message = `THẮNG! Bạn (${pEval.label}) vs Nhà cái (${dEval.label}) -> +${formatVND(activeTotalBet)}`;
+      shortOutcome = `Xì Dách +${formatVND(activeTotalBet)}`;
     } else if (outcome === -1) {
-      delta = -effectiveBet;
-      message = `THUA! Bạn (${pEval.label}) vs Nhà cái (${dEval.label}) -> -${formatVND(effectiveBet)}`;
-      shortOutcome = `Thua Xì Dách -${formatVND(effectiveBet)}`;
+      delta = -activeTotalBet;
+      message = `THUA! Bạn (${pEval.label}) vs Nhà cái (${dEval.label}) -> -${formatVND(activeTotalBet)}`;
+      shortOutcome = `Thua Xì Dách -${formatVND(activeTotalBet)}`;
     } else {
       message = `HÒA! Bạn (${pEval.label}) vs Nhà cái (${dEval.label}).`;
       shortOutcome = `Hòa Xì Dách`;
@@ -548,7 +556,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
           <div>
             <h2 style={{ margin: 0, fontSize: 18, color: '#fef08a' }}>🎲 Sới Đỏ Đen · Lắc 10s & Tự Nặn</h2>
             <div style={{ fontSize: 12, color: '#bbf7d0' }}>
-              Quỹ: <strong>{formatVND(money)}</strong> · Cược tối đa (chừa 100k vốn): <strong style={{ color: '#fde047' }}>{formatVND(maxBettable)}</strong>
+              Quỹ: <strong>{formatVND(money)}</strong> · Tổng cược: <strong style={{ color: '#fde047' }}>{formatVND(activeTotalBet)}</strong> / tối đa {formatVND(maxBettable)}
             </div>
           </div>
           <button disabled={isBusy} onClick={onClose} style={{ padding: '6px 11px', borderRadius: 8, border: '1px solid #86efac', background: '#14532d', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
@@ -556,7 +564,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
           </button>
         </div>
 
-        {/* Danh sách người chơi cùng sới */}
+        {/* Người chơi cùng sới */}
         <div style={{ display: 'flex', gap: 5, overflowX: 'auto', paddingBottom: 4, marginBottom: 8 }}>
           <span style={{ fontSize: 10.5, fontWeight: 800, color: '#a7f3d0', flexShrink: 0, alignSelf: 'center' }}>
             👥 Cùng sới ({roomPlayers.length}):
@@ -612,86 +620,138 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
           ))}
         </div>
 
-        {/* Mức cược */}
-        <div style={{ display: 'flex', gap: 5, marginBottom: 8, flexWrap: 'wrap' }}>
-          {[50000, 100000, 200000, 'ALL_IN'].map((amt) => (
-            <button
-              key={amt}
-              disabled={isBusy}
-              onClick={() => setBet(amt)}
-              style={{
-                flex: 1,
-                minWidth: 68,
-                padding: '6px 4px',
-                borderRadius: 8,
-                border: bet === amt ? '2px solid #fde047' : '1px solid #166534',
-                background: bet === amt ? '#ca8a04' : '#052e16',
-                color: '#fff',
-                fontWeight: 700,
-                fontSize: 11,
-                cursor: 'pointer',
-              }}
-            >
-              {amt === 'ALL_IN' ? 'ALL-IN 🔥' : formatVND(amt)}
-            </button>
-          ))}
-        </div>
+        {/* Mức cược nhanh cho Bài Cào / Xì Dách */}
+        {(gameType === 'baicao' || gameType === 'xidach') && (
+          <div style={{ display: 'flex', gap: 5, marginBottom: 8, flexWrap: 'wrap' }}>
+            {[50000, 100000, 200000, 'ALL_IN'].map((amt) => (
+              <button
+                key={amt}
+                disabled={isBusy}
+                onClick={() => setBet(amt)}
+                style={{
+                  flex: 1,
+                  minWidth: 68,
+                  padding: '6px 4px',
+                  borderRadius: 8,
+                  border: bet === amt ? '2px solid #fde047' : '1px solid #166534',
+                  background: bet === amt ? '#ca8a04' : '#052e16',
+                  color: '#fff',
+                  fontWeight: 700,
+                  fontSize: 11,
+                  cursor: 'pointer',
+                }}
+              >
+                {amt === 'ALL_IN' ? 'ALL-IN 🔥' : formatVND(amt)}
+              </button>
+            ))}
+          </div>
+        )}
 
-        {/* TÀI XỈU (Tài / Xỉu / Đánh Đôi / Bộ Ba + Lắc 10s + Tự nặn) */}
+        {/* TÀI XỈU: 1 cửa Tài hoặc Xỉu + thêm 1 số tổng 4-17 tự nhập số tiền */}
         {gameType === 'taixiu' && (
           <div style={tableFelt}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4, marginBottom: 8 }}>
-              {[
-                { id: 'xiu', label: 'Xỉu (x1)' },
-                { id: 'tai', label: 'Tài (x1)' },
-                { id: 'double', label: 'Đôi (x2-4)' },
-                { id: 'triple', label: 'Ba Đồ (x6-10)' },
-              ].map((opt) => (
+            {/* Cửa Tài hoặc Xỉu */}
+            <div style={{ background: '#052e16', borderRadius: 10, padding: 8, marginBottom: 8 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 6 }}>
                 <button
-                  key={opt.id}
+                  type="button"
                   disabled={stage === 'shaking'}
-                  onClick={() => setTxBetType(opt.id)}
+                  onClick={() => setTxSide('xiu')}
                   style={{
-                    padding: '6px 3px',
+                    padding: '7px',
                     borderRadius: 8,
-                    border: txBetType === opt.id ? '2px solid #fde047' : '1px solid #10b981',
-                    background: txBetType === opt.id ? '#b45309' : '#064e3b',
+                    border: txSide === 'xiu' ? '2px solid #fde047' : '1px solid #10b981',
+                    background: txSide === 'xiu' ? '#2563eb' : '#064e3b',
                     color: '#fff',
-                    fontSize: 10.5,
                     fontWeight: 800,
+                    fontSize: 12.5,
                     cursor: 'pointer',
                   }}
                 >
-                  {opt.label}
+                  XỈU (4–10)
                 </button>
-              ))}
+                <button
+                  type="button"
+                  disabled={stage === 'shaking'}
+                  onClick={() => setTxSide('tai')}
+                  style={{
+                    padding: '7px',
+                    borderRadius: 8,
+                    border: txSide === 'tai' ? '2px solid #fde047' : '1px solid #10b981',
+                    background: txSide === 'tai' ? '#dc2626' : '#064e3b',
+                    color: '#fff',
+                    fontWeight: 800,
+                    fontSize: 12.5,
+                    cursor: 'pointer',
+                  }}
+                >
+                  TÀI (11–17)
+                </button>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <span style={{ fontSize: 11.5, color: '#bbf7d0', fontWeight: 700 }}>Tiền cửa {txSide === 'tai' ? 'Tài' : 'Xỉu'}:</span>
+                <input
+                  type="number"
+                  min={0}
+                  step={5000}
+                  disabled={stage === 'shaking'}
+                  value={txSideBet}
+                  onChange={(e) => setTxSideBet(Math.max(0, Number(e.target.value || 0)))}
+                  style={numInputStyle}
+                />
+              </div>
             </div>
 
-            {(txBetType === 'double' || txBetType === 'triple') && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, marginBottom: 8 }}>
-                <span style={{ fontSize: 11, color: '#fef08a', fontWeight: 700 }}>Chọn mặt:</span>
-                {[1, 2, 3, 4, 5, 6].map((n) => (
-                  <button
-                    key={n}
+            {/* Cược thêm 1 con số tổng điểm (4-17), muốn đặt nhiêu đặt */}
+            <div style={{ background: '#052e16', borderRadius: 10, padding: 8, marginBottom: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 800, color: '#fef08a', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
                     disabled={stage === 'shaking'}
-                    onClick={() => setTxPickNumber(n)}
-                    style={{
-                      width: 28,
-                      height: 28,
-                      borderRadius: 7,
-                      border: txPickNumber === n ? '2px solid #fde047' : '1px solid #34d399',
-                      background: txPickNumber === n ? '#ea580c' : '#052e16',
-                      color: '#fff',
-                      fontWeight: 900,
-                      fontSize: 12,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {n}
-                  </button>
-                ))}
+                    checked={txNumberEnabled}
+                    onChange={(e) => setTxNumberEnabled(e.target.checked)}
+                  />
+                  Cược thêm 1 số tổng (ăn x8)
+                </label>
+                {txNumberEnabled && (
+                  <input
+                    type="number"
+                    min={0}
+                    step={5000}
+                    disabled={stage === 'shaking'}
+                    value={txNumberBet}
+                    onChange={(e) => setTxNumberBet(Math.max(0, Number(e.target.value || 0)))}
+                    style={numInputStyle}
+                  />
+                )}
               </div>
-            )}
+
+              {txNumberEnabled && (
+                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                  {[4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      disabled={stage === 'shaking'}
+                      onClick={() => setTxPickNumber(num)}
+                      style={{
+                        padding: '3px 7px',
+                        borderRadius: 6,
+                        border: txPickNumber === num ? '2px solid #fde047' : '1px solid #34d399',
+                        background: txPickNumber === num ? '#ea580c' : '#064e3b',
+                        color: '#fff',
+                        fontSize: 11,
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {num}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {stage === 'shaking' ? (
               <div style={{ textAlign: 'center', padding: '14px 8px', background: '#052e16', borderRadius: 12 }}>
@@ -717,16 +777,13 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
                 </div>
               </ScratchRevealBox>
             ) : (
-              <div style={{ background: '#052e16', borderRadius: 12, padding: 10, marginBottom: 8 }}>
+              <div style={{ background: '#052e16', borderRadius: 12, padding: 8 }}>
                 <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}>
                   {txDice.map((val, i) => (
-                    <div key={i} style={{ width: 52, height: 52, borderRadius: 12, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 36, color: val === 1 || val === 4 ? '#dc2626' : '#0f172a' }}>
+                    <div key={i} style={{ width: 48, height: 48, borderRadius: 11, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 34, color: val === 1 || val === 4 ? '#dc2626' : '#0f172a' }}>
                       {DICE_FACES[val - 1]}
                     </div>
                   ))}
-                </div>
-                <div style={{ textAlign: 'center', fontSize: 12, fontWeight: 800, color: '#fef08a', marginTop: 5 }}>
-                  Tổng: {txDice[0] + txDice[1] + txDice[2]} điểm
                 </div>
               </div>
             )}
@@ -736,37 +793,68 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
               onClick={startShake10s}
               style={{ marginTop: 8, width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 13.5, cursor: canBet && !isBusy ? 'pointer' : 'not-allowed' }}
             >
-              {stage === 'shaking' ? `Đang lắc (${shakeLeft}s)...` : `🎲 Lắc 10s & Tự Nặn (${formatVND(effectiveBet)})`}
+              {stage === 'shaking' ? `Đang lắc (${shakeLeft}s)...` : `🎲 Lắc 10s & Tự Nặn (${formatVND(activeTotalBet)})`}
             </button>
           </div>
         )}
 
-        {/* BẦU CUA (Lắc 10s + Tự nặn chén) */}
+        {/* BẦU CUA: Đặt tối đa 3 ô + tự chọn số tiền từng ô */}
         {gameType === 'baucua' && (
           <div style={tableFelt}>
+            <div style={{ fontSize: 11, color: '#fef08a', fontWeight: 700, marginBottom: 6 }}>
+              Chọn tối đa 3 ô ({selectedBcEntries.length}/3 ô) và nhập tiền đặt cho từng ô:
+            </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 5, marginBottom: 8 }}>
-              {BAU_CUA_ITEMS.map((item) => (
-                <button
-                  key={item.id}
-                  disabled={stage === 'shaking'}
-                  onClick={() => setPickedMascot(item.id)}
-                  style={{
-                    padding: '6px 3px',
-                    borderRadius: 9,
-                    border: pickedMascot === item.id ? '2px solid #fde047' : '1px solid #10b981',
-                    background: pickedMascot === item.id ? '#ca8a04' : '#064e3b',
-                    color: '#fff',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 4,
-                  }}
-                >
-                  <span style={{ fontSize: 18 }}>{item.icon}</span>
-                  <span style={{ fontSize: 11, fontWeight: 800 }}>{item.name}</span>
-                </button>
-              ))}
+              {BAU_CUA_ITEMS.map((item) => {
+                const picked = bcBets[item.id] !== undefined;
+                return (
+                  <div
+                    key={item.id}
+                    style={{
+                      borderRadius: 9,
+                      border: picked ? '2px solid #fde047' : '1px solid #10b981',
+                      background: picked ? '#064e3b' : '#052e16',
+                      padding: 5,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 4,
+                    }}
+                  >
+                    <button
+                      type="button"
+                      disabled={stage === 'shaking'}
+                      onClick={() => toggleBcBox(item.id)}
+                      style={{
+                        border: 'none',
+                        borderRadius: 7,
+                        padding: '4px 2px',
+                        background: picked ? '#ca8a04' : 'transparent',
+                        color: '#fff',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 3,
+                      }}
+                    >
+                      <span style={{ fontSize: 16 }}>{item.icon}</span>
+                      <span style={{ fontSize: 11, fontWeight: 800 }}>{item.name}</span>
+                    </button>
+
+                    {picked && (
+                      <input
+                        type="number"
+                        min={0}
+                        step={5000}
+                        disabled={stage === 'shaking'}
+                        value={bcBets[item.id]}
+                        onChange={(e) => setBcBoxAmount(item.id, e.target.value)}
+                        style={{ ...numInputStyle, width: '100%', padding: '3px 5px', fontSize: 11 }}
+                      />
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             {stage === 'shaking' ? (
@@ -794,11 +882,11 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
                 </div>
               </ScratchRevealBox>
             ) : (
-              <div style={{ display: 'flex', justifyContent: 'center', gap: 10, background: '#052e16', borderRadius: 12, padding: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 10, background: '#052e16', borderRadius: 12, padding: 8 }}>
                 {dice.map((d, i) => (
-                  <div key={i} style={{ width: 54, height: 54, borderRadius: 12, background: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                    <span style={{ fontSize: 25, lineHeight: 1 }}>{d.icon}</span>
-                    <span style={{ fontSize: 10, fontWeight: 800, color: '#0f172a' }}>{d.name}</span>
+                  <div key={i} style={{ width: 50, height: 50, borderRadius: 11, background: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                    <span style={{ fontSize: 23, lineHeight: 1 }}>{d.icon}</span>
+                    <span style={{ fontSize: 9.5, fontWeight: 800, color: '#0f172a' }}>{d.name}</span>
                   </div>
                 ))}
               </div>
@@ -809,12 +897,12 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
               onClick={startShake10s}
               style={{ marginTop: 8, width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 13.5, cursor: canBet && !isBusy ? 'pointer' : 'not-allowed' }}
             >
-              {stage === 'shaking' ? `Đang xóc (${shakeLeft}s)...` : `🦀 Xóc 10s & Tự Nặn (${formatVND(effectiveBet)})`}
+              {stage === 'shaking' ? `Đang xóc (${shakeLeft}s)...` : `🦀 Xóc 10s & Tự Nặn (${formatVND(activeTotalBet)})`}
             </button>
           </div>
         )}
 
-        {/* BÀI CÀO (Lắc/trộn 10s + Tự nặn 3 lá bài) */}
+        {/* BÀI CÀO */}
         {gameType === 'baicao' && (
           <div style={tableFelt}>
             {stage === 'shaking' ? (
@@ -868,12 +956,12 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
               onClick={startShake10s}
               style={{ marginTop: 8, width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 13.5, cursor: canBet && !isBusy ? 'pointer' : 'not-allowed' }}
             >
-              {stage === 'shaking' ? `Đang chia (${shakeLeft}s)...` : `🃏 Chia 10s & Tự Nặn Bài (${formatVND(effectiveBet)})`}
+              {stage === 'shaking' ? `Đang chia (${shakeLeft}s)...` : `🃏 Chia 10s & Tự Nặn Bài (${formatVND(activeTotalBet)})`}
             </button>
           </div>
         )}
 
-        {/* XÌ DÁCH (Rút nặng + Tự nặn bài) */}
+        {/* XÌ DÁCH */}
         {gameType === 'xidach' && (
           <div style={tableFelt}>
             {xdPhase === 'scratching' ? (
@@ -930,7 +1018,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
                   onClick={startXiDach}
                   style={{ width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 13.5, cursor: canBet ? 'pointer' : 'not-allowed' }}
                 >
-                  ♠️ Chia Bài Xì Dách ({formatVND(effectiveBet)})
+                  ♠️ Chia Bài Xì Dách ({formatVND(activeTotalBet)})
                 </button>
               ) : xdPhase === 'playing' ? (
                 <div style={{ display: 'flex', gap: 8 }}>
@@ -965,3 +1053,4 @@ const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42
 const modalStyle = { width: '100%', maxWidth: 480, maxHeight: '92vh', overflowY: 'auto', background: '#064e3b', border: '3px solid #facc15', borderRadius: 16, padding: 14, color: '#fff', boxShadow: '0 20px 50px rgba(0,0,0,0.45)' };
 const tableFelt = { background: '#065f46', border: '2px solid #10b981', borderRadius: 12, padding: 10 };
 const cardStyle = { width: 46, height: 64, borderRadius: 8, background: '#fff', border: '2px solid #cbd5e1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: '4px 6px', boxShadow: '0 3px 6px rgba(0,0,0,0.25)' };
+const numInputStyle = { width: 104, padding: '5px 8px', borderRadius: 7, border: '1.5px solid #34d399', background: '#064e3b', color: '#fef08a', fontWeight: 800, fontSize: 12.5, outline: 'none' };

@@ -1,6 +1,285 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import crypto from 'crypto';
+import { neon } from '@neondatabase/serverless';
 
-export default defineConfig({
-  plugins: [react()],
+function hashPassword(password, salt = null) {
+  const realSalt = salt || crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, realSalt, 64).toString('hex');
+  return `${realSalt}:${derived}`;
+}
+
+function verifyPassword(password, stored) {
+  if (!stored || !stored.includes(':')) return false;
+  const [salt, key] = stored.split(':');
+  const derived = crypto.scryptSync(password, salt, 64);
+  const keyBuf = Buffer.from(key, 'hex');
+  if (derived.length !== keyBuf.length) return false;
+  return crypto.timingSafeEqual(derived, keyBuf);
+}
+
+async function ensureLocalSchema(sql) {
+  await sql`
+    CREATE TABLE IF NOT EXISTS shop_users (
+      id SERIAL PRIMARY KEY,
+      username VARCHAR(40) UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      shop_name VARCHAR(80) NOT NULL DEFAULT 'Tiệm Trà Sữa Chibi',
+      day INTEGER NOT NULL DEFAULT 1,
+      money BIGINT NOT NULL DEFAULT 500000,
+      rating_sum INTEGER NOT NULL DEFAULT 24,
+      rating_count INTEGER NOT NULL DEFAULT 5,
+      game_state JSONB NOT NULL DEFAULT '{}'::jsonb,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS casino_table_players (
+      username VARCHAR(40) PRIMARY KEY,
+      shop_name VARCHAR(80) NOT NULL DEFAULT 'Tiệm Trà Sữa Chibi',
+      game_mode VARCHAR(20) NOT NULL DEFAULT 'taixiu',
+      bet_amount BIGINT NOT NULL DEFAULT 50000,
+      status_text VARCHAR(120) NOT NULL DEFAULT 'Đang ngồi sới',
+      last_outcome VARCHAR(120) NOT NULL DEFAULT '',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+}
+
+function readRawBody(req) {
+  return new Promise((resolve) => {
+    let data = '';
+    req.on('data', (chunk) => {
+      data += chunk.toString('utf8');
+    });
+    req.on('end', () => {
+      try {
+        resolve(data ? JSON.parse(data) : {});
+      } catch {
+        resolve({});
+      }
+    });
+  });
+}
+
+function sendJson(res, status, payload) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json');
+  res.end(JSON.stringify(payload));
+}
+
+function localNeonMiddleware(env) {
+  const dbUrl =
+    env.DATABASE_URL ||
+    env.NEON_DATABASE_URL ||
+    env.POSTGRES_URL ||
+    process.env.DATABASE_URL ||
+    process.env.NEON_DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    '';
+
+  return async function (req, res, next) {
+    const urlPath = (req.url || '').split('?')[0];
+    if (!urlPath.startsWith('/api/')) return next();
+
+    if (!dbUrl) {
+      return sendJson(res, 200, { ok: false, configured: false, error: 'Chưa có DATABASE_URL' });
+    }
+
+    const sql = neon(dbUrl);
+
+    try {
+      await ensureLocalSchema(sql);
+
+      if (urlPath === '/api/health') {
+        await sql`SELECT 1`;
+        return sendJson(res, 200, { ok: true, configured: true });
+      }
+
+      if (urlPath === '/api/auth') {
+        if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' });
+        const body = await readRawBody(req);
+        const action = body.action === 'register' ? 'register' : 'login';
+        const username = String(body.username || '').trim().toLowerCase();
+        const password = String(body.password || '');
+
+        if (!/^[a-z0-9_]{3,24}$/.test(username)) {
+          return sendJson(res, 400, { error: 'Tài khoản 3-24 ký tự (chữ thường, số, gạch dưới)' });
+        }
+        if (password.length < 4) {
+          return sendJson(res, 400, { error: 'Mật khẩu tối thiểu 4 ký tự' });
+        }
+
+        if (action === 'register') {
+          const existing = await sql`SELECT id FROM shop_users WHERE username = ${username}`;
+          if (existing.length > 0) {
+            return sendJson(res, 409, { error: 'Tên tài khoản này đã tồn tại!' });
+          }
+          const pwHash = hashPassword(password);
+          const initialState = body.initialState || {};
+          const shopName = String(initialState.shopName || 'Tiệm Trà Sữa Chibi').slice(0, 80);
+          const day = Number(initialState.day || 1);
+          const money = Number(initialState.money ?? 500000);
+          const ratingSum = Number(initialState.ratingSum ?? 24);
+          const ratingCount = Number(initialState.ratingCount ?? 5);
+
+          const rows = await sql`
+            INSERT INTO shop_users (username, password_hash, shop_name, day, money, rating_sum, rating_count, game_state, updated_at)
+            VALUES (${username}, ${pwHash}, ${shopName}, ${day}, ${money}, ${ratingSum}, ${ratingCount}, ${JSON.stringify(initialState)}::jsonb, NOW())
+            RETURNING username, shop_name, day, money, rating_sum, rating_count, game_state
+          `;
+          const user = rows[0];
+          return sendJson(res, 200, {
+            ok: true,
+            user: {
+              username: user.username,
+              gameState: {
+                ...(user.game_state || {}),
+                shopName: user.shop_name,
+                day: user.day,
+                money: Number(user.money),
+                ratingSum: user.rating_sum,
+                ratingCount: user.rating_count,
+              },
+            },
+          });
+        }
+
+        const rows = await sql`
+          SELECT username, password_hash, shop_name, day, money, rating_sum, rating_count, game_state
+          FROM shop_users
+          WHERE username = ${username}
+        `;
+        if (rows.length === 0 || !verifyPassword(password, rows[0].password_hash)) {
+          return sendJson(res, 401, { error: 'Sai tên tài khoản hoặc mật khẩu!' });
+        }
+        const user = rows[0];
+        return sendJson(res, 200, {
+          ok: true,
+          user: {
+            username: user.username,
+            gameState: {
+              ...(user.game_state || {}),
+              shopName: user.shop_name,
+              day: user.day,
+              money: Number(user.money),
+              ratingSum: user.rating_sum,
+              ratingCount: user.rating_count,
+            },
+          },
+        });
+      }
+
+      if (urlPath === '/api/save') {
+        if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' });
+        const body = await readRawBody(req);
+        const username = String(body.username || '').trim().toLowerCase();
+        const state = body.gameState;
+        if (!username || !state || typeof state !== 'object') {
+          return sendJson(res, 400, { error: 'Thiếu username hoặc gameState' });
+        }
+        const shopName = String(state.shopName || 'Tiệm Trà Sữa Chibi').slice(0, 80);
+        const day = Math.max(1, Number(state.day || 1));
+        const money = Math.round(Number(state.money ?? 0));
+        const ratingSum = Math.max(0, Number(state.ratingSum ?? 0));
+        const ratingCount = Math.max(1, Number(state.ratingCount ?? 1));
+
+        await sql`
+          UPDATE shop_users
+          SET shop_name = ${shopName},
+              day = ${day},
+              money = ${money},
+              rating_sum = ${ratingSum},
+              rating_count = ${ratingCount},
+              game_state = ${JSON.stringify(state)}::jsonb,
+              updated_at = NOW()
+          WHERE username = ${username}
+        `;
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (urlPath === '/api/leaderboard') {
+        const rows = await sql`
+          SELECT username, shop_name, day, money, rating_sum, rating_count
+          FROM shop_users
+          ORDER BY money DESC, day DESC
+          LIMIT 25
+        `;
+        return sendJson(res, 200, {
+          ok: true,
+          entries: rows.map((r) => ({
+            username: r.username,
+            shopName: r.shop_name,
+            day: Number(r.day || 1),
+            money: Number(r.money || 0),
+            avgRating: r.rating_count > 0 ? Number(r.rating_sum) / Number(r.rating_count) : 5.0,
+            ratingCount: Number(r.rating_count || 0),
+          })),
+        });
+      }
+
+      if (urlPath === '/api/casino') {
+        if (req.method === 'POST') {
+          const body = await readRawBody(req);
+          const username = String(body.username || '').trim().toLowerCase();
+          if (username) {
+            const shopName = String(body.shopName || 'Tiệm Trà Sữa Chibi').slice(0, 80);
+            const gameMode = String(body.gameMode || 'taixiu').slice(0, 20);
+            const betAmount = Math.max(0, Math.round(Number(body.betAmount || 0)));
+            const statusText = String(body.statusText || 'Đang ngồi sới').slice(0, 120);
+            const lastOutcome = String(body.lastOutcome || '').slice(0, 120);
+
+            await sql`
+              INSERT INTO casino_table_players (username, shop_name, game_mode, bet_amount, status_text, last_outcome, updated_at)
+              VALUES (${username}, ${shopName}, ${gameMode}, ${betAmount}, ${statusText}, ${lastOutcome}, NOW())
+              ON CONFLICT (username) DO UPDATE SET
+                shop_name = EXCLUDED.shop_name,
+                game_mode = EXCLUDED.game_mode,
+                bet_amount = EXCLUDED.bet_amount,
+                status_text = EXCLUDED.status_text,
+                last_outcome = CASE WHEN EXCLUDED.last_outcome <> '' THEN EXCLUDED.last_outcome ELSE casino_table_players.last_outcome END,
+                updated_at = NOW()
+            `;
+          }
+        }
+        await sql`DELETE FROM casino_table_players WHERE updated_at < NOW() - INTERVAL '3 minutes'`;
+        const rows = await sql`
+          SELECT username, shop_name, game_mode, bet_amount, status_text, last_outcome
+          FROM casino_table_players
+          ORDER BY updated_at DESC
+          LIMIT 16
+        `;
+        return sendJson(res, 200, {
+          ok: true,
+          players: rows.map((r) => ({
+            username: r.username,
+            shopName: r.shop_name,
+            gameMode: r.game_mode,
+            betAmount: Number(r.bet_amount || 0),
+            statusText: r.status_text,
+            lastOutcome: r.last_outcome,
+          })),
+        });
+      }
+
+      return next();
+    } catch (err) {
+      return sendJson(res, 500, { ok: false, error: err.message || 'Lỗi kết nối Neon' });
+    }
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  return {
+    plugins: [
+      react(),
+      {
+        name: 'local-neon-api',
+        configureServer(server) {
+          server.middlewares.use(localNeonMiddleware(env));
+        },
+      },
+    ],
+  };
 });
