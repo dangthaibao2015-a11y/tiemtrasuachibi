@@ -18,7 +18,7 @@ const BAU_CUA_ITEMS = [
 
 const NPC_ROOMMATES = [
   { username: 'boba_chibi_247', shopName: 'Boba Chibi 24/7', gameMode: 'taixiu', betAmount: 50000, statusText: 'Đang canh cầu Tài Xỉu', lastOutcome: 'Ăn Tài +50k' },
-  { username: 'co_ba_via_he', shopName: 'Trà Sữa Cô Ba', gameMode: 'baucua', betAmount: 50000, statusText: 'Đang nặn chén Bầu Cua', lastOutcome: 'Trúng Cua +50k' },
+  { username: 'co_ba_via_he', shopName: 'Trà Sữa Cô Ba', gameMode: 'baucua', betAmount: 50000, statusText: 'Đang nặn tô Bầu Cua', lastOutcome: 'Trúng Cua +50k' },
 ];
 
 function createShuffledDeck() {
@@ -79,10 +79,173 @@ function evalXiDach(cards) {
   return { rankTier: 2, total, label: `${total} điểm` };
 }
 
-// Overlay nặn lá bài ngay giữa màn hình: kéo tới 50% (nửa lá bài) là tự lật mở, nghiêng tối đa 45 độ khi kéo
+// Bố cục tam giác cho 3 viên Tài Xỉu hoặc 3 con Bầu Cua trên đĩa tròn
+function TrianglePlate({ children }) {
+  const items = React.Children.toArray(children);
+  return (
+    <div style={plateCircleStyle}>
+      {/* Đỉnh tam giác (1 con ở trên) */}
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 6 }}>
+        {items[0]}
+      </div>
+      {/* Đáy tam giác (2 con ở 2 góc dưới) */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', width: 132 }}>
+        {items[1]}
+        {items[2]}
+      </div>
+    </div>
+  );
+}
+
+// Tô úp đè lên đĩa: kéo tô sang ngang/chéo bằng chuột hoặc ngón tay để nặn mở từng góc
+function BowlRevealArea({
+  revealed,
+  onRevealComplete,
+  bowlLabel = 'Kéo tô qua để nặn!',
+  children,
+}) {
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const dragStartRef = useRef(null);
+  const doneRef = useRef(false);
+
+  useEffect(() => {
+    setOffset({ x: 0, y: 0 });
+    dragStartRef.current = null;
+    doneRef.current = false;
+  }, [revealed]);
+
+  const handlePointerDown = (e) => {
+    if (revealed || doneRef.current) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const pt = e.touches?.[0] || e;
+    dragStartRef.current = { x: pt.clientX - offset.x, y: pt.clientY - offset.y };
+  };
+
+  const handlePointerMove = (e) => {
+    if (revealed || doneRef.current || !dragStartRef.current) return;
+    const pt = e.touches?.[0] || e;
+    const nx = pt.clientX - dragStartRef.current.x;
+    const ny = pt.clientY - dragStartRef.current.y;
+    setOffset({ x: nx, y: ny });
+
+    const dist = Math.hypot(nx, ny);
+    if (dist > 12) {
+      sound.playScratch();
+    }
+    // Kéo tô lệch ra hơn 105px là mở hẳn tô
+    if (dist >= 105 && !doneRef.current) {
+      doneRef.current = true;
+      setTimeout(() => {
+        onRevealComplete();
+      }, 90);
+    }
+  };
+
+  const handlePointerUp = () => {
+    dragStartRef.current = null;
+  };
+
+  const distNow = Math.hypot(offset.x, offset.y);
+  const pct = Math.min(100, Math.round((distNow / 105) * 100));
+
+  return (
+    <div
+      style={{
+        position: 'relative',
+        background: '#052e16',
+        borderRadius: 14,
+        padding: '10px 8px',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
+        minHeight: 172,
+      }}
+    >
+      {/* Đĩa kết quả nằm bên dưới */}
+      {children}
+
+      {/* Cái tô úp đè lên trên đĩa — kéo qua để nặn */}
+      {!revealed && (
+        <div
+          className="scratch-pad"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          style={{
+            position: 'absolute',
+            width: 174,
+            height: 174,
+            borderRadius: '50%',
+            background: 'radial-gradient(circle at 35% 30%, #fef3c7 0%, #f59e0b 52%, #92400e 100%)',
+            border: '4px solid #78350f',
+            boxShadow: '0 12px 26px rgba(0, 0, 0, 0.55), inset 0 4px 10px rgba(255, 255, 255, 0.65)',
+            transform: `translate(${offset.x}px, ${offset.y}px)`,
+            transition: dragStartRef.current ? 'none' : 'transform 0.16s ease-out',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'grab',
+            zIndex: 4,
+            padding: 10,
+            textAlign: 'center',
+          }}
+        >
+          {/* Núm cầm trên đáy tô */}
+          <div
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: '50%',
+              background: 'radial-gradient(circle at 35% 35%, #fffbeb, #d97706)',
+              border: '2.5px solid #78350f',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 20,
+              boxShadow: '0 3px 8px rgba(0,0,0,0.35)',
+              marginBottom: 4,
+            }}
+          >
+            🥣
+          </div>
+          <div style={{ fontSize: 11, fontWeight: 900, color: '#451a03', lineHeight: 1.2 }}>
+            {bowlLabel}
+          </div>
+          <div style={{ fontSize: 10, fontWeight: 800, color: '#78350f', marginTop: 2 }}>
+            Kéo mở: {pct}%
+          </div>
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={onRevealComplete}
+            style={{
+              marginTop: 5,
+              padding: '3px 8px',
+              borderRadius: 6,
+              border: 'none',
+              background: '#451a03',
+              color: '#fef08a',
+              fontSize: 9.5,
+              fontWeight: 800,
+              cursor: 'pointer',
+            }}
+          >
+            Mở luôn
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Nặn lá bài: LÁ BÀI ĐỨNG YÊN 100%, chỉ có lớp màu xanh che bên trên mới kéo & xéo góc 45 độ
 function CardSqueezeOverlay({ card, onPeelComplete, onClose }) {
-  const [peelPct, setPeelPct] = useState(0); // 0 -> 100
-  const [tiltDeg, setTiltDeg] = useState(0); // nghiêng tới tối đa 45 độ
+  const [peelPct, setPeelPct] = useState(0); // 0 -> 100 (kéo đến 50% là mở luôn)
   const startPosRef = useRef(null);
   const completedRef = useRef(false);
 
@@ -101,34 +264,31 @@ function CardSqueezeOverlay({ card, onPeelComplete, onClose }) {
     const dy = pt.clientY - startPosRef.current.y;
     const dist = Math.hypot(dx, dy);
 
-    // Kéo khoảng 95px là đạt 50% (nửa lá bài)
-    const nextPct = Math.min(100, Math.round((dist / 95) * 50));
-    // Nghiêng tối đa 45 độ theo hướng kéo ngang
-    const maxTilt = 45;
-    const rawTilt = Math.max(-maxTilt, Math.min(maxTilt, (dx / 95) * maxTilt));
-
+    // Kéo 90px là đạt 50% (nửa lá bài)
+    const nextPct = Math.min(100, Math.round((dist / 90) * 50));
     if (nextPct !== peelPct) {
       sound.playScratch();
       setPeelPct(nextPct);
     }
-    setTiltDeg(rawTilt);
 
-    // Kéo đến nửa lá bài (50%) là chốt mở luôn
+    // Kéo đến nửa lá bài (50%) là tự mở hẳn lá bài
     if (nextPct >= 50 && !completedRef.current) {
       completedRef.current = true;
       setPeelPct(100);
       setTimeout(() => {
         onPeelComplete();
-      }, 140);
+      }, 130);
     }
   };
 
   const handlePointerUp = () => {
     startPosRef.current = null;
-    if (!completedRef.current) {
-      setTiltDeg(0);
-    }
   };
+
+  // Lớp màu xanh che bài: chỉ riêng lớp màu xanh này dịch chuyển & xoay xéo 45 độ, còn lá bài bên dưới đứng yên
+  const blueShiftX = Math.round((peelPct / 50) * 62);
+  const blueShiftY = Math.round((peelPct / 50) * 28);
+  const blueTiltDeg = Math.min(45, (peelPct / 50) * 45);
 
   return (
     <div style={squeezeBackdrop}>
@@ -145,10 +305,10 @@ function CardSqueezeOverlay({ card, onPeelComplete, onClose }) {
         </div>
 
         <div style={{ fontSize: 11.5, color: '#bbf7d0', marginBottom: 10, textAlign: 'center' }}>
-          Giữ & kéo lá bài ra (nghiêng tới <strong>45°</strong>) — kéo đến <strong>nửa lá (50%)</strong> sẽ lật ngay!
+          Lá bài đứng yên — kéo lớp xanh xéo góc <strong>45°</strong> tới <strong>nửa lá (50%)</strong> là lật!
         </div>
 
-        {/* Khu vực lá bài giữa màn hình */}
+        {/* Khung lá bài đứng yên ở giữa màn hình */}
         <div
           className="scratch-pad"
           onPointerDown={handlePointerDown}
@@ -157,56 +317,57 @@ function CardSqueezeOverlay({ card, onPeelComplete, onClose }) {
           onPointerCancel={handlePointerUp}
           style={{
             position: 'relative',
-            width: 116,
-            height: 162,
+            width: 120,
+            height: 168,
             borderRadius: 14,
-            transform: `rotate(${tiltDeg}deg) translateX(${Math.round((peelPct / 100) * 28)}px)`,
-            transition: startPosRef.current ? 'none' : 'transform 0.18s ease-out',
+            overflow: 'hidden',
             boxShadow: '0 14px 28px rgba(0,0,0,0.45)',
             cursor: 'grab',
+            background: '#ffffff',
+            border: '2.5px solid #cbd5e1',
           }}
         >
-          {/* Mặt bài thật */}
+          {/* Mặt bài thật ĐỨNG YÊN 100% */}
           <div
             style={{
               position: 'absolute',
               inset: 0,
-              borderRadius: 14,
-              background: '#ffffff',
-              border: '2.5px solid #cbd5e1',
               color: card.isRed ? '#dc2626' : '#0f172a',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
               padding: '8px 10px',
+              pointerEvents: 'none',
             }}
           >
-            <div style={{ fontSize: 18, fontWeight: 900, lineHeight: 1 }}>{card.rank}</div>
-            <div style={{ fontSize: 42, lineHeight: 1, textAlign: 'center' }}>{card.suit}</div>
-            <div style={{ fontSize: 18, fontWeight: 900, lineHeight: 1, alignSelf: 'flex-end', transform: 'rotate(180deg)' }}>
+            <div style={{ fontSize: 19, fontWeight: 900, lineHeight: 1 }}>{card.rank}</div>
+            <div style={{ fontSize: 44, lineHeight: 1, textAlign: 'center' }}>{card.suit}</div>
+            <div style={{ fontSize: 19, fontWeight: 900, lineHeight: 1, alignSelf: 'flex-end', transform: 'rotate(180deg)' }}>
               {card.rank}
             </div>
           </div>
 
-          {/* Mặt úp bị bóc/kéo hé dần theo peelPct */}
+          {/* CHỈ CÓ LỚP MÀU XANH MỚI DỊCH CHUYỂN & XÉO 45 ĐỘ */}
           <div
             style={{
               position: 'absolute',
-              inset: 0,
-              borderRadius: 14,
-              background: 'linear-gradient(135deg, #2563eb 0%, #1e3a8a 100%)',
-              border: '2.5px solid #93c5fd',
+              inset: -18,
+              background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 55%, #1e3a8a 100%)',
+              borderLeft: '3px solid #93c5fd',
+              boxShadow: '-6px 0 14px rgba(0,0,0,0.35)',
               color: '#dbeafe',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              clipPath: `inset(0 0 0 ${Math.min(100, peelPct * 2)}%)`,
+              transformOrigin: 'bottom left',
+              transform: `translate(${blueShiftX}px, ${blueShiftY}px) rotate(${blueTiltDeg}deg)`,
+              transition: startPosRef.current ? 'none' : 'transform 0.16s ease-out',
               pointerEvents: 'none',
             }}
           >
             <div style={{ fontSize: 28 }}>★</div>
-            <div style={{ fontSize: 10.5, fontWeight: 800, marginTop: 4 }}>Kéo nặn</div>
+            <div style={{ fontSize: 10.5, fontWeight: 800, marginTop: 4 }}>Kéo lớp xanh</div>
           </div>
         </div>
 
@@ -214,7 +375,7 @@ function CardSqueezeOverlay({ card, onPeelComplete, onClose }) {
         <div style={{ width: '100%', marginTop: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 800, color: '#fef08a', marginBottom: 4 }}>
             <span>Độ nặn: {Math.min(100, peelPct * 2)}% / 100% (nửa lá)</span>
-            <span>Góc: {Math.round(tiltDeg)}°</span>
+            <span>Góc lớp xanh: {Math.round(blueTiltDeg)}°</span>
           </div>
           <div style={{ height: 8, background: '#052e16', borderRadius: 99, overflow: 'hidden', border: '1px solid #34d399' }}>
             <div
@@ -228,93 +389,6 @@ function CardSqueezeOverlay({ card, onPeelComplete, onClose }) {
           </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-function ScratchRevealBox({
-  progress,
-  revealed,
-  onScratchMove,
-  onRevealNow,
-  topLabel,
-  children,
-  minHeight = 96,
-}) {
-  const draggingRef = useRef(false);
-
-  return (
-    <div
-      className="scratch-pad"
-      onPointerDown={(e) => {
-        if (revealed) return;
-        e.preventDefault();
-        draggingRef.current = true;
-        onScratchMove(e);
-      }}
-      onPointerMove={(e) => {
-        if (revealed || !draggingRef.current) return;
-        onScratchMove(e);
-      }}
-      onPointerUp={() => { draggingRef.current = false; }}
-      onPointerCancel={() => { draggingRef.current = false; }}
-      style={{
-        position: 'relative',
-        minHeight,
-        borderRadius: 12,
-        background: '#052e16',
-        border: '2px solid #34d399',
-        padding: 10,
-        overflow: 'hidden',
-        cursor: revealed ? 'default' : 'grab',
-      }}
-    >
-      <div style={{ opacity: revealed ? 1 : Math.min(0.95, 0.2 + (progress / 100) * 0.75), transition: 'opacity 0.1s ease' }}>
-        {children}
-      </div>
-
-      {!revealed && (
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)',
-            clipPath: `inset(0 0 0 ${Math.min(100, progress)}%)`,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 8,
-            textAlign: 'center',
-            transition: 'clip-path 0.06s linear',
-          }}
-        >
-          <div style={{ fontSize: 13, fontWeight: 900, color: '#fef08a' }}>
-            🖐️ {topLabel || 'Dùng tay hoặc chuột CHÀ / NẶN để mở!'}
-          </div>
-          <div style={{ fontSize: 11, color: '#ecfdf5', fontWeight: 700, marginTop: 3 }}>
-            Đã nặn mở: {Math.round(progress)}%
-          </div>
-          <button
-            type="button"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={onRevealNow}
-            style={{
-              marginTop: 6,
-              padding: '4px 10px',
-              borderRadius: 7,
-              border: 'none',
-              background: '#facc15',
-              color: '#422006',
-              fontSize: 10.5,
-              fontWeight: 800,
-              cursor: 'pointer',
-            }}
-          >
-            Mở phăng luôn
-          </button>
-        </div>
-      )}
     </div>
   );
 }
@@ -354,17 +428,15 @@ function CardView({ card, hidden = false, onClick = null, badge = '' }) {
 export default function GamblingModal({ username, shopName, money, neonReady, onApplyResult, onClose }) {
   const [gameType, setGameType] = useState('taixiu');
   const [bet, setBet] = useState(50000);
-  const [resultMsg, setResultMsg] = useState('Chọn trò chơi, mức cược -> Lắc 10s -> Tự nặn mở bằng tay/chuột!');
+  const [resultMsg, setResultMsg] = useState('Chọn mức cược -> Lắc / chia 3s -> Kéo tô hoặc nặn từng lá bài!');
   const [roomPlayers, setRoomPlayers] = useState(NPC_ROOMMATES);
 
-  const [stage, setStage] = useState('betting');
+  const [stage, setStage] = useState('betting'); // 'betting' | 'shaking' | 'scratching' | 'done'
   const [shakeLeft, setShakeLeft] = useState(0);
-  const [scratchPct, setScratchPct] = useState(0);
-  const lastPointerXRef = useRef(null);
   const pendingRoundRef = useRef(null);
 
   // Nặn từng lá bài khi bấm vào lá úp
-  const [squeezingCard, setSqueezingCard] = useState(null); // { source: 'baicao'|'xidach', index: number, card }
+  const [squeezingCard, setSqueezingCard] = useState(null);
   const [revealedBcIndices, setRevealedBcIndices] = useState([]);
   const [revealedXdIndices, setRevealedXdIndices] = useState([]);
 
@@ -391,7 +463,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
   const [xdDeck, setXdDeck] = useState([]);
   const [xdPlayer, setXdPlayer] = useState([]);
   const [xdDealer, setXdDealer] = useState([]);
-  const [xdPhase, setXdPhase] = useState('idle'); // 'idle' | 'playing' | 'done'
+  const [xdPhase, setXdPhase] = useState('idle');
 
   const reserve = GAME_CONSTANTS.MIN_RESERVE_MONEY || 100000;
   const maxBettable = Math.max(0, money - reserve);
@@ -440,21 +512,20 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     return () => clearInterval(interval);
   }, [gameType, pushRoomStatus]);
 
+  // Đếm ngược 3 giây khi lắc / chia bài
   useEffect(() => {
     if (stage !== 'shaking') return;
     if (shakeLeft <= 0) {
       if (gameType === 'baicao') {
         setStage('done');
         setRevealedBcIndices([]);
-        setResultMsg('🃏 Bấm vào từng lá bài của bạn để đưa ra giữa màn hình và NẶN!');
+        setResultMsg('🃏 Bấm vào từng lá bài của bạn để nặn mở!');
         pushRoomStatus('Đang nặn từng lá Bài Cào...');
         return;
       }
       setStage('scratching');
-      setScratchPct(0);
-      lastPointerXRef.current = null;
-      setResultMsg('🖐️ Đã lắc xong 10s! Dùng tay vuốt hoặc kéo chuột trên khung để NẶN mở kết quả!');
-      pushRoomStatus('Đang nặn mở kết quả...');
+      setResultMsg('🥣 Đã lắc xong 3s! Dùng tay hoặc chuột kéo cái tô qua để nặn mở!');
+      pushRoomStatus('Đang kéo tô nặn mở...');
       return;
     }
     const t = setTimeout(() => {
@@ -480,32 +551,11 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     [onApplyResult, pushRoomStatus]
   );
 
-  const revealNow = useCallback(() => {
-    setScratchPct(100);
+  const revealBowlNow = useCallback(() => {
     setStage('done');
     finalizeRound(pendingRoundRef.current);
     pendingRoundRef.current = null;
   }, [finalizeRound]);
-
-  const handleScratchMove = (e) => {
-    const clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
-    if (lastPointerXRef.current == null) {
-      lastPointerXRef.current = clientX;
-      return;
-    }
-    const dx = Math.abs(clientX - lastPointerXRef.current);
-    lastPointerXRef.current = clientX;
-    if (dx > 2) {
-      sound.playScratch();
-      setScratchPct((prev) => {
-        const next = Math.min(100, prev + Math.max(5, dx * 0.55));
-        if (next >= 100) {
-          setTimeout(() => revealNow(), 60);
-        }
-        return next;
-      });
-    }
-  };
 
   const activeBcChip = bcChipMode === 'CUSTOM' ? Math.max(0, Math.round(Number(bcCustomChip || 0))) : Number(bcChipMode);
 
@@ -548,7 +598,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     setBcBets({});
   };
 
-  const startShake10s = () => {
+  const startShake3s = () => {
     if (!canBet) {
       setResultMsg(
         maxBettable <= 0
@@ -560,9 +610,8 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     sound.playDice();
     setShakeLeft(GAME_CONSTANTS.SHAKE_DURATION_SEC);
     setStage('shaking');
-    setScratchPct(0);
     setRevealedBcIndices([]);
-    setResultMsg('🎲 Đang lắc 10 giây... Chuẩn bị nặn mở!');
+    setResultMsg('🎲 Đang lắc 3 giây...');
     pushRoomStatus(`Đang lắc (${formatVND(activeTotalBet)})...`);
 
     if (gameType === 'taixiu') {
@@ -672,7 +721,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     }
   };
 
-  // Xì Dách: chia bài, rút nặng, rồi bấm từng lá để nặn giữa màn hình
+  // Xì Dách
   const startXiDach = () => {
     if (!canBet) {
       setResultMsg(`Cần giữ lại ít nhất ${formatVND(reserve)} vốn để mở quán tiếp!`);
@@ -685,7 +734,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     setXdDeck(deck.slice(4));
     setRevealedXdIndices([]);
     setXdPhase('playing');
-    setResultMsg('Đã chia 2 lá! Bấm vào từng lá để NẶN giữa màn hình hoặc bấm Rút nặng!');
+    setResultMsg('Đã chia 2 lá! Bấm vào từng lá để NẶN hoặc bấm Rút nặng!');
     pushRoomStatus(`Đang cân bài Xì Dách (${formatVND(activeTotalBet)})`);
   };
 
@@ -747,7 +796,6 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     finalizeRound({ delta, message, shortOutcome });
   };
 
-  // Khi hoàn tất nặn 1 lá bài ở giữa màn hình
   const handleCardPeelDone = () => {
     if (!squeezingCard) return;
     const { source, index } = squeezingCard;
@@ -768,7 +816,6 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
       setRevealedXdIndices((prev) => (prev.includes(index) ? prev : [...prev, index]));
     }
   };
-
 
   // Phòng đánh bài chung tối đa 4 người
   const [rooms, setRooms] = useState([]);
@@ -902,11 +949,11 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
   const isBusy = stage === 'shaking' || stage === 'scratching' || xdPhase === 'playing' || Boolean(squeezingCard);
 
   return (
-    <div style={overlayStyle}>
+    <div className="app-shell">
       <div style={modalStyle} className="pop-in">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: 18, color: '#fef08a' }}>🎲 Sới Đỏ Đen · Lắc 10s & Tự Nặn</h2>
+            <h2 style={{ margin: 0, fontSize: 18, color: '#fef08a' }}>🎲 Sới Đỏ Đen · Lắc 3s & Nặn Tô / Bài</h2>
             <div style={{ fontSize: 12, color: '#bbf7d0' }}>
               Quỹ: <strong>{formatVND(money)}</strong> · Tổng cược: <strong style={{ color: '#fde047' }}>{formatVND(activeTotalBet)}</strong> / tối đa {formatVND(maxBettable)}
             </div>
@@ -940,7 +987,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
           ))}
         </div>
 
-        {/* Chọn trò / Phòng đánh bài chung max 4 người */}
+        {/* 5 Tab trò chơi */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4, marginBottom: 8 }}>
           {[
             { id: 'taixiu', label: '🎲 T.Xỉu' },
@@ -1000,7 +1047,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
           </div>
         )}
 
-        {/* TÀI XỈU */}
+        {/* TÀI XỈU: Đĩa tam giác + Tô úp đè lên để kéo qua nặn */}
         {gameType === 'taixiu' && (
           <div style={tableFelt}>
             <div style={{ background: '#052e16', borderRadius: 10, padding: 8, marginBottom: 8 }}>
@@ -1136,89 +1183,93 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
             </div>
 
             {stage === 'shaking' ? (
-              <div style={{ textAlign: 'center', padding: '14px 8px', background: '#052e16', borderRadius: 12 }}>
-                <div className="shake-10s" style={{ fontSize: 36, display: 'inline-block' }}>🥣🎲</div>
+              <div style={{ textAlign: 'center', padding: '18px 8px', background: '#052e16', borderRadius: 12 }}>
+                <div className="shake-10s" style={{ fontSize: 38, display: 'inline-block' }}>🥣🎲</div>
                 <div style={{ fontSize: 14, fontWeight: 900, color: '#fde047', marginTop: 4 }}>
                   Đang lắc... còn {shakeLeft}s
                 </div>
               </div>
-            ) : stage === 'scratching' ? (
-              <ScratchRevealBox
-                progress={scratchPct}
-                revealed={false}
-                onScratchMove={handleScratchMove}
-                onRevealNow={revealNow}
-                topLabel="Kéo / chà tay để NẶN mở 3 viên Tài Xỉu!"
-              >
-                <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}>
-                  {txDice.map((val, i) => (
-                    <div key={i} style={{ width: 52, height: 52, borderRadius: 12, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 36, color: val === 1 || val === 4 ? '#dc2626' : '#0f172a' }}>
-                      {DICE_FACES[val - 1]}
-                    </div>
-                  ))}
-                </div>
-              </ScratchRevealBox>
             ) : (
-              <div style={{ background: '#052e16', borderRadius: 12, padding: 8 }}>
-                <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}>
+              <BowlRevealArea
+                revealed={stage !== 'scratching'}
+                onRevealComplete={revealBowlNow}
+                bowlLabel="Kéo tô qua để nặn Tài Xỉu!"
+              >
+                <TrianglePlate>
                   {txDice.map((val, i) => (
-                    <div key={i} style={{ width: 48, height: 48, borderRadius: 11, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 34, color: val === 1 || val === 4 ? '#dc2626' : '#0f172a' }}>
+                    <div
+                      key={i}
+                      style={{
+                        width: 44,
+                        height: 44,
+                        borderRadius: 11,
+                        background: '#fff',
+                        boxShadow: '0 3px 6px rgba(0,0,0,0.3)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: 32,
+                        color: val === 1 || val === 4 ? '#dc2626' : '#0f172a',
+                      }}
+                    >
                       {DICE_FACES[val - 1]}
                     </div>
                   ))}
-                </div>
-              </div>
+                </TrianglePlate>
+              </BowlRevealArea>
             )}
 
             <button
               disabled={!canBet || isBusy}
-              onClick={startShake10s}
+              onClick={startShake3s}
               style={{ marginTop: 8, width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 13.5, cursor: canBet && !isBusy ? 'pointer' : 'not-allowed' }}
             >
-              {stage === 'shaking' ? `Đang lắc (${shakeLeft}s)...` : `🎲 Lắc 10s & Tự Nặn (${formatVND(activeTotalBet)})`}
+              {stage === 'shaking' ? `Đang lắc (${shakeLeft}s)...` : `🎲 Lắc 3s & Nặn Tô (${formatVND(activeTotalBet)})`}
             </button>
           </div>
         )}
 
-        {/* BẦU CUA */}
+        {/* BẦU CUA: 3 con nằm 3 góc hình tam giác trên đĩa + Tô úp đè lên kéo qua để nặn */}
         {gameType === 'baucua' && (
           <div style={tableFelt}>
-            {stage === 'shaking' ? (
-              <div style={{ textAlign: 'center', padding: '14px 8px', background: '#052e16', borderRadius: 12, marginBottom: 8 }}>
-                <div className="shake-10s" style={{ fontSize: 36, display: 'inline-block' }}>🥣🦀</div>
-                <div style={{ fontSize: 14, fontWeight: 900, color: '#fde047', marginTop: 4 }}>
-                  Đang xóc Bầu Cua... còn {shakeLeft}s
+            <div style={{ marginBottom: 8 }}>
+              {stage === 'shaking' ? (
+                <div style={{ textAlign: 'center', padding: '18px 8px', background: '#052e16', borderRadius: 12 }}>
+                  <div className="shake-10s" style={{ fontSize: 38, display: 'inline-block' }}>🥣🦀</div>
+                  <div style={{ fontSize: 14, fontWeight: 900, color: '#fde047', marginTop: 4 }}>
+                    Đang xóc Bầu Cua... còn {shakeLeft}s
+                  </div>
                 </div>
-              </div>
-            ) : stage === 'scratching' ? (
-              <div style={{ marginBottom: 8 }}>
-                <ScratchRevealBox
-                  progress={scratchPct}
-                  revealed={false}
-                  onScratchMove={handleScratchMove}
-                  onRevealNow={revealNow}
-                  topLabel="Vuốt / kéo chuột để NẶN chén Bầu Cua!"
+              ) : (
+                <BowlRevealArea
+                  revealed={stage !== 'scratching'}
+                  onRevealComplete={revealBowlNow}
+                  bowlLabel="Kéo tô qua để nặn Bầu Cua!"
                 >
-                  <div style={{ display: 'flex', justifyContent: 'center', gap: 10 }}>
+                  <TrianglePlate>
                     {dice.map((d, i) => (
-                      <div key={i} style={{ width: 54, height: 54, borderRadius: 12, background: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                        <span style={{ fontSize: 25, lineHeight: 1 }}>{d.icon}</span>
-                        <span style={{ fontSize: 10, fontWeight: 800, color: '#0f172a' }}>{d.name}</span>
+                      <div
+                        key={i}
+                        style={{
+                          width: 48,
+                          height: 48,
+                          borderRadius: 12,
+                          background: '#fff',
+                          boxShadow: '0 3px 6px rgba(0,0,0,0.3)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <span style={{ fontSize: 22, lineHeight: 1 }}>{d.icon}</span>
+                        <span style={{ fontSize: 9.5, fontWeight: 800, color: '#0f172a' }}>{d.name}</span>
                       </div>
                     ))}
-                  </div>
-                </ScratchRevealBox>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', justifyContent: 'center', gap: 10, background: '#052e16', borderRadius: 12, padding: 8, marginBottom: 8 }}>
-                {dice.map((d, i) => (
-                  <div key={i} style={{ width: 50, height: 50, borderRadius: 11, background: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                    <span style={{ fontSize: 23, lineHeight: 1 }}>{d.icon}</span>
-                    <span style={{ fontSize: 9.5, fontWeight: 800, color: '#0f172a' }}>{d.name}</span>
-                  </div>
-                ))}
-              </div>
-            )}
+                  </TrianglePlate>
+                </BowlRevealArea>
+              )}
+            </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
               <span style={{ fontSize: 11, color: '#fef08a', fontWeight: 700 }}>
@@ -1354,15 +1405,15 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
 
             <button
               disabled={!canBet || isBusy}
-              onClick={startShake10s}
+              onClick={startShake3s}
               style={{ width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 13.5, cursor: canBet && !isBusy ? 'pointer' : 'not-allowed' }}
             >
-              {stage === 'shaking' ? `Đang xóc (${shakeLeft}s)...` : `🦀 Xóc 10s & Tự Nặn (${formatVND(activeTotalBet)})`}
+              {stage === 'shaking' ? `Đang xóc (${shakeLeft}s)...` : `🦀 Xóc 3s & Nặn Tô (${formatVND(activeTotalBet)})`}
             </button>
           </div>
         )}
 
-        {/* BÀI CÀO: Bấm vô từng lá bài để đưa lên giữa màn hình nặn nghiêng 45 độ */}
+        {/* BÀI CÀO */}
         {gameType === 'baicao' && (
           <div style={tableFelt}>
             {stage === 'shaking' ? (
@@ -1412,15 +1463,15 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
 
             <button
               disabled={!canBet || isBusy}
-              onClick={startShake10s}
+              onClick={startShake3s}
               style={{ marginTop: 8, width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 13.5, cursor: canBet && !isBusy ? 'pointer' : 'not-allowed' }}
             >
-              {stage === 'shaking' ? `Đang chia (${shakeLeft}s)...` : `🃏 Chia 10s & Tự Nặn Bài (${formatVND(activeTotalBet)})`}
+              {stage === 'shaking' ? `Đang chia (${shakeLeft}s)...` : `🃏 Chia 3s & Tự Nặn Bài (${formatVND(activeTotalBet)})`}
             </button>
           </div>
         )}
 
-        {/* XÌ DÁCH: Bấm vào lá úp để nặn giữa màn hình, rút nặng hoặc chốt */}
+        {/* XÌ DÁCH */}
         {gameType === 'xidach' && (
           <div style={tableFelt}>
             <div style={{ background: '#052e16', borderRadius: 12, padding: 10 }}>
@@ -1486,7 +1537,6 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
             </div>
           </div>
         )}
-
 
         {/* PHÒNG ĐÁNH BÀI CHUNG TỐI ĐA 4 NGƯỜI */}
         {gameType === 'room4' && (
@@ -1582,7 +1632,6 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
                   </button>
                 </div>
 
-                {/* Danh sách tối đa 4 người trong bàn */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 8 }}>
                   {currentRoom.players.map((pl, idx) => {
                     const isSelf = pl.username === myCleanUser;
@@ -1637,7 +1686,6 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
         </div>
       </div>
 
-      {/* Modal nặn từng lá bài giữa màn hình */}
       {squeezingCard && (
         <CardSqueezeOverlay
           card={squeezingCard.card}
@@ -1652,6 +1700,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
 const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 60 };
 const modalStyle = { width: '100%', maxWidth: 480, maxHeight: '92vh', overflowY: 'auto', background: '#064e3b', border: '3px solid #facc15', borderRadius: 16, padding: 14, color: '#fff', boxShadow: '0 20px 50px rgba(0,0,0,0.45)' };
 const tableFelt = { background: '#065f46', border: '2px solid #10b981', borderRadius: 12, padding: 10 };
+const plateCircleStyle = { width: 164, height: 164, borderRadius: '50%', background: 'radial-gradient(circle, #f8fafc 0%, #cbd5e1 85%, #94a3b8 100%)', border: '4px solid #475569', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: 'inset 0 4px 10px rgba(15,23,42,0.22)' };
 const cardStyle = { width: 46, height: 64, borderRadius: 8, background: '#fff', border: '2px solid #cbd5e1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: '4px 6px', boxShadow: '0 3px 6px rgba(0,0,0,0.25)' };
 const numInputStyle = { width: 104, padding: '5px 8px', borderRadius: 7, border: '1.5px solid #34d399', background: '#064e3b', color: '#fef08a', fontWeight: 800, fontSize: 12.5, outline: 'none' };
 const squeezeBackdrop = { position: 'fixed', inset: 0, background: 'rgba(2, 6, 23, 0.82)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 75 };
