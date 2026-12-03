@@ -241,10 +241,10 @@ export const UPGRADES = [
     type: 'permanent',
   },
   {
-    id: 'smooth_tap',
-    name: 'Vòi bình trà sữa xịn',
-    desc: 'Tốc độ rót êm hơn, dễ căn trúng vạch chuẩn 70% hơn.',
-    price: 200000,
+    id: 'auto_pour_70',
+    name: 'Máy rót tự động cân 70%',
+    desc: 'Bấm 1 lần tự rót mượt tới đúng vạch chuẩn 70%, không cần nhấn đè căn mực.',
+    price: 280000,
     type: 'permanent',
   },
 ];

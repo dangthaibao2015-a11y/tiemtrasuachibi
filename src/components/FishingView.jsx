@@ -890,39 +890,21 @@ export default function FishingView({
           <FishSprite speciesId="puffer" size={36} shadow flip />
         </div>
 
-        {/* Bóng cá mục tiêu (nhấp giả sẽ lượn ra 1 xíu rồi nhấp tiếp) + Vương miện 👑 nằm đúng trên vây lưng cá */}
+        {/* Bóng cá mục tiêu (nhấp giả sẽ lượn ra 1 xíu rồi nhấp tiếp) */}
         {(stage === 'waiting' || stage === 'bite' || stage === 'landing') && activeFish && (
           <div
             style={{
-              position: 'relative',
               position: 'absolute',
               left: `${(targetFishX / 380) * 100}%`,
               top: `${(targetFishY / 245) * 100}%`,
               transform: `translate(-50%, -50%) rotate(${isLanding ? Math.sin(tick * 1.8) * 18 : 0}deg) scale(${isLanding ? 1.18 : 1})`,
               pointerEvents: 'none',
               transition: 'left 0.14s ease-out, top 0.14s ease-out',
-              width: targetSize,
-              height: Math.round(targetSize * 0.85),
             }}
           >
-            {activeFish.isCrown && (
-              <div
-                style={{
-                  position: 'absolute',
-                  left: '54%',
-                  top: '14%',
-                  transform: 'translate(-50%, -85%)',
-                  fontSize: isDesktop ? 15 : 12,
-                  lineHeight: 1,
-                  filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.5))',
-                  zIndex: 3,
-                }}
-              >
-                👑
-              </div>
-            )}
             <FishSprite speciesId={activeFish.speciesId} size={targetSize} shadow />
           </div>
+        )}
         )}
 
         {/* 3 CHỖ NGỒI NGANG TRÊN BỜ: TRÁI (0) - GIỮA (1) - PHẢI (2), TỐI ĐA 3 NGƯỜI/BỜ */}

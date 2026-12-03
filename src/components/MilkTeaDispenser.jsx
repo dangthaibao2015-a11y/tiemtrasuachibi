@@ -6,6 +6,7 @@ export default function MilkTeaDispenser({
   unlocked,
   tankLeft,
   activePouring,
+  autoPour = false,
   highlightHint = false,
   onStartPour,
   onStopPour,
@@ -22,7 +23,7 @@ export default function MilkTeaDispenser({
         onPointerDown={(e) => {
           if (!unlocked || isEmpty) return;
           e.preventDefault();
-          onStartPour(flavor.id);
+          onStartPour(flavor.id, autoPour);
         }}
         onPointerUp={onStopPour}
         onPointerLeave={onStopPour}
@@ -90,7 +91,7 @@ export default function MilkTeaDispenser({
             fontWeight: 800,
           }}
         >
-          {unlocked ? (isEmpty ? 'Hết!' : activePouring ? 'Đang rót' : `Đè rót (${tankLeft})`) : `Ngày ${flavor.unlockDay}`}
+          {unlocked ? (isEmpty ? 'Hết!' : activePouring ? 'Đang rót' : autoPour ? `Bấm rót 70% (${tankLeft})` : `Đè rót (${tankLeft})`) : `Ngày ${flavor.unlockDay}`}
         </div>
       </button>
 

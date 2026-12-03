@@ -620,25 +620,29 @@ export default function App() {
   }, [phase, urbanAlert]);
 
   useEffect(() => {
-    if (phase !== 'playing' || queue.length >= GAME_CONSTANTS.MAX_QUEUE_SIZE) return;
+    if (phase !== 'playing') return;
+    // Phút thứ 3 (elapsed 120s..180s trong ca 300s -> timeLeft 120..180) là giờ cao điểm; ngoài ra điềm đạm để có lúc nghỉ tay
+    const isRushMinute3 = timeLeft <= 180 && timeLeft >= 120;
+    const capForNow = isRushMinute3 ? GAME_CONSTANTS.MAX_QUEUE_SIZE : 2;
+    if (queue.length >= capForNow) return;
+
     const priceInfo = evaluatePriceRatio(avgMenuRatio);
     let delay = Math.round(priceInfo.spawnMs * (weather?.spawnFactor || 1));
-    if (!game.hasSign) delay *= 1.3;
-    if (game.trendingBuff > 0) delay *= 0.72;
-    if (game.trendingBuff < 0 || avgRating < 3.2) delay *= 1.3;
+    if (!game.hasSign) delay *= 1.35;
+    if (game.trendingBuff > 0) delay *= 0.8;
+    if (game.trendingBuff < 0 || avgRating < 3.2) delay *= 1.4;
 
-    const actualDelay =
-      queue.length === 0
-        ? priceInfo.tier === 'skyhigh'
-          ? Math.round(delay * 0.75)
-          : Math.max(900, Math.round(delay * 0.4))
-        : priceInfo.tier === 'skyhigh'
-        ? Math.round(delay * 1.2)
-        : Math.max(3800, Math.round(delay * 1.45));
+    const actualDelay = isRushMinute3
+      ? queue.length === 0
+        ? Math.max(1500, Math.round(delay * 0.65))
+        : Math.max(3600, Math.round(delay * 1.15))
+      : queue.length === 0
+      ? Math.max(4200, Math.round(delay * 1.45))
+      : Math.max(8500, Math.round(delay * 2.2));
 
     const t = setTimeout(() => spawnCustomer(), actualDelay);
     return () => clearTimeout(t);
-  }, [avgMenuRatio, avgRating, game.hasSign, game.trendingBuff, phase, queue.length, spawnCustomer]);
+  }, [avgMenuRatio, avgRating, game.hasSign, game.trendingBuff, phase, queue.length, spawnCustomer, timeLeft, weather?.spawnFactor]);
 
   useEffect(() => {
     if (phase !== 'playing' || queue.length === 0) return;
@@ -674,32 +678,46 @@ export default function App() {
     return () => clearInterval(t);
   }, [addReview, phase, queue.length, resetOrderSession]);
 
+  const autoPourTargetRef = useRef(null);
+
   useEffect(() => {
     if (!isPouring || phase !== 'playing') {
       if (pourRafRef.current) cancelAnimationFrame(pourRafRef.current);
       pourLastTsRef.current = null;
       return;
     }
-    const speedPerSec = game.upgrades.smooth_tap ? 35 : 52;
+    const targetCap = autoPourTargetRef.current !== null ? autoPourTargetRef.current : 100;
+    const speedPerSec = autoPourTargetRef.current !== null ? 95 : game.upgrades.smooth_tap ? 35 : 52;
     const step = (ts) => {
       if (!pourLastTsRef.current) pourLastTsRef.current = ts;
       const dt = (ts - pourLastTsRef.current) / 1000;
       pourLastTsRef.current = ts;
+      let reachedAutoTarget = false;
       setPourLevel((prev) => {
-        const next = Math.min(100, prev + speedPerSec * dt);
+        const next = Math.min(targetCap, prev + speedPerSec * dt);
         pourTickCounterRef.current += 1;
         if (pourTickCounterRef.current % 6 === 0) sound.playPourTick(next);
+        if (autoPourTargetRef.current !== null && next >= targetCap) {
+          reachedAutoTarget = true;
+          sound.playTingTing();
+        }
         return next;
       });
+      if (reachedAutoTarget) {
+        autoPourTargetRef.current = null;
+        setIsPouring(false);
+        return;
+      }
       pourRafRef.current = requestAnimationFrame(step);
     };
     pourRafRef.current = requestAnimationFrame(step);
     return () => { if (pourRafRef.current) cancelAnimationFrame(pourRafRef.current); };
   }, [game.upgrades.smooth_tap, isPouring, phase]);
 
-  const handleStartPour = (flavorId) => {
+  const handleStartPour = (flavorId, isAuto = false) => {
     if ((game.tankLevels[flavorId] || 0) <= 0) return;
     setCupFlavor(flavorId);
+    autoPourTargetRef.current = isAuto && game.upgrades.auto_pour_70 ? GAME_CONSTANTS.TARGET_POUR_IDEAL : null;
     setIsPouring(true);
     if (!usedTankForCurrentCupRef.current) {
       usedTankForCurrentCupRef.current = true;
@@ -1596,7 +1614,7 @@ export default function App() {
                     textAlign: 'center',
                   }}
                 >
-                  👇 Nhấn ĐÈ vào bình nước bên dưới để rót (tới vạch 70%)
+                  {game.upgrades.auto_pour_70 ? '⚡ Máy rót tự động đang bật: Bấm 1 lần tự cân đúng 70%!' : '👇 Nhấn ĐÈ vào bình nước bên dưới để rót (tới vạch 70%)'}
                 </div>
 
                 <div style={{ display: 'flex', gap: 4, marginBottom: 5 }}>
@@ -1637,6 +1655,7 @@ export default function App() {
                         unlocked={Boolean(game.unlockedFlavors[f.id])}
                         tankLeft={game.tankLevels[f.id] ?? GAME_CONSTANTS.TANK_MAX_USES}
                         activePouring={isPouring && cupFlavor === f.id}
+                        autoPour={Boolean(game.upgrades.auto_pour_70)}
                         highlightHint={Boolean(activeDrink && pourLevel === 0 && activeDrink.wantFlavor === f.id)}
                         onStartPour={handleStartPour}
                         onStopPour={() => setIsPouring(false)}
@@ -1908,7 +1927,7 @@ export default function App() {
                 tankLevels: nextTanks,
                 unlockedToppings: nextTops,
                 stock: nextStock,
-                upgrades: { transfer_speaker: true, smooth_tap: true },
+                upgrades: { transfer_speaker: true, smooth_tap: true, auto_pour_70: true },
               };
             });
           }}
