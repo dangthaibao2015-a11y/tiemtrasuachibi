@@ -46,6 +46,7 @@ import {
   checkNeonHealth,
   getSavedSessionUser,
   setSavedSessionUser,
+  syncNeighbors,
   syncSaveToNeon,
 } from './utils/neonClient';
 import { sound } from './utils/sound';
@@ -174,6 +175,52 @@ export default function App() {
     const iv = setInterval(() => setWeather(getCurrentWeather()), 60000);
     return () => clearInterval(iv);
   }, []);
+
+  // Gửi tín hiệu online (heartbeat) mỗi 30s để hàng xóm biết mình đang online & làm gì
+  useEffect(() => {
+    if (!username || !neonReady) return;
+    const activity = showGambling
+      ? 'Đang ở sới Đỏ Đen'
+      : showGarden
+      ? 'Đang làm vườn & nấu bếp'
+      : phase === 'fishing'
+      ? 'Đang đi câu cá'
+      : phase === 'playing'
+      ? 'Đang bán trà sữa'
+      : 'Đang chuẩn bị mở quán';
+    const beat = () => {
+      syncNeighbors(username, { action: 'heartbeat', fromUser: username, activity }).catch(() => {});
+    };
+    beat();
+    const iv = setInterval(beat, 30000);
+    return () => clearInterval(iv);
+  }, [neonReady, phase, showGambling, showGarden, username]);
+
+  // Khách đi ngang (NPC) tự động ghé mua đồ trên Sạp trước cửa mỗi 15-25s (chạy cả khi đóng bảng Vườn)
+  useEffect(() => {
+    const stallList = game.garden?.stall || [];
+    if (!username || stallList.length === 0) return;
+    const delayMs = 15000 + Math.floor(Math.random() * 10000);
+    const t = setTimeout(() => {
+      const picked = stallList[Math.floor(Math.random() * stallList.length)];
+      if (!picked) return;
+      sound.playTingTing();
+      setGame((prev) => {
+        const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+        if (!(g.stall || []).some((x) => x.uid === picked.uid)) return prev;
+        return {
+          ...prev,
+          money: prev.money + Number(picked.price || 0),
+          garden: {
+            ...g,
+            stall: (g.stall || []).filter((x) => x.uid !== picked.uid),
+          },
+        };
+      });
+      setStatusBanner(`🛍️ Khách đi ngang vừa mua ${picked.icon} ${picked.name} trên Sạp trước cửa (+${formatVND(picked.price)})!`);
+    }, delayMs);
+    return () => clearTimeout(t);
+  }, [game.garden?.stall, username]);
 
   useEffect(() => {
     checkNeonHealth().then((h) => setNeonReady(Boolean(h && h.ok)));

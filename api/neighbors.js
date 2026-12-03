@@ -27,6 +27,19 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       const body = parseJsonBody(req);
       const action = String(body.action || '');
+      if (action === 'heartbeat') {
+        const u = String(body.fromUser || body.username || '').trim().toLowerCase();
+        const act = String(body.activity || 'Đang mở quán').slice(0, 60);
+        if (u) {
+          await sql`
+            UPDATE shop_users
+            SET game_state = jsonb_set(COALESCE(game_state, '{}'::jsonb), '{activity}', ${JSON.stringify(act)}::jsonb, true),
+                updated_at = NOW()
+            WHERE username = ${u}
+          `;
+        }
+        return res.status(200).json({ ok: true });
+      }
       const fromUser = String(body.fromUser || '').trim().toLowerCase();
       const toUser = String(body.toUser || '').trim().toLowerCase();
 
@@ -178,7 +191,7 @@ export default async function handler(req, res) {
 
     const qUser = String((req.query && req.query.username) || '').trim().toLowerCase();
     const rows = await sql`
-      SELECT username, shop_name, day, money, rating_sum, rating_count, game_state
+      SELECT username, shop_name, day, money, rating_sum, rating_count, game_state, updated_at
       FROM shop_users
       ORDER BY updated_at DESC
       LIMIT 30
@@ -206,6 +219,9 @@ export default async function handler(req, res) {
       stolenItem,
       neighbors: rows.map((r) => {
         const st = r.game_state && typeof r.game_state === 'object' ? r.game_state : {};
+        const lastMs = r.updated_at ? new Date(r.updated_at).getTime() : 0;
+        const diffSec = Math.max(0, Math.floor((Date.now() - lastMs) / 1000));
+        const isOnline = diffSec <= 120;
         return {
           username: r.username,
           shopName: r.shop_name,
@@ -219,8 +235,11 @@ export default async function handler(req, res) {
           garden: st.garden || null,
           flavorPrices: st.flavorPrices || {},
           unlockedFlavors: st.unlockedFlavors || { classic: true },
+          isOnline,
+          lastSeenSec: diffSec,
+          activity: String(st.activity || 'Đang mở quán'),
         };
-      }),
+      }).sort((a, b) => Number(b.isOnline) - Number(a.isOnline) || a.lastSeenSec - b.lastSeenSec),
       logs: logRows.map((l) => ({
         id: l.id,
         fromUser: l.from_user,

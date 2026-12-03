@@ -37,6 +37,129 @@ export default function ChibiAvatar({
       : 'rotate(4 60 90)'
     : undefined;
 
+  if (pose === 'back_sitting') {
+    const leanBack = reeling ? 'translate(0 3) scale(1.03)' : undefined;
+    return (
+      <svg
+        viewBox="0 0 120 136"
+        width={size}
+        height={Math.round(size * 1.13)}
+        style={{ display: 'block' }}
+        role="img"
+        aria-label="Nhân vật Chibi nhìn từ sau lưng"
+      >
+        {/* Bóng đổ trên bờ cỏ */}
+        <ellipse cx="60" cy="126" rx="32" ry="7" fill="rgba(15,23,42,0.22)" />
+
+        <g transform={leanBack}>
+          {/* Tay phải vươn ra phía trước cầm cần câu */}
+          <path d="M80 92 Q96 86 102 74" fill="none" stroke={shirtColor} strokeWidth="10" strokeLinecap="round" />
+          <circle cx="102" cy="74" r="5" fill={skin} stroke="#431407" strokeWidth="2" />
+          {/* Tay trái vịn nhẹ */}
+          <path d="M40 92 Q28 96 26 105" fill="none" stroke={shirtColor} strokeWidth="9.5" strokeLinecap="round" />
+
+          {/* Lưng áo / Full Bộ nhìn từ phía sau */}
+          {isPrincess || isRoyal ? (
+            <g>
+              <path d="M36 82 L84 82 L96 116 Q60 122 24 116 Z" fill={shirtColor} stroke="#431407" strokeWidth="2.8" strokeLinejoin="round" />
+              <path d="M30 110 Q60 117 90 110" fill="none" stroke={accentColor} strokeWidth="3.2" strokeDasharray="6 4" />
+              {/* Nơ to thắt sau lưng váy */}
+              <polygon points="50,94 60,99 50,104" fill={accentColor} stroke="#431407" strokeWidth="1.5" />
+              <polygon points="70,94 60,99 70,104" fill={accentColor} stroke="#431407" strokeWidth="1.5" />
+              <circle cx="60" cy="99" r="3.8" fill={accentColor} stroke="#431407" strokeWidth="1.4" />
+            </g>
+          ) : isAoDai ? (
+            <path d="M38 82 L82 82 L86 118 L34 118 Z" fill={shirtColor} stroke="#431407" strokeWidth="2.8" strokeLinejoin="round" />
+          ) : (
+            <g>
+              <path d="M34 106 C36 80, 84 80, 86 106 Z" fill={shirtColor} stroke="#431407" strokeWidth="2.8" strokeLinejoin="round" />
+              {/* Mũ hoodie sau lưng */}
+              {av.top === 'hoodie_cool' && !hasFullSet && (
+                <path d="M42 82 Q60 96 78 82" fill={accentColor} stroke="#431407" strokeWidth="2" />
+              )}
+              {/* Dây cột tạp dề sau lưng */}
+              {av.top === 'apron_shop' && !hasFullSet && (
+                <path d="M40 98 Q60 103 80 98" fill="none" stroke="#fff7ed" strokeWidth="3" strokeLinecap="round" />
+              )}
+            </g>
+          )}
+
+          {/* Cánh thiên thần sau lưng */}
+          {av.hat === 'angel_wings' && (
+            <g opacity="0.96">
+              <path d="M46 86 C16 66, 6 90, 24 102 C18 108, 34 109, 48 98 Z" fill="#ffffff" stroke="#93c5fd" strokeWidth="2.2" />
+              <path d="M74 86 C104 66, 114 90, 96 102 C102 108, 86 109, 72 98 Z" fill="#ffffff" stroke="#93c5fd" strokeWidth="2.2" />
+            </g>
+          )}
+
+          {/* Tai hai bên & Cổ */}
+          <rect x="54" y="75" width="12" height="10" rx="4" fill={skin} />
+          <circle cx="28" cy="54" r="5.5" fill={skin} stroke="#431407" strokeWidth="2.2" />
+          <circle cx="92" cy="54" r="5.5" fill={skin} stroke="#431407" strokeWidth="2.2" />
+
+          {/* Sau đầu & Kiểu tóc nhìn từ phía sau */}
+          {av.hairStyle === 'pigtails' && (
+            <g>
+              <circle cx="20" cy="62" r="13" fill={hair} stroke="#431407" strokeWidth="2.5" />
+              <circle cx="100" cy="62" r="13" fill={hair} stroke="#431407" strokeWidth="2.5" />
+            </g>
+          )}
+          <circle cx="60" cy="50" r="32" fill={hair} stroke="#431407" strokeWidth="3" />
+          {av.hairStyle === 'long' && (
+            <path d="M28 52 C24 80, 28 102, 40 108 L80 108 C92 102, 96 80, 92 52 Z" fill={hair} stroke="#431407" strokeWidth="2.6" />
+          )}
+          {av.hairStyle === 'bob' && (
+            <path d="M29 52 C27 72, 32 82, 42 86 L78 86 C88 82, 93 72, 91 52 Z" fill={hair} stroke="#431407" strokeWidth="2.6" />
+          )}
+          {av.hairStyle === 'spiky' && (
+            <path d="M32 34 L42 14 L54 26 L62 10 L72 26 L84 16 L88 36 Z" fill={hair} stroke="#431407" strokeWidth="2.4" strokeLinejoin="round" />
+          )}
+
+          {/* Nón nhìn từ sau */}
+          {av.hat === 'cap' && (
+            <g>
+              <path d="M34 36 C36 14, 84 14, 86 36 Z" fill={shirtColor} stroke="#431407" strokeWidth="2.5" />
+              <rect x="52" y="31" width="16" height="5" rx="2" fill="#e2e8f0" stroke="#431407" strokeWidth="1.5" />
+            </g>
+          )}
+          {av.hat === 'straw' && (
+            <g>
+              <polygon points="60,8 20,32 100,32" fill="#fde047" stroke="#92400e" strokeWidth="2.5" strokeLinejoin="round" />
+              <line x1="34" y1="26" x2="86" y2="26" stroke="#dc2626" strokeWidth="3" />
+            </g>
+          )}
+          {av.hat === 'cat_ears' && (
+            <g>
+              <polygon points="34,28 42,8 52,23" fill={hair} stroke="#431407" strokeWidth="2.3" strokeLinejoin="round" />
+              <polygon points="86,28 78,8 68,23" fill={hair} stroke="#431407" strokeWidth="2.3" strokeLinejoin="round" />
+            </g>
+          )}
+          {av.hat === 'crown' && (
+            <polygon points="42,22 46,8 54,16 60,5 66,16 74,8 78,22" fill="#facc15" stroke="#92400e" strokeWidth="2.2" strokeLinejoin="round" />
+          )}
+
+          {/* Giọt mồ hôi sau gáy khi mệt */}
+          {sweating && (
+            <path d="M88 38 Q93 46 88 51 Q83 46 88 38 Z" fill="#38bdf8" stroke="#0284c7" strokeWidth="1.4" />
+          )}
+        </g>
+
+        {/* MẶT SAU GHẾ XẾP CÂU CÁ (nằm đè lên phần lưng dưới đúng góc nhìn từ sau) */}
+        <g>
+          {/* Khung chân ghế chữ X */}
+          <line x1="36" y1="104" x2="84" y2="128" stroke="#475569" strokeWidth="3.6" strokeLinecap="round" />
+          <line x1="84" y1="104" x2="36" y2="128" stroke="#475569" strokeWidth="3.6" strokeLinecap="round" />
+          {/* Hai thanh đứng tựa lưng */}
+          <line x1="36" y1="86" x2="36" y2="125" stroke="#334155" strokeWidth="3.6" strokeLinecap="round" />
+          <line x1="84" y1="86" x2="84" y2="125" stroke="#334155" strokeWidth="3.6" strokeLinecap="round" />
+          {/* Tấm vải tựa lưng ghế */}
+          <rect x="34" y="88" width="52" height="22" rx="5" fill="#2563eb" stroke="#0f172a" strokeWidth="2.2" />
+          <line x1="42" y1="95" x2="78" y2="95" stroke="#60a5fa" strokeWidth="2" strokeLinecap="round" />
+        </g>
+      </svg>
+    );
+  }
+
   return (
     <svg
       viewBox="0 0 120 136"

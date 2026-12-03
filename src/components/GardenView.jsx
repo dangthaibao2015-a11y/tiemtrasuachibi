@@ -3,7 +3,6 @@ import {
   GARDEN_CONSTANTS,
   GARDEN_SEEDS,
   KITCHEN_RECIPES,
-  TOPPINGS,
   createInitialGardenState,
   formatVND,
 } from '../data/gameConfig';
@@ -12,10 +11,9 @@ import { sound } from '../utils/sound';
 // Vẽ cây 3 giai đoạn trực quan trên ô đất: 1. Mầm -> 2. Lớn chưa có trái -> 3. Có trái chín
 function PlantVisual({ seed, progressPct }) {
   if (!seed) {
-    return <div style={{ fontSize: 11, color: '#a16207', fontWeight: 700 }}>Đất trống</div>;
+    return <div style={{ fontSize: 11, color: '#fde68a', fontWeight: 700 }}>+ Trồng cây</div>;
   }
   if (progressPct < 35) {
-    // Giai đoạn 1: Mầm non
     return (
       <svg viewBox="0 0 60 54" width="52" height="46">
         <ellipse cx="30" cy="46" rx="16" ry="5" fill="#78350f" opacity="0.45" />
@@ -26,7 +24,6 @@ function PlantVisual({ seed, progressPct }) {
     );
   }
   if (progressPct < 100) {
-    // Giai đoạn 2: Cây lớn xum xuê nhưng chưa có trái
     return (
       <svg viewBox="0 0 60 54" width="52" height="46">
         <ellipse cx="30" cy="48" rx="18" ry="5" fill="#78350f" opacity="0.45" />
@@ -37,7 +34,6 @@ function PlantVisual({ seed, progressPct }) {
       </svg>
     );
   }
-  // Giai đoạn 3: Cây có trái chín rực rỡ (rung rinh)
   return (
     <div className="chibi-float" style={{ position: 'relative', width: 52, height: 46, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <svg viewBox="0 0 60 54" width="52" height="46" style={{ position: 'absolute', inset: 0 }}>
@@ -58,13 +54,17 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
     ? garden.kitchenSlots
     : createInitialGardenState().kitchenSlots;
 
-  const [subTab, setSubTab] = useState('farm'); // 'farm' | 'kitchen' | 'shop' | 'stall'
-  const [tool, setTool] = useState('harvest'); // 'harvest' | 'plant' | 'water' | 'fertilizer'
+  const [subTab, setSubTab] = useState('farm'); // 'farm' | 'storage' | 'kitchen' | 'shop' | 'stall'
+  const [tool, setTool] = useState('plant'); // 'plant' | 'harvest' | 'water' | 'fertilizer'
   const [selectedSeedId, setSelectedSeedId] = useState('cabbage');
   const [isSwiping, setIsSwiping] = useState(false);
   const [activeStoveId, setActiveStoveId] = useState(null);
   const [nowMs, setNowMs] = useState(Date.now());
-  const [msg, setMsg] = useState('Chọn công cụ bên dưới rồi bấm hoặc KÉO LƯỚT qua các ô đất để gặt như lúa!');
+  const [toast, setToast] = useState({ type: 'info', text: 'Chọn hạt giống bên dưới rồi bấm vào ô đất trống để trồng, hoặc kéo lướt để gặt!' });
+
+  const showToast = (text, type = 'success') => {
+    setToast({ type, text });
+  };
 
   useEffect(() => {
     const iv = setInterval(() => setNowMs(Date.now()), 1000);
@@ -86,7 +86,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
     const seed = GARDEN_SEEDS.find((s) => s.id === pot.seedId);
     const isReady = Boolean(seed && pot.readyAt <= Date.now());
 
-    // Nếu đang ở chế độ Gặt hoặc bấm thẳng vào cây đã chín
+    // 1. Nếu cây đã chín -> gặt ngay (kể cả đang chọn gieo hạt hay liềm)
     if (isReady && (tool === 'harvest' || tool === 'plant')) {
       const gain = Math.max(1, seed.harvestQty - (pot.stolenCount || 0));
       sound.playWin();
@@ -101,16 +101,17 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
           },
         };
       });
-      setMsg(`🌾 Xoẹt! Gặt được +${gain} ${seed.icon} ${seed.name}!`);
+      showToast(`🌾 Gặt được +${gain} ${seed.icon} ${seed.name} vào Kho!`, 'success');
       return;
     }
 
-    if (tool === 'plant' && !seed) {
+    // 2. Nếu ô đất trống -> trồng hạt đang chọn (cho phép bấm trực tiếp ô trống để trồng luôn)
+    if (!seed && (tool === 'plant' || tool === 'harvest')) {
       const pick = GARDEN_SEEDS.find((s) => s.id === selectedSeedId);
       if (!pick) return;
       if ((garden.seeds?.[pick.id] || 0) <= 0) {
         sound.playFail();
-        setMsg(`Hết hạt ${pick.name}! Qua tab Cửa hàng mua thêm nhé.`);
+        showToast(`❌ Hết hạt giống ${pick.icon} ${pick.name}! Qua tab "🛒 Shop" để mua thêm nhé.`, 'error');
         return;
       }
       sound.playTopping();
@@ -129,10 +130,11 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
           },
         };
       });
-      setMsg(`🌱 Đã gieo ${pick.icon} ${pick.name} vào ô #${pot.id + 1}!`);
+      showToast(`🌱 Đã gieo ${pick.icon} ${pick.name} vào Ô #${pot.id + 1} (chín sau ${pick.growSec}s)!`, 'success');
       return;
     }
 
+    // 3. Tưới nước
     if (tool === 'water' && seed && !isReady && !pot.watered) {
       sound.playIce();
       onUpdateGame((prev) => {
@@ -149,12 +151,17 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
           },
         };
       });
-      setMsg(`💧 Đã tưới ô #${pot.id + 1}!`);
+      showToast(`💧 Đã tưới nước Ô #${pot.id + 1} (giảm 15% thời gian chín)!`, 'success');
       return;
     }
 
+    // 4. Bón phân
     if (tool === 'fertilizer' && seed && !isReady) {
-      if ((garden.fertilizer || 0) <= 0) { sound.playFail(); setMsg('Hết phân bón rồi!'); return; }
+      if ((garden.fertilizer || 0) <= 0) {
+        sound.playFail();
+        showToast('❌ Hết phân bón! Qua tab "🛒 Shop" mua thêm nhé.', 'error');
+        return;
+      }
       sound.playWin();
       onUpdateGame((prev) => {
         const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
@@ -172,11 +179,10 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
           },
         };
       });
-      setMsg(`✨ Đã bón phân ô #${pot.id + 1}!`);
+      showToast(`✨ Đã bón phân Ô #${pot.id + 1} (giảm hơn nửa thời gian)!`, 'success');
     }
   };
 
-  // Kéo ngón tay / chuột lướt qua các ô đất để gặt/tưới/gieo hàng loạt
   const handleTouchMoveGrid = (e) => {
     if (!isSwiping) return;
     const touch = e.touches?.[0];
@@ -189,13 +195,15 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
     }
   };
 
-  // Nhà Bếp: bắt đầu nấu 1 công thức trên ô bếp đang chọn
   const handleStartCook = (recipe) => {
-    if (activeStoveId === null) return;
+    if (activeStoveId === null) {
+      showToast('Hãy bấm "➕ Chọn món" ở một ô bếp trống trước!', 'error');
+      return;
+    }
     const canCook = Object.entries(recipe.ingredients).every(([sid, need]) => (garden.harvested?.[sid] || 0) >= need);
     if (!canCook) {
       sound.playFail();
-      setMsg(`Thiếu nguyên liệu từ vườn để nấu ${recipe.name}!`);
+      showToast(`❌ Thiếu nguyên liệu trong Kho để nấu ${recipe.name}!`, 'error');
       return;
     }
     sound.playTopping();
@@ -212,7 +220,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
       return { ...prev, garden: { ...g, harvested: nextHarv, kitchenSlots: slots } };
     });
     setActiveStoveId(null);
-    setMsg(`🔥 Đang nấu ${recipe.icon} ${recipe.name} trên Bếp #${activeStoveId + 1} (${recipe.cookSec}s)!`);
+    showToast(`🔥 Đang nấu ${recipe.icon} ${recipe.name} trên Bếp #${activeStoveId + 1} (${recipe.cookSec}s)!`, 'success');
   };
 
   const handleCollectCooked = (slot) => {
@@ -238,18 +246,21 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
           garden: { ...g, dogFood: (g.dogFood || 0) + recipe.outputQty, kitchenSlots: nextSlots },
         };
       }
-      // stall_item -> đưa thẳng lên Sạp trước cửa hoặc kho
       const stallItem = { uid: `cook_${Date.now()}`, seedId: 'cabbage', name: recipe.name, icon: recipe.icon, price: recipe.stallPrice };
       return {
         ...prev,
         garden: { ...g, stall: [...(g.stall || []), stallItem].slice(0, GARDEN_CONSTANTS.MAX_STALL_SLOTS), kitchenSlots: nextSlots },
       };
     });
-    setMsg(`✅ Đã lấy ${recipe.icon} ${recipe.name} ra khỏi bếp!`);
+    showToast(`✅ Đã lấy ${recipe.icon} ${recipe.name} ra khỏi bếp!`, 'success');
   };
 
   const handleUnlockStove = (slotId) => {
-    if (money < 150000) { sound.playFail(); setMsg('Cần 150.000đ để mở thêm Bếp #3!'); return; }
+    if (money < 150000) {
+      sound.playFail();
+      showToast('❌ Không đủ 150.000đ để mở khóa Bếp #3!', 'error');
+      return;
+    }
     sound.playWin();
     onUpdateGame((prev) => {
       const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
@@ -258,43 +269,92 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
       );
       return { ...prev, money: prev.money - 150000, garden: { ...g, kitchenSlots: nextSlots } };
     });
-    setMsg('🔥 Đã mở khóa Bếp nấu #3!');
+    showToast('✅ Đã mở khóa Bếp nấu #3 (-150.000đ)!', 'success');
   };
 
   const handlePutOnStall = (seed) => {
     if ((garden.harvested?.[seed.id] || 0) <= 0) return;
-    if ((garden.stall || []).length >= GARDEN_CONSTANTS.MAX_STALL_SLOTS) { sound.playFail(); setMsg('Sạp trước cửa đã đầy!'); return; }
+    if ((garden.stall || []).length >= GARDEN_CONSTANTS.MAX_STALL_SLOTS) {
+      sound.playFail();
+      showToast(`❌ Sạp trước cửa đã đầy (${GARDEN_CONSTANTS.MAX_STALL_SLOTS}/${GARDEN_CONSTANTS.MAX_STALL_SLOTS} ô)!`, 'error');
+      return;
+    }
     sound.playTopping();
     const item = { uid: `stall_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`, seedId: seed.id, name: seed.name, icon: seed.icon, price: seed.stallPrice };
     onUpdateGame((prev) => {
       const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
-      return { ...prev, garden: { ...g, harvested: { ...g.harvested, [seed.id]: Math.max(0, (g.harvested?.[seed.id] || 0) - 1) }, stall: [...(g.stall || []), item] } };
+      return {
+        ...prev,
+        garden: {
+          ...g,
+          harvested: { ...g.harvested, [seed.id]: Math.max(0, (g.harvested?.[seed.id] || 0) - 1) },
+          stall: [...(g.stall || []), item],
+        },
+      };
     });
+    showToast(`🏪 Đã bày ${seed.icon} ${seed.name} (${formatVND(seed.stallPrice)}) ra Sạp trước cửa!`, 'success');
+  };
+
+  const handleRemoveFromStall = (uid) => {
+    const target = (garden.stall || []).find((x) => x.uid === uid);
+    if (!target) return;
+    sound.playTopping();
+    onUpdateGame((prev) => {
+      const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+      return {
+        ...prev,
+        garden: {
+          ...g,
+          harvested: { ...g.harvested, [target.seedId]: (g.harvested?.[target.seedId] || 0) + 1 },
+          stall: (g.stall || []).filter((x) => x.uid !== uid),
+        },
+      };
+    });
+    showToast(`📦 Đã thu ${target.icon} ${target.name} về lại Kho!`, 'info');
   };
 
   const harvestedCount = Object.values(garden.harvested || {}).reduce((s, v) => s + Number(v || 0), 0);
+  const totalSeedsCount = Object.values(garden.seeds || {}).reduce((s, v) => s + Number(v || 0), 0);
 
   return (
     <div style={overlayStyle} onPointerUp={() => setIsSwiping(false)} onTouchEnd={() => setIsSwiping(false)}>
       <div style={modalStyle} className="pop-in">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 17.5, color: '#166534' }}>🪴 Nông Trại & Nhà Bếp</h2>
             <div style={{ fontSize: 11, color: '#15803d' }}>
-              {weather?.label} · Phân: <strong>x{garden.fertilizer || 0}</strong> · {garden.hasDog ? `🐕 Boss Corgi (🦴 x${garden.dogFood || 0})` : 'Chưa có chó'}
+              Quỹ: <strong>{formatVND(money)}</strong> · {weather?.short} · Phân: <strong>x{garden.fertilizer || 0}</strong> {garden.hasDog ? `· 🐕 (🦴 x${garden.dogFood || 0})` : ''}
             </div>
           </div>
           <button onClick={onClose} style={closeBtn}>Đóng ✕</button>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4, marginBottom: 9 }}>
-          <button onClick={() => setSubTab('farm')} style={{ ...tabBtn, background: subTab === 'farm' ? '#16a34a' : '#dcfce7', color: subTab === 'farm' ? '#fff' : '#166534' }}>🌱 Vườn</button>
-          <button onClick={() => setSubTab('kitchen')} style={{ ...tabBtn, background: subTab === 'kitchen' ? '#ea580c' : '#ffedd5', color: subTab === 'kitchen' ? '#fff' : '#9a3412' }}>🏠 Nhà Bếp</button>
-          <button onClick={() => setSubTab('shop')} style={{ ...tabBtn, background: subTab === 'shop' ? '#16a34a' : '#dcfce7', color: subTab === 'shop' ? '#fff' : '#166534' }}>🛒 Hạt & Chó</button>
-          <button onClick={() => setSubTab('stall')} style={{ ...tabBtn, background: subTab === 'stall' ? '#16a34a' : '#dcfce7', color: subTab === 'stall' ? '#fff' : '#166534' }}>🏪 Sạp ({(garden.stall || []).length}/6)</button>
+        {/* THANH THÔNG BÁO NỔI NGAY ĐẦU KHUNG (MUA ĐỒ / TRỒNG / GẶT) */}
+        <div
+          style={{
+            marginBottom: 8,
+            padding: '7px 10px',
+            borderRadius: 9,
+            background: toast.type === 'error' ? '#fee2e2' : toast.type === 'success' ? '#dcfce7' : '#fef9c3',
+            border: `1.5px solid ${toast.type === 'error' ? '#ef4444' : toast.type === 'success' ? '#22c55e' : '#eab308'}`,
+            color: toast.type === 'error' ? '#b91c1c' : toast.type === 'success' ? '#166534' : '#854d0e',
+            fontSize: 11.5,
+            fontWeight: 800,
+          }}
+        >
+          {toast.text}
         </div>
 
-        {/* TAB 1: VƯỜN NÔNG TRẠI (3 GIAI ĐOẠN + KÉO GẶT NHƯ LÚA) */}
+        {/* 5 TAB: Vườn | Kho | Bếp | Shop | Sạp */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4, marginBottom: 9 }}>
+          <button onClick={() => setSubTab('farm')} style={{ ...tabBtn, background: subTab === 'farm' ? '#16a34a' : '#dcfce7', color: subTab === 'farm' ? '#fff' : '#166534' }}>🌱 Vườn</button>
+          <button onClick={() => setSubTab('storage')} style={{ ...tabBtn, background: subTab === 'storage' ? '#0284c7' : '#e0f2fe', color: subTab === 'storage' ? '#fff' : '#0369a1' }}>📦 Kho ({harvestedCount})</button>
+          <button onClick={() => setSubTab('kitchen')} style={{ ...tabBtn, background: subTab === 'kitchen' ? '#ea580c' : '#ffedd5', color: subTab === 'kitchen' ? '#fff' : '#9a3412' }}>🏠 Bếp</button>
+          <button onClick={() => setSubTab('shop')} style={{ ...tabBtn, background: subTab === 'shop' ? '#16a34a' : '#dcfce7', color: subTab === 'shop' ? '#fff' : '#166534' }}>🛒 Shop</button>
+          <button onClick={() => setSubTab('stall')} style={{ ...tabBtn, background: subTab === 'stall' ? '#16a34a' : '#dcfce7', color: subTab === 'stall' ? '#fff' : '#166534' }}>🏪 Sạp ({(garden.stall || []).length})</button>
+        </div>
+
+        {/* TAB 1: VƯỜN NÔNG TRẠI (LUÔN HIỆN KHAY CHỌN HẠT GIỐNG + 3 GIAI ĐOẠN + KÉO GẶT) */}
         {subTab === 'farm' && (
           <div>
             <div
@@ -309,7 +369,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, fontSize: 11, fontWeight: 800, color: '#14532d' }}>
-                <span>🌾 Giữ & kéo lướt qua các ô để gặt/tưới nhanh!</span>
+                <span>🌾 Bấm ô trống để trồng, giữ kéo lướt để gặt/tưới!</span>
                 {garden.hasDog && <span>🐕 Gâu!</span>}
               </div>
 
@@ -357,11 +417,53 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
               </div>
             </div>
 
+            {/* Khay chọn hạt giống LUÔN HIỂN THỊ rõ ràng */}
+            <div style={{ background: '#ffffff', border: '1.5px solid #86efac', borderRadius: 10, padding: 7, marginBottom: 7 }}>
+              <div style={{ fontSize: 11, fontWeight: 800, color: '#166534', marginBottom: 5 }}>
+                🌱 Chọn hạt giống muốn trồng (Tổng hạt: {totalSeedsCount}):
+              </div>
+              <div style={{ display: 'flex', gap: 5, overflowX: 'auto', paddingBottom: 3 }}>
+                {GARDEN_SEEDS.map((s) => {
+                  const qty = garden.seeds?.[s.id] || 0;
+                  const active = selectedSeedId === s.id;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedSeedId(s.id);
+                        setTool('plant');
+                        showToast(`Đã chọn hạt ${s.icon} ${s.name} (còn x${qty}) — bấm vào ô đất trống để gieo!`, 'info');
+                      }}
+                      style={{
+                        padding: '5px 8px',
+                        borderRadius: 8,
+                        border: active ? '2px solid #16a34a' : '1px solid #cbd5e1',
+                        background: active ? '#dcfce7' : qty > 0 ? '#f8fafc' : '#f1f5f9',
+                        color: qty > 0 ? '#14532d' : '#94a3b8',
+                        fontSize: 10.5,
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 4,
+                      }}
+                    >
+                      <span>{s.icon}</span>
+                      <span>{s.name}</span>
+                      <span style={{ color: qty > 0 ? '#15803d' : '#dc2626' }}>x{qty}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Thanh công cụ nông trại */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 5, marginBottom: 6 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 5 }}>
               {[
-                { id: 'harvest', label: '🌾 Liềm gặt' },
                 { id: 'plant', label: '🌱 Gieo hạt' },
+                { id: 'harvest', label: '🌾 Liềm gặt' },
                 { id: 'water', label: '💧 Tưới' },
                 { id: 'fertilizer', label: `✨ Phân (${garden.fertilizer || 0})` },
               ].map((t) => (
@@ -384,95 +486,89 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                 </button>
               ))}
             </div>
-
-            {tool === 'plant' && (
-              <div style={{ display: 'flex', gap: 4, overflowX: 'auto', paddingBottom: 4 }}>
-                {GARDEN_SEEDS.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setSelectedSeedId(s.id)}
-                    style={{
-                      padding: '4px 7px',
-                      borderRadius: 8,
-                      border: selectedSeedId === s.id ? '2px solid #16a34a' : '1px solid #bbf7d0',
-                      background: selectedSeedId === s.id ? '#dcfce7' : '#fff',
-                      fontSize: 11,
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                      flexShrink: 0,
-                    }}
-                  >
-                    {s.icon} x{garden.seeds?.[s.id] || 0}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         )}
 
-        {/* TAB 2: NHÀ BẾP ẤM CÚNG (3 Ô BẾP + SỔ CÔNG THỨC) */}
+        {/* TAB 2: XEM KHO NÔNG SẢN & VẬT TƯ */}
+        {subTab === 'storage' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 330, overflowY: 'auto' }}>
+            <div style={{ background: '#fff', border: '1.5px solid #bae6fd', borderRadius: 10, padding: 8 }}>
+              <div style={{ fontWeight: 900, fontSize: 12.5, color: '#0369a1', marginBottom: 6 }}>
+                🧺 Nông sản đã thu hoạch ({harvestedCount}):
+              </div>
+              {harvestedCount === 0 ? (
+                <div style={{ fontSize: 11.5, color: '#64748b', textAlign: 'center', padding: 10 }}>
+                  Kho nông sản đang trống! Hãy ra Vườn trồng & thu hoạch nhé.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                  {GARDEN_SEEDS.filter((s) => (garden.harvested?.[s.id] || 0) > 0).map((s) => (
+                    <div key={s.id} style={rowStyle}>
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: 12 }}>{s.icon} {s.name} — <strong style={{ color: '#15803d' }}>x{garden.harvested[s.id]}</strong></div>
+                        <div style={{ fontSize: 10.5, color: '#475569' }}>Giá bày Sạp: {formatVND(s.stallPrice)}</div>
+                      </div>
+                      <div style={{ display: 'flex', gap: 4 }}>
+                        <button onClick={() => setSubTab('kitchen')} style={{ ...buyBtn, background: '#ea580c' }}>🏠 Nấu</button>
+                        <button onClick={() => handlePutOnStall(s)} style={{ ...buyBtn, background: '#16a34a' }}>🏪 Bày Sạp</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div style={{ background: '#fff', border: '1.5px solid #bbf7d0', borderRadius: 10, padding: 8 }}>
+              <div style={{ fontWeight: 900, fontSize: 12.5, color: '#166534', marginBottom: 6 }}>
+                🎒 Hạt giống & Vật tư đang có:
+              </div>
+              <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 6 }}>
+                <span style={pillBadge}>✨ Phân bón: x{garden.fertilizer || 0}</span>
+                <span style={pillBadge}>🐕 Boss Corgi: {garden.hasDog ? 'Đã có' : 'Chưa có'}</span>
+                <span style={pillBadge}>🦴 Thức ăn chó: x{garden.dogFood || 0}</span>
+              </div>
+              <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                {GARDEN_SEEDS.map((s) => (
+                  <span key={s.id} style={{ ...pillBadge, background: (garden.seeds?.[s.id] || 0) > 0 ? '#dcfce7' : '#f1f5f9' }}>
+                    {s.icon} {s.name}: <strong>x{garden.seeds?.[s.id] || 0}</strong>
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: NHÀ BẾP ẤM CÚNG */}
         {subTab === 'kitchen' && (
           <div>
-            {/* Khung căn bếp pastel */}
-            <div
-              style={{
-                background: 'linear-gradient(180deg, #fef3c7 0%, #fed7aa 100%)',
-                border: '2.5px solid #c2410c',
-                borderRadius: 14,
-                padding: 10,
-                marginBottom: 8,
-              }}
-            >
-              {/* Kệ gia vị trên tường */}
+            <div style={{ background: 'linear-gradient(180deg, #fef3c7 0%, #fed7aa 100%)', border: '2.5px solid #c2410c', borderRadius: 14, padding: 10, marginBottom: 8 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '4px solid #9a3412', paddingBottom: 5, marginBottom: 10 }}>
                 <span style={{ fontSize: 12, fontWeight: 900, color: '#7c2d12' }}>🏠 Góc Bếp Nhà Làm</span>
                 <span style={{ fontSize: 14 }}>🧂 🍯 🫖 🥣</span>
               </div>
 
-              {/* Mặt bàn bếp gồm 3 ô bếp nấu */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 7 }}>
                 {kitchenSlots.map((slot) => {
                   const rec = KITCHEN_RECIPES.find((r) => r.id === slot.recipeId);
                   const rem = rec ? Math.max(0, Math.ceil((slot.doneAt - nowMs) / 1000)) : 0;
                   const isDone = Boolean(rec && rem <= 0);
-
                   return (
-                    <div
-                      key={slot.id}
-                      style={{
-                        background: !slot.unlocked ? '#e2e8f0' : isDone ? '#fef9c3' : '#fff7ed',
-                        border: activeStoveId === slot.id ? '2.5px solid #ea580c' : isDone ? '2.5px solid #eab308' : '2px solid #fdba74',
-                        borderRadius: 12,
-                        padding: 8,
-                        textAlign: 'center',
-                        minHeight: 106,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'space-between',
-                      }}
-                    >
+                    <div key={slot.id} style={{ background: !slot.unlocked ? '#e2e8f0' : isDone ? '#fef9c3' : '#fff7ed', border: activeStoveId === slot.id ? '2.5px solid #ea580c' : isDone ? '2.5px solid #eab308' : '2px solid #fdba74', borderRadius: 12, padding: 8, textAlign: 'center', minHeight: 102, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                       <div style={{ fontSize: 10, fontWeight: 800, color: '#9a3412' }}>Bếp #{slot.id + 1}</div>
                       {!slot.unlocked ? (
                         <>
                           <div style={{ fontSize: 22 }}>🔒</div>
-                          <button onClick={() => handleUnlockStove(slot.id)} style={{ padding: '4px', borderRadius: 6, border: 'none', background: '#ea580c', color: '#fff', fontSize: 10, fontWeight: 800, cursor: 'pointer' }}>
-                            Mở (150k)
-                          </button>
+                          <button onClick={() => handleUnlockStove(slot.id)} style={{ padding: '4px', borderRadius: 6, border: 'none', background: '#ea580c', color: '#fff', fontSize: 10, fontWeight: 800, cursor: 'pointer' }}>Mở (150k)</button>
                         </>
                       ) : !rec ? (
                         <>
                           <div style={{ fontSize: 24 }}>🍳</div>
-                          <button onClick={() => setActiveStoveId(slot.id)} style={{ padding: '4px', borderRadius: 6, border: 'none', background: '#16a34a', color: '#fff', fontSize: 10, fontWeight: 800, cursor: 'pointer' }}>
-                            ➕ Chọn món
-                          </button>
+                          <button onClick={() => setActiveStoveId(slot.id)} style={{ padding: '4px', borderRadius: 6, border: 'none', background: '#16a34a', color: '#fff', fontSize: 10, fontWeight: 800, cursor: 'pointer' }}>➕ Chọn món</button>
                         </>
                       ) : isDone ? (
                         <>
                           <div className="chibi-float" style={{ fontSize: 26 }}>{rec.icon}</div>
-                          <button onClick={() => handleCollectCooked(slot)} style={{ padding: '4px', borderRadius: 6, border: 'none', background: '#eab308', color: '#422006', fontSize: 10.5, fontWeight: 900, cursor: 'pointer' }}>
-                            ✅ Lấy món
-                          </button>
+                          <button onClick={() => handleCollectCooked(slot)} style={{ padding: '4px', borderRadius: 6, border: 'none', background: '#eab308', color: '#422006', fontSize: 10.5, fontWeight: 900, cursor: 'pointer' }}>✅ Lấy món</button>
                         </>
                       ) : (
                         <>
@@ -486,7 +582,6 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
               </div>
             </div>
 
-            {/* Sổ công thức nấu ăn */}
             <div style={{ fontSize: 11.5, fontWeight: 800, color: '#7c2d12', marginBottom: 5 }}>
               📖 Sổ Công Thức {activeStoveId !== null ? `(Đang chọn Bếp #${activeStoveId + 1})` : '(Bấm "➕ Chọn món" trên bếp trống)'}:
             </div>
@@ -499,13 +594,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                       <div style={{ fontWeight: 800, fontSize: 12 }}>{r.icon} {r.name} ({r.cookSec}s)</div>
                       <div style={{ fontSize: 10.5, color: '#475569' }}>{r.desc}</div>
                     </div>
-                    <button
-                      disabled={activeStoveId === null || !hasIng}
-                      onClick={() => handleStartCook(r)}
-                      style={{ ...buyBtn, background: hasIng && activeStoveId !== null ? '#ea580c' : '#94a3b8' }}
-                    >
-                      🔥 Nấu
-                    </button>
+                    <button disabled={activeStoveId === null || !hasIng} onClick={() => handleStartCook(r)} style={{ ...buyBtn, background: hasIng && activeStoveId !== null ? '#ea580c' : '#94a3b8' }}>🔥 Nấu</button>
                   </div>
                 );
               })}
@@ -513,19 +602,28 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
           </div>
         )}
 
-        {/* TAB 3: MUA HẠT GIỐNG, PHÂN BÓN & CHÓ */}
+        {/* TAB 4: SHOP HẠT GIỐNG, PHÂN BÓN & CHÓ (CÓ THÔNG BÁO RÕ RÀNG KHI MUA) */}
         {subTab === 'shop' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 290, overflowY: 'auto' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 300, overflowY: 'auto' }}>
             <div style={rowStyle}>
               <div>
-                <div style={{ fontWeight: 800, fontSize: 12 }}>✨ Phân bón siêu tốc (+{GARDEN_CONSTANTS.FERTILIZER_PACK_QTY} bao)</div>
+                <div style={{ fontWeight: 800, fontSize: 12 }}>✨ Phân bón siêu tốc (+{GARDEN_CONSTANTS.FERTILIZER_PACK_QTY} bao) <span style={{ color: '#15803d' }}>(Đang có: x{garden.fertilizer || 0})</span></div>
                 <div style={{ fontSize: 10.5, color: '#475569' }}>Giảm hơn 50% thời gian chín của cây.</div>
               </div>
               <button
                 onClick={() => {
-                  if (money < GARDEN_CONSTANTS.FERTILIZER_PACK_PRICE) { sound.playFail(); return; }
+                  if (money < GARDEN_CONSTANTS.FERTILIZER_PACK_PRICE) {
+                    sound.playFail();
+                    showToast(`❌ Không đủ ${formatVND(GARDEN_CONSTANTS.FERTILIZER_PACK_PRICE)} để mua phân bón!`, 'error');
+                    return;
+                  }
                   sound.playTingTing();
-                  onUpdateGame((prev) => ({ ...prev, money: prev.money - GARDEN_CONSTANTS.FERTILIZER_PACK_PRICE, garden: { ...createInitialGardenState(), ...(prev.garden || {}), fertilizer: (prev.garden?.fertilizer || 0) + GARDEN_CONSTANTS.FERTILIZER_PACK_QTY } }));
+                  onUpdateGame((prev) => ({
+                    ...prev,
+                    money: prev.money - GARDEN_CONSTANTS.FERTILIZER_PACK_PRICE,
+                    garden: { ...createInitialGardenState(), ...(prev.garden || {}), fertilizer: (prev.garden?.fertilizer || 0) + GARDEN_CONSTANTS.FERTILIZER_PACK_QTY },
+                  }));
+                  showToast(`✅ Đã mua +${GARDEN_CONSTANTS.FERTILIZER_PACK_QTY} bao phân bón (-${formatVND(GARDEN_CONSTANTS.FERTILIZER_PACK_PRICE)})!`, 'success');
                 }}
                 style={buyBtn}
               >
@@ -541,9 +639,18 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
               {!garden.hasDog ? (
                 <button
                   onClick={() => {
-                    if (money < GARDEN_CONSTANTS.DOG_PRICE) { sound.playFail(); return; }
+                    if (money < GARDEN_CONSTANTS.DOG_PRICE) {
+                      sound.playFail();
+                      showToast(`❌ Cần ${formatVND(GARDEN_CONSTANTS.DOG_PRICE)} để rước Boss Corgi!`, 'error');
+                      return;
+                    }
                     sound.playWin();
-                    onUpdateGame((prev) => ({ ...prev, money: prev.money - GARDEN_CONSTANTS.DOG_PRICE, garden: { ...createInitialGardenState(), ...(prev.garden || {}), hasDog: true, dogFood: 3 } }));
+                    onUpdateGame((prev) => ({
+                      ...prev,
+                      money: prev.money - GARDEN_CONSTANTS.DOG_PRICE,
+                      garden: { ...createInitialGardenState(), ...(prev.garden || {}), hasDog: true, dogFood: 3 },
+                    }));
+                    showToast(`✅ Đã rước Boss Corgi giữ vườn kèm 3 🦴 (-${formatVND(GARDEN_CONSTANTS.DOG_PRICE)})!`, 'success');
                   }}
                   style={{ ...buyBtn, background: '#ea580c' }}
                 >
@@ -552,9 +659,18 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
               ) : (
                 <button
                   onClick={() => {
-                    if (money < GARDEN_CONSTANTS.DOG_FOOD_PRICE) { sound.playFail(); return; }
+                    if (money < GARDEN_CONSTANTS.DOG_FOOD_PRICE) {
+                      sound.playFail();
+                      showToast(`❌ Không đủ ${formatVND(GARDEN_CONSTANTS.DOG_FOOD_PRICE)} mua thức ăn chó!`, 'error');
+                      return;
+                    }
                     sound.playTingTing();
-                    onUpdateGame((prev) => ({ ...prev, money: prev.money - GARDEN_CONSTANTS.DOG_FOOD_PRICE, garden: { ...createInitialGardenState(), ...(prev.garden || {}), dogFood: (prev.garden?.dogFood || 0) + GARDEN_CONSTANTS.DOG_FOOD_QTY } }));
+                    onUpdateGame((prev) => ({
+                      ...prev,
+                      money: prev.money - GARDEN_CONSTANTS.DOG_FOOD_PRICE,
+                      garden: { ...createInitialGardenState(), ...(prev.garden || {}), dogFood: (prev.garden?.dogFood || 0) + GARDEN_CONSTANTS.DOG_FOOD_QTY },
+                    }));
+                    showToast(`✅ Đã mua +${GARDEN_CONSTANTS.DOG_FOOD_QTY} 🦴 thức ăn cho Boss Corgi (-${formatVND(GARDEN_CONSTANTS.DOG_FOOD_PRICE)})!`, 'success');
                   }}
                   style={{ ...buyBtn, background: '#d97706' }}
                 >
@@ -566,12 +682,18 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
             {GARDEN_SEEDS.map((s) => (
               <div key={s.id} style={rowStyle}>
                 <div>
-                  <div style={{ fontWeight: 800, fontSize: 12 }}>{s.icon} {s.name} ({s.growSec}s)</div>
+                  <div style={{ fontWeight: 800, fontSize: 12 }}>
+                    {s.icon} {s.name} ({s.growSec}s) <span style={{ color: '#15803d' }}>(Có: x{garden.seeds?.[s.id] || 0})</span>
+                  </div>
                   <div style={{ fontSize: 10.5, color: '#475569' }}>{s.desc}</div>
                 </div>
                 <button
                   onClick={() => {
-                    if (money < s.seedPrice) { sound.playFail(); return; }
+                    if (money < s.seedPrice) {
+                      sound.playFail();
+                      showToast(`❌ Không đủ ${formatVND(s.seedPrice)} để mua hạt ${s.name}!`, 'error');
+                      return;
+                    }
                     sound.playTingTing();
                     onUpdateGame((prev) => {
                       const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
@@ -579,6 +701,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                     });
                     setSelectedSeedId(s.id);
                     setTool('plant');
+                    showToast(`✅ Đã mua +2 hạt ${s.icon} ${s.name} (-${formatVND(s.seedPrice)})!`, 'success');
                   }}
                   style={buyBtn}
                 >
@@ -589,11 +712,11 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
           </div>
         )}
 
-        {/* TAB 4: SẠP TRƯỚC CỬA */}
+        {/* TAB 5: SẠP TRƯỚC CỬA (KHÁCH ĐI NGANG TỰ MUA + NÚT THU VỀ) */}
         {subTab === 'stall' && (
           <div>
-            <div style={{ fontSize: 11.5, fontWeight: 800, color: '#166534', marginBottom: 5 }}>
-              Kho nông sản ({harvestedCount}) — bấm bày ra Sạp trước cửa:
+            <div style={{ fontSize: 11.5, color: '#166534', marginBottom: 6 }}>
+              🛍️ Khách đi ngang (NPC) sẽ tự động ghé mua đồ trên Sạp mỗi 15–25 giây (kể cả khi bạn đóng bảng Vườn ra bán trà sữa), hoặc hàng xóm qua thăm mua trực tiếp!
             </div>
             <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 8 }}>
               {GARDEN_SEEDS.filter((s) => (garden.harvested?.[s.id] || 0) > 0).map((s) => (
@@ -602,30 +725,34 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                 </button>
               ))}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-              {(garden.stall || []).map((item) => (
-                <div key={item.uid} style={{ background: '#fff', border: '1.5px solid #86efac', borderRadius: 10, padding: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <div style={{ fontWeight: 800, fontSize: 12 }}>{item.icon} {item.name}</div>
-                    <div style={{ fontSize: 11, color: '#15803d', fontWeight: 800 }}>{formatVND(item.price)}</div>
+            {(garden.stall || []).length === 0 ? (
+              <div style={{ textAlign: 'center', padding: 14, fontSize: 12, color: '#64748b' }}>Sạp trước cửa đang trống!</div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                {(garden.stall || []).map((item) => (
+                  <div key={item.uid} style={{ background: '#fff', border: '1.5px solid #86efac', borderRadius: 10, padding: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
+                    <div>
+                      <div style={{ fontWeight: 800, fontSize: 12 }}>{item.icon} {item.name}</div>
+                      <div style={{ fontSize: 11, color: '#15803d', fontWeight: 800 }}>{formatVND(item.price)}</div>
+                    </div>
+                    <button onClick={() => handleRemoveFromStall(item.uid)} style={{ padding: '4px 7px', borderRadius: 6, border: 'none', background: '#cbd5e1', color: '#334155', fontSize: 10, fontWeight: 800, cursor: 'pointer' }}>
+                      Thu về
+                    </button>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
-
-        <div style={{ marginTop: 8, padding: '7px 10px', borderRadius: 8, background: '#dcfce7', border: '1px solid #86efac', fontSize: 11.5, fontWeight: 700, color: '#166534' }}>
-          📢 {msg}
-        </div>
       </div>
     </div>
   );
 }
 
 const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 60 };
-const modalStyle = { width: '100%', maxWidth: 500, maxHeight: '90vh', overflowY: 'auto', background: '#f0fdf4', border: '3px solid #22c55e', borderRadius: 16, padding: 13, boxShadow: '0 20px 45px rgba(0,0,0,0.3)' };
+const modalStyle = { width: '100%', maxWidth: 500, maxHeight: '92vh', overflowY: 'auto', background: '#f0fdf4', border: '3px solid #22c55e', borderRadius: 16, padding: 13, boxShadow: '0 20px 45px rgba(0,0,0,0.3)' };
 const closeBtn = { padding: '5px 10px', borderRadius: 8, border: '1px solid #86efac', background: '#dcfce7', color: '#166534', fontWeight: 700, cursor: 'pointer' };
-const tabBtn = { padding: '7px 3px', borderRadius: 9, border: 'none', fontWeight: 800, fontSize: 11, cursor: 'pointer' };
+const tabBtn = { padding: '7px 2px', borderRadius: 9, border: 'none', fontWeight: 800, fontSize: 10.5, cursor: 'pointer' };
 const rowStyle = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, background: '#fff', border: '1px solid #bbf7d0', borderRadius: 10, padding: '7px 9px' };
 const buyBtn = { padding: '5px 9px', borderRadius: 8, border: 'none', background: '#16a34a', color: '#fff', fontWeight: 800, fontSize: 11, cursor: 'pointer', whiteSpace: 'nowrap' };
+const pillBadge = { background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: 8, padding: '3px 7px', fontSize: 11, color: '#0f172a' };

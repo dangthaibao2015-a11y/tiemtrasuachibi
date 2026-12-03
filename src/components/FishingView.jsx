@@ -171,8 +171,8 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
     });
 
     const fish = pickFish(rodObj, baitObj, weather);
-    const targetX = 115 + Math.round(Math.random() * 95);
-    const targetY = 110 + Math.round(Math.random() * 48);
+    const targetX = 135 + Math.round(Math.random() * 95);
+    const targetY = 98 + Math.round(Math.random() * 48);
     setBobberPos({ x: targetX, y: targetY });
     setActiveFish(fish);
     setNibblePulse(0);
@@ -424,13 +424,13 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
   const curBobX = bobberPos.x + struggleX;
   const curBobY = bobberPos.y + struggleY;
 
-  // Rod starts from Chibi's hands sitting on chair at bottom-right
-  const rodBaseX = 312;
-  const rodBaseY = 188;
-  const rodMidX = stage === 'reeling' ? 276 : 292;
-  const rodMidY = stage === 'reeling' ? 142 : 148;
-  const rodTipX = stage === 'reeling' ? 250 : stage === 'casting' ? 232 : 266;
-  const rodTipY = stage === 'reeling' ? 130 + Math.sin(tick * 0.8) * 6 : 112;
+  // Cần câu vươn từ tay phải của Chibi (ngồi nhìn từ sau lưng) chéo thẳng ra giữa hồ
+  const rodBaseX = 278;
+  const rodBaseY = 204;
+  const rodMidX = stage === 'reeling' ? 254 : 264;
+  const rodMidY = stage === 'reeling' ? 148 : 154;
+  const rodTipX = stage === 'reeling' ? 228 : stage === 'casting' ? 210 : 244;
+  const rodTipY = stage === 'reeling' ? 132 + Math.sin(tick * 0.8) * 7 : 108;
   const rodColor = rodObj.id === 'golden' ? '#facc15' : rodObj.id === 'carbon' ? '#1e293b' : '#b45309';
 
   const ambient1X = 45 + ((tick * 0.65) % 245);
@@ -537,34 +537,31 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
             />
           ))}
 
-          {/* Bờ đất phủ cỏ xanh góc dưới bên phải (nơi Chibi ngồi ghế xếp) */}
-          <path d="M242 245 Q265 186 318 182 L380 176 L380 245 Z" fill="#854d0e" stroke="#451a03" strokeWidth="2.5" />
-          <path d="M254 222 Q278 184 322 180 L380 175 L380 202 Q325 206 270 226 Z" fill="#4ade80" />
-          {/* Đá nhỏ & Xô đựng cá bên cạnh chân ghế */}
-          <ellipse cx="272" cy="222" rx="10" ry="5" fill="#94a3b8" stroke="#475569" strokeWidth="1.5" />
-          <g transform="translate(278, 198)">
-            <polygon points="3,4 19,4 16,20 6,20" fill="#38bdf8" stroke="#0369a1" strokeWidth="2" />
-            <ellipse cx="11" cy="4" rx="8" ry="2.5" fill="#bae6fd" stroke="#0369a1" strokeWidth="1.5" />
-            {(fishing.bucket || []).length > 0 && <text x="11" y="4" textAnchor="middle" fontSize="9">🐟</text>}
+          {/* Bờ đất phủ cỏ xanh trải ngang ở tiền cảnh (góc nhìn thứ 3 từ sau lưng ra hồ) */}
+          <path d="M0 202 Q115 190 230 194 T380 198 L380 245 L0 245 Z" fill="#854d0e" stroke="#451a03" strokeWidth="2.4" />
+          <path d="M0 198 Q115 186 230 190 T380 194 L380 218 Q230 212 115 215 T0 220 Z" fill="#4ade80" />
+          {/* Vài bụi cỏ & Xô đựng cá đặt cạnh ghế xếp */}
+          <ellipse cx="195" cy="216" rx="9" ry="4.5" fill="#94a3b8" stroke="#475569" strokeWidth="1.4" />
+          <g transform="translate(298, 200)">
+            <polygon points="3,4 21,4 18,22 6,22" fill="#38bdf8" stroke="#0369a1" strokeWidth="2" />
+            <ellipse cx="12" cy="4" rx="9" ry="2.8" fill="#bae6fd" stroke="#0369a1" strokeWidth="1.5" />
+            {(fishing.bucket || []).length > 0 && <text x="12" y="4" textAnchor="middle" fontSize="9.5">🐟</text>}
           </g>
 
-          {/* DÙ CHE NẮNG / MƯA cắm ngay sau lưng ghế xếp (nếu đã mua & trang bị) */}
+          {/* DÙ CHE NẮNG / MƯA cắm bên phải ghế xếp (hơi chếch phải để không che tầm nhìn ra phao) */}
           {umbrellaObj.id !== 'none' && (
-            <g>
-              {/* Cán dù cắm xuống đất */}
-              <line x1="358" y1="196" x2="348" y2="114" stroke="#475569" strokeWidth="3.8" strokeLinecap="round" />
+            <g opacity="0.93">
+              <line x1="334" y1="212" x2="322" y2="122" stroke="#475569" strokeWidth="3.8" strokeLinecap="round" />
               {umbrellaObj.id === 'basic' ? (
-                /* Dù vỉa hè sọc đỏ-trắng */
                 <g>
-                  <path d="M294 128 Q348 86 394 124 Z" fill="#ef4444" stroke="#7f1d1d" strokeWidth="2.2" />
-                  <path d="M316 125 Q348 92 364 123 Z" fill="#ffffff" />
+                  <path d="M272 136 Q322 94 374 132 Z" fill="#ef4444" stroke="#7f1d1d" strokeWidth="2.2" />
+                  <path d="M294 134 Q322 100 342 132 Z" fill="#ffffff" />
                 </g>
               ) : (
-                /* Dù chống UV cao cấp rộng pastel */
                 <g>
-                  <path d="M284 126 Q346 78 400 122 Z" fill="#38bdf8" stroke="#0369a1" strokeWidth="2.4" />
-                  <path d="M310 124 Q346 84 374 122 Z" fill="#fef08a" opacity="0.88" />
-                  <circle cx="347" cy="96" r="4" fill="#facc15" />
+                  <path d="M262 134 Q322 86 380 130 Z" fill="#38bdf8" stroke="#0369a1" strokeWidth="2.4" />
+                  <path d="M288 132 Q322 92 350 130 Z" fill="#fef08a" opacity="0.88" />
+                  <circle cx="322" cy="103" r="4" fill="#facc15" />
                 </g>
               )}
             </g>
@@ -661,18 +658,17 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
           </div>
         )}
 
-        {/* CHIBI NGỒI GHẾ XẾP TRÊN BỜ ĐẤT (góc dưới bên phải) */}
-        <div style={{ position: 'absolute', right: 8, bottom: 6, pointerEvents: 'none' }}>
+        {/* CHIBI NGỒI GHẾ XẾP NHÌN TỪ ĐẰNG SAU LƯNG (góc nhìn thứ 3 hướng ra hồ) */}
+        <div style={{ position: 'absolute', right: '18%', bottom: 2, pointerEvents: 'none' }}>
           {eatBubble && (
-            <div className="pop-in" style={{ position: 'absolute', top: -24, right: 6, whiteSpace: 'nowrap', background: '#fff', border: '2px solid #f97316', borderRadius: 10, padding: '2px 7px', fontSize: 10.5, fontWeight: 900, color: '#9a3412', boxShadow: '0 3px 8px rgba(0,0,0,0.2)' }}>
+            <div className="pop-in" style={{ position: 'absolute', top: -24, right: 0, whiteSpace: 'nowrap', background: '#fff', border: '2px solid #f97316', borderRadius: 10, padding: '2px 7px', fontSize: 10.5, fontWeight: 900, color: '#9a3412', boxShadow: '0 3px 8px rgba(0,0,0,0.2)' }}>
               {eatBubble}
             </div>
           )}
           <ChibiAvatar
             avatar={avatar}
-            size={78}
-            flip
-            pose="sitting"
+            size={84}
+            pose="back_sitting"
             reeling={stage === 'reeling'}
             sweating={stamina < 40}
           />

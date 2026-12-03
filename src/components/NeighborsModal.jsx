@@ -4,6 +4,15 @@ import { syncChat, syncNeighbors } from '../utils/neonClient';
 import { sound } from '../utils/sound';
 import ChibiAvatar from './ChibiAvatar';
 
+function formatLastSeen(sec) {
+  if (sec < 60) return 'vừa xong';
+  const m = Math.floor(sec / 60);
+  if (m < 60) return `${m} phút trước`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} giờ trước`;
+  return `${Math.floor(h / 24)} ngày trước`;
+}
+
 export default function NeighborsModal({
   currentUsername,
   currentShopName,
@@ -141,7 +150,13 @@ export default function NeighborsModal({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                     <ChibiAvatar avatar={n.avatar} size={46} />
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 800, fontSize: 12.5, color: '#431407' }}>{n.shopName} <span style={{ color: '#9a3412', fontSize: 10.5 }}>@{n.username}</span></div>
+                      <div style={{ fontWeight: 800, fontSize: 12.5, color: '#431407', display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+                        <span>{n.isOnline ? '🟢' : '⚪'} {n.shopName}</span>
+                        <span style={{ color: '#9a3412', fontSize: 10.5 }}>@{n.username}</span>
+                      </div>
+                      <div style={{ fontSize: 10, fontWeight: 700, color: n.isOnline ? '#15803d' : '#64748b' }}>
+                        {n.isOnline ? `Online · ${n.activity || 'Đang mở quán'}` : `Offline · ${formatLastSeen(n.lastSeenSec || 0)}`}
+                      </div>
                       <div style={{ fontSize: 10.5, color: '#78350f' }}>N.{n.day} · ⭐ {Number(n.avgRating || 5).toFixed(1)} · ✨ {calculateElegance(n.avatar, n.fishing)}đ · ❤️ {n.likes || 0}</div>
                     </div>
                   </div>
@@ -180,7 +195,9 @@ export default function NeighborsModal({
                 </div>
 
                 <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontSize: 10, fontWeight: 800, color: '#15803d', background: '#dcfce7', borderRadius: 99, padding: '1px 6px', marginBottom: 2 }}>🧋 Đang mở quán</div>
+                  <div style={{ fontSize: 10, fontWeight: 800, color: activeHost.isOnline ? '#15803d' : '#475569', background: activeHost.isOnline ? '#dcfce7' : '#e2e8f0', borderRadius: 99, padding: '1px 6px', marginBottom: 2 }}>
+                    {activeHost.isOnline ? `🟢 ${activeHost.activity || 'Đang mở quán'}` : `⚪ Offline (${formatLastSeen(activeHost.lastSeenSec || 0)})`}
+                  </div>
                   <ChibiAvatar avatar={activeHost.avatar} size={72} flip />
                   <div style={{ background: '#9a3412', color: '#fef08a', fontSize: 10, fontWeight: 900, padding: '3px 10px', borderRadius: 6, marginTop: -8, position: 'relative' }}>
                     QUẦY @{activeHost.username}
