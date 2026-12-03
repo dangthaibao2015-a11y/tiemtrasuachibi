@@ -1241,7 +1241,6 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
           </div>
         </div>
       )}
-      </div>
 
       {baitCount <= 0 && (
         <div
