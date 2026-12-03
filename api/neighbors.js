@@ -214,6 +214,7 @@ export default async function handler(req, res) {
           avgRating: r.rating_count > 0 ? Number(r.rating_sum) / Number(r.rating_count) : 5.0,
           likes: Number(st.likes || 0),
           avatar: st.avatar || null,
+          fishing: st.fishing || null,
           aquarium: Array.isArray(st.aquarium) ? st.aquarium : [],
           garden: st.garden || null,
           flavorPrices: st.flavorPrices || {},

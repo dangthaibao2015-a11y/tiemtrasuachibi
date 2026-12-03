@@ -539,6 +539,58 @@ export const FISH_SPECIES = [
   { id: 'whale', name: 'Cá Voi Xanh Chibi', icon: '🐳', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 680000, minWeight: 80.0, maxWeight: 180.0, difficulty: 4 },
 ];
 
+export const FISHING_UMBRELLAS = [
+  {
+    id: 'none',
+    name: 'Không dùng dù',
+    icon: '🚫',
+    price: 0,
+    drainReduction: 0,
+    elegance: 0,
+    desc: 'Ngồi câu trực tiếp dưới trời nắng/mưa.',
+  },
+  {
+    id: 'basic',
+    name: 'Dù Vỉa Hè Sọc Đỏ',
+    icon: '⛱️',
+    price: 150000,
+    drainReduction: 0.4,
+    elegance: 0,
+    desc: 'Giảm 40% tốc độ kiệt sức khi trời Nắng gắt hoặc Mưa rào.',
+  },
+  {
+    id: 'uv_pro',
+    name: 'Dù Chống UV Cao Cấp',
+    icon: '🏖️',
+    price: 380000,
+    drainReduction: 0.65,
+    elegance: 5,
+    desc: 'Giảm 65% tốc độ kiệt sức khi Nắng/Mưa & cộng +5 điểm Thanh lịch!',
+  },
+];
+
+export const FISHING_SNACKS = [
+  { id: 'water', name: 'Nước suối lạnh', icon: '💧', price: 10000, restore: 6, soundText: 'Ực ực... Mát quá!', desc: 'Rẻ, chống khát tạm thời (+6% thể lực).' },
+  { id: 'lemon_tea', name: 'Trà chanh giã tay', icon: '🍋', price: 25000, restore: 10, sunnyRestore: 12, soundText: 'Chua ngọt sảng khoái!', desc: '+10% thể lực (+12% khi trời Nắng gắt).' },
+  { id: 'rice_paper', name: 'Bánh tráng trộn', icon: '🌯', price: 25000, restore: 10, soundText: 'Măm măm... Cuốn thật!', desc: 'Món quốc dân nhâm nhi bờ hồ (+10% thể lực).' },
+  { id: 'sausage', name: 'Lạp xưởng nướng đá', icon: '🌭', price: 30000, restore: 12, soundText: 'Thơm lừng luôn!', desc: 'Hot trend thơm lừng (+12% thể lực).' },
+  { id: 'milktea_full', name: 'Trà sữa Full Topping', icon: '🧋', price: 35000, restore: 13, soundText: 'Đậm vị chủ quán!', desc: 'Uống vào tỉnh táo (+13% thể lực).' },
+  { id: 'fishball', name: 'Cá viên chiên mắm tỏi', icon: '🍢', price: 35000, restore: 13, soundText: 'Ngon nhức nách!', desc: 'Ăn vặt ngồi chill (+13% thể lực).' },
+  { id: 'fried_chicken', name: 'Gà rán giòn rụm', icon: '🍗', price: 45000, restore: 16, soundText: 'Giòn rụm no bụng!', desc: 'No bụng hồi sức tốt (+16% thể lực).' },
+  { id: 'spicy_noodle', name: 'Mì cay cấp độ 7', icon: '🍜', price: 55000, restore: 18, rainyRestore: 20, sunnyRestore: 12, soundText: 'Xuýt xoa... Đã quá!', desc: '+18% (+20% trời Mưa, +12% trời Nắng).' },
+];
+
+export const FISHING_STAMINA = {
+  MAX: 100,
+  MIN_FORCE_HOME: 20,
+  MAX_SNACKS_PER_SESSION: 3,
+  BASE_DRAIN_PER_SEC: {
+    cool: 0.27,
+    sunny: 0.55,
+    rainy: 0.40,
+  },
+};
+
 export function createInitialFishingState() {
   return {
     ownedRods: {
@@ -551,6 +603,13 @@ export function createInitialFishingState() {
       super: 0,
     },
     equippedBait: 'normal',
+    ownedUmbrellas: {
+      none: true,
+    },
+    equippedUmbrella: 'none',
+    snacks: {
+      water: 1,
+    },
     bucket: [],
     encyclopedia: {},
   };
@@ -616,6 +675,47 @@ export const GARDEN_CONSTANTS = {
   DOG_FOOD_QTY: 5,
 };
 
+export const BASE_ELEGANCE = 20;
+
+export const FASHION_CATALOG = {
+  tops: [
+    { id: 'tshirt_basic', name: 'Áo thun thường', icon: '👕', color: '#f97316', accent: '#fff7ed', price: 0, elegance: 2, free: true },
+    { id: 'apron_shop', name: 'Tạp dề chủ quán', icon: '🧋', color: '#ea580c', accent: '#fffbeb', price: 60000, elegance: 5 },
+    { id: 'shirt_white', name: 'Sơ mi trắng thanh lịch', icon: '👔', color: '#f8fafc', accent: '#334155', price: 85000, elegance: 7 },
+    { id: 'hoodie_cool', name: 'Áo Hoodie năng động', icon: '🧥', color: '#3b82f6', accent: '#dbeafe', price: 140000, elegance: 10 },
+    { id: 'sweater_pastel', name: 'Áo Len Pastel', icon: '🧶', color: '#f472b6', accent: '#fdf2f8', price: 185000, elegance: 12 },
+    { id: 'bomber_street', name: 'Áo Khoác Bomber', icon: '🔥', color: '#0f172a', accent: '#facc15', price: 240000, elegance: 15 },
+  ],
+  bottoms: [
+    { id: 'shorts_basic', name: 'Quần short thường', icon: '🩳', color: '#475569', price: 0, elegance: 1, free: true },
+    { id: 'jeans_blue', name: 'Quần Jean xanh', icon: '👖', color: '#1d4ed8', price: 90000, elegance: 6 },
+    { id: 'skirt_pleated', name: 'Chân váy xếp ly', icon: '👗', color: '#ec4899', isSkirt: true, price: 130000, elegance: 9 },
+    { id: 'trousers_black', name: 'Quần Tây lịch lãm', icon: '🕶️', color: '#1e293b', price: 155000, elegance: 10 },
+  ],
+  shoes: [
+    { id: 'sandals_basic', name: 'Dép tổ ong / Thường', icon: '🩴', color: '#94a3b8', price: 0, elegance: 1, free: true },
+    { id: 'sneaker_pro', name: 'Sneaker năng động', icon: '👟', color: '#ef4444', price: 120000, elegance: 8 },
+    { id: 'heels_cute', name: 'Giày Búp Bê / Cao Gót', icon: '👠', color: '#db2777', price: 165000, elegance: 11 },
+    { id: 'oxford_shine', name: 'Giày Tây bóng loáng', icon: '👞', color: '#1e1b4b', price: 185000, elegance: 12 },
+  ],
+  hats: [
+    { id: 'none', name: 'Không đội nón', icon: '🚫', price: 0, elegance: 0, free: true },
+    { id: 'straw', name: 'Nón lá nông dân', icon: '👒', price: 45000, elegance: 4 },
+    { id: 'cap', name: 'Nón lưỡi trai', icon: '🧢', price: 55000, elegance: 5 },
+    { id: 'cat_ears', name: 'Bờm Tai Mèo', icon: '🐱', price: 125000, elegance: 9 },
+    { id: 'sunglasses_hat', name: 'Kính râm Siêu Ngầu', icon: '🕶️', price: 145000, elegance: 10 },
+    { id: 'crown', name: 'Vương Miện Vàng', icon: '👑', price: 450000, elegance: 22 },
+    { id: 'angel_wings', name: 'Cánh Thiên Thần Mini', icon: '🪽', price: 650000, elegance: 28 },
+  ],
+  fullSets: [
+    { id: 'none', name: 'Phối đồ rời (không mặc bộ)', icon: '🧩', color: '', price: 0, elegance: 0, free: true },
+    { id: 'ao_dai', name: 'Áo Dài Truyền Thống', icon: '🏮', color: '#dc2626', accent: '#facc15', price: 480000, elegance: 35, desc: 'Thướt tha truyền thống, nổi bật cả xóm!' },
+    { id: 'vest_boss', name: 'Vest Chủ Tịch', icon: '🤵', color: '#1e1b4b', accent: '#facc15', price: 650000, elegance: 45, desc: 'Lịch lãm chuẩn tổng tài, cà vạt vàng.' },
+    { id: 'princess_dress', name: 'Váy Công Chúa', icon: '👸', color: '#f472b6', accent: '#fef08a', price: 750000, elegance: 52, desc: 'Váy xòe bồng bềnh lấp lánh, nơ công chúa.' },
+    { id: 'royal_star', name: 'Set Hoàng Gia Siêu Sao', icon: '✨', color: '#7c3aed', accent: '#fde047', price: 1200000, elegance: 80, desc: 'Đỉnh cao thời trang xóm trà sữa, tỏa hào quang!' },
+  ],
+};
+
 export const AVATAR_OPTIONS = {
   genders: [
     { id: 'male', label: '👦 Nam' },
@@ -643,20 +743,6 @@ export const AVATAR_OPTIONS = {
     { id: 'open', label: 'Vui vẻ :D' },
     { id: 'calm', label: 'Điềm tĩnh' },
   ],
-  outfits: [
-    { id: 'apron', label: 'Tạp dề quán', color: '#f97316' },
-    { id: 'hoodie', label: 'Hoodie năng động', color: '#3b82f6' },
-    { id: 'dress', label: 'Váy Chibi', color: '#ec4899' },
-    { id: 'farmer', label: 'Áo bà ba vườn', color: '#16a34a' },
-    { id: 'royal', label: 'Vest Chủ Tịch', color: '#7c3aed' },
-  ],
-  hats: [
-    { id: 'none', label: 'Không nón' },
-    { id: 'cap', label: 'Nón lưỡi trai' },
-    { id: 'straw', label: 'Nón lá nông dân' },
-    { id: 'cat_ears', label: 'Tai mèo' },
-    { id: 'crown', label: 'Vương miện' },
-  ],
 };
 
 export function createInitialAvatar(gender = 'male') {
@@ -667,9 +753,36 @@ export function createInitialAvatar(gender = 'male') {
     skinColor: '#fde2c4',
     eyeStyle: 'sparkle',
     mouthStyle: 'smile',
-    outfit: gender === 'female' ? 'dress' : 'apron',
-    hat: 'cap',
+    top: 'tshirt_basic',
+    bottom: 'shorts_basic',
+    shoes: 'sandals_basic',
+    hat: 'none',
+    fullSet: 'none',
+    ownedItems: ['tshirt_basic', 'shorts_basic', 'sandals_basic', 'none'],
   };
+}
+
+export function calculateElegance(avatar, fishingState = null) {
+  const av = { ...createInitialAvatar('male'), ...(avatar || {}) };
+  let score = BASE_ELEGANCE; // 20đ cơ bản
+
+  const fullSetObj = FASHION_CATALOG.fullSets.find((x) => x.id === av.fullSet);
+  if (fullSetObj && fullSetObj.id !== 'none') {
+    score += fullSetObj.elegance;
+  } else {
+    const topObj = FASHION_CATALOG.tops.find((x) => x.id === av.top) || FASHION_CATALOG.tops[0];
+    const botObj = FASHION_CATALOG.bottoms.find((x) => x.id === av.bottom) || FASHION_CATALOG.bottoms[0];
+    score += (topObj?.elegance || 0) + (botObj?.elegance || 0);
+  }
+
+  const shoeObj = FASHION_CATALOG.shoes.find((x) => x.id === av.shoes) || FASHION_CATALOG.shoes[0];
+  const hatObj = FASHION_CATALOG.hats.find((x) => x.id === av.hat) || FASHION_CATALOG.hats[0];
+  score += (shoeObj?.elegance || 0) + (hatObj?.elegance || 0);
+
+  if (fishingState?.ownedUmbrellas?.uv_pro) {
+    score += 5;
+  }
+  return score;
 }
 
 export const KITCHEN_RECIPES = [

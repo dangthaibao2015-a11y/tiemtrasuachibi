@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FLAVORS, GARDEN_SEEDS, createInitialGardenState, formatVND } from '../data/gameConfig';
+import { FLAVORS, GARDEN_SEEDS, calculateElegance, createInitialGardenState, formatVND } from '../data/gameConfig';
 import { syncChat, syncNeighbors } from '../utils/neonClient';
 import { sound } from '../utils/sound';
 import ChibiAvatar from './ChibiAvatar';
@@ -142,7 +142,7 @@ export default function NeighborsModal({
                     <ChibiAvatar avatar={n.avatar} size={46} />
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 800, fontSize: 12.5, color: '#431407' }}>{n.shopName} <span style={{ color: '#9a3412', fontSize: 10.5 }}>@{n.username}</span></div>
-                      <div style={{ fontSize: 10.5, color: '#78350f' }}>N.{n.day} · ⭐ {Number(n.avgRating || 5).toFixed(1)} · ❤️ {n.likes || 0} · 🐠 {(n.aquarium || []).length}</div>
+                      <div style={{ fontSize: 10.5, color: '#78350f' }}>N.{n.day} · ⭐ {Number(n.avgRating || 5).toFixed(1)} · ✨ {calculateElegance(n.avatar, n.fishing)}đ · ❤️ {n.likes || 0}</div>
                     </div>
                   </div>
                   <button onClick={() => setVisitingUser(n.username)} style={{ padding: '6px 10px', borderRadius: 8, border: 'none', background: '#ea580c', color: '#fff', fontWeight: 800, fontSize: 11, cursor: 'pointer' }}>
@@ -158,7 +158,7 @@ export default function NeighborsModal({
             <div style={{ position: 'relative', borderRadius: 14, overflow: 'hidden', border: '2.5px solid #ea580c', background: 'linear-gradient(180deg, #ffedd5 0%, #fed7aa 65%, #d6a479 100%)', padding: 10 }}>
               {/* Mái hiên & Bảng hiệu */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ea580c', color: '#fff', borderRadius: 9, padding: '5px 9px', marginBottom: 8 }}>
-                <div style={{ fontWeight: 900, fontSize: 12.5 }}>🧋 {activeHost.shopName} (N.{activeHost.day} · ⭐{Number(activeHost.avgRating || 5).toFixed(1)})</div>
+                <div style={{ fontWeight: 900, fontSize: 12.5 }}>🧋 {activeHost.shopName} (✨{calculateElegance(activeHost.avatar, activeHost.fishing)}đ · ⭐{Number(activeHost.avgRating || 5).toFixed(1)})</div>
                 <div style={{ display: 'flex', gap: 4 }}>
                   <button onClick={() => doAction({ action: 'like_shop' })} style={{ padding: '3px 7px', borderRadius: 6, border: 'none', background: '#ec4899', color: '#fff', fontWeight: 800, fontSize: 10.5, cursor: 'pointer' }}>❤️ {activeHost.likes || 0}</button>
                   <button onClick={() => setVisitingUser('')} style={{ padding: '3px 7px', borderRadius: 6, border: 'none', background: '#fff', color: '#9a3412', fontWeight: 800, fontSize: 10.5, cursor: 'pointer' }}>← Ra</button>

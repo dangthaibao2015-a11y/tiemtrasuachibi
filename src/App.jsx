@@ -32,6 +32,7 @@ import {
   SCOLD_QUOTES,
   TIMEOUT_QUOTES,
   TOPPINGS,
+  calculateElegance,
   createInitialAvatar,
   createInitialFishingState,
   createInitialGardenState,
@@ -167,6 +168,7 @@ export default function App() {
       : 1.0;
   const displayShopName = game.shopName || 'Tiệm Trà Sữa Chibi';
   const unrepliedCount = (game.recentReviews || []).filter((r) => !r.reply).length;
+  const eleganceScore = calculateElegance(game.avatar, game.fishing);
 
   useEffect(() => {
     const iv = setInterval(() => setWeather(getCurrentWeather()), 60000);
@@ -810,7 +812,8 @@ export default function App() {
     const allPourOk = allDrinks.every((d) => d.pourOk);
     const stars = allPourOk ? 5 : 4;
     const flavorBonusSum = allDrinks.reduce((sum, d) => sum + (FLAVORS[d.wantFlavor]?.bonusTip || 0), 0);
-    let tip = (stars === 5 ? 7000 : 2000) * allDrinks.length + flavorBonusSum;
+    const eleganceBonusTip = Math.floor(eleganceScore / 10) * 500 * allDrinks.length;
+    let tip = (stars === 5 ? 7000 : 2000) * allDrinks.length + flavorBonusSum + eleganceBonusTip;
     let trendMsg = '';
 
     if (activeCustomer.archetype.isReviewer && stars === 5) {
@@ -1091,7 +1094,7 @@ export default function App() {
               💬 Chat
             </button>
             <button onClick={() => setShowAvatar(true)} style={{ ...subNavBtn, background: '#fce7f3', color: '#9d174d' }}>
-              👗 Đồ
+              👗 Đồ (✨{eleganceScore})
             </button>
           </div>
         </div>
@@ -1701,6 +1704,15 @@ export default function App() {
       {showAvatar && (
         <AvatarModal
           avatar={game.avatar}
+          money={game.money}
+          fishingState={game.fishing}
+          onBuyItem={(cost, nextAvatar) =>
+            setGame((prev) => ({
+              ...prev,
+              money: Math.max(0, prev.money - cost),
+              avatar: nextAvatar,
+            }))
+          }
           onSave={(newAv) => setGame((prev) => ({ ...prev, avatar: newAv }))}
           onClose={() => setShowAvatar(false)}
         />
@@ -1772,7 +1784,7 @@ export default function App() {
       {showLeaderboard && (
         <LeaderboardModal
           currentUsername={username}
-          currentShop={{ shopName: displayShopName, day: game.day, money: game.money, avgRating }}
+          currentShop={{ shopName: displayShopName, day: game.day, money: game.money, avgRating, elegance: eleganceScore }}
           neonReady={neonReady}
           onClose={() => setShowLeaderboard(false)}
         />

@@ -1,86 +1,234 @@
 import React, { useState } from 'react';
-import { AVATAR_OPTIONS, createInitialAvatar } from '../data/gameConfig';
+import {
+  AVATAR_OPTIONS,
+  BASE_ELEGANCE,
+  FASHION_CATALOG,
+  calculateElegance,
+  createInitialAvatar,
+  formatVND,
+} from '../data/gameConfig';
 import { sound } from '../utils/sound';
 import ChibiAvatar from './ChibiAvatar';
 
-export default function AvatarModal({ avatar, onSave, onClose }) {
-  const [draft, setDraft] = useState(() => ({ ...createInitialAvatar('male'), ...(avatar || {}) }));
+const SHOP_CATS = [
+  { id: 'fullSets', label: '👑 Full Bộ' },
+  { id: 'tops', label: '👕 Áo' },
+  { id: 'bottoms', label: '👖 Quần/Váy' },
+  { id: 'shoes', label: '👟 Giày' },
+  { id: 'hats', label: '🎩 Nón/PK' },
+];
 
-  const update = (patch) => {
-    sound.playTopping();
-    setDraft((prev) => ({ ...prev, ...patch }));
+export default function AvatarModal({ avatar, money, fishingState, onBuyItem, onSave, onClose }) {
+  const [draft, setDraft] = useState(() => {
+    const base = createInitialAvatar('male');
+    const merged = { ...base, ...(avatar || {}) };
+    merged.ownedItems = Array.from(new Set([...base.ownedItems, ...(avatar?.ownedItems || [])]));
+    return merged;
+  });
+  const [mainTab, setMainTab] = useState('shop'); // 'shop' | 'face'
+  const [shopCat, setShopCat] = useState('fullSets');
+  const [notice, setNotice] = useState('Mua đồ đẹp để tăng Điểm Thanh Lịch (buff tiền tip khi bán trà sữa)!');
+
+  const eleganceNow = calculateElegance(draft, fishingState);
+
+  const isOwned = (item) => item.free || (draft.ownedItems || []).includes(item.id);
+
+  const slotKeyForCat = (cat) => {
+    if (cat === 'tops') return 'top';
+    if (cat === 'bottoms') return 'bottom';
+    if (cat === 'shoes') return 'shoes';
+    if (cat === 'hats') return 'hat';
+    return 'fullSet';
+  };
+
+  const handleEquipOrBuy = (cat, item) => {
+    const slotKey = slotKeyForCat(cat);
+    if (isOwned(item)) {
+      sound.playTopping();
+      setDraft((prev) => {
+        const next = { ...prev, [slotKey]: item.id };
+        // Nếu mặc đồ rời (Áo / Quần) thì tự tháo Full Bộ
+        if (cat === 'tops' || cat === 'bottoms') {
+          next.fullSet = 'none';
+        }
+        return next;
+      });
+      setNotice(`Đã mặc ${item.icon} ${item.name}!`);
+      return;
+    }
+
+    if (money < item.price) {
+      sound.playFail();
+      setNotice(`Không đủ ${formatVND(item.price)} để mua ${item.name}!`);
+      return;
+    }
+
+    sound.playWin();
+    const nextOwned = Array.from(new Set([...(draft.ownedItems || []), item.id]));
+    const nextDraft = {
+      ...draft,
+      [slotKey]: item.id,
+      ownedItems: nextOwned,
+    };
+    if (cat === 'tops' || cat === 'bottoms') {
+      nextDraft.fullSet = 'none';
+    }
+    setDraft(nextDraft);
+    onBuyItem(item.price, nextDraft);
+    setNotice(`🎉 Đã mua & mặc ${item.icon} ${item.name} (-${formatVND(item.price)}, +${item.elegance}đ Thanh lịch)!`);
   };
 
   return (
     <div style={overlayStyle}>
       <div style={modalStyle} className="pop-in">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <h2 style={{ margin: 0, fontSize: 18, color: '#7c2d12' }}>👗 Tủ Đồ & Tạo Nhân Vật</h2>
+          <div>
+            <h2 style={{ margin: 0, fontSize: 17.5, color: '#7c2d12' }}>🛍️ Shop Thời Trang & Tủ Đồ</h2>
+            <div style={{ fontSize: 11.5, color: '#9a3412', marginTop: 2 }}>
+              Quỹ: <strong style={{ color: '#15803d' }}>{formatVND(money)}</strong> · ✨ Thanh lịch: <strong style={{ color: '#9333ea' }}>{eleganceNow}đ</strong> (Cơ bản {BASE_ELEGANCE}đ)
+            </div>
+          </div>
           <button onClick={onClose} style={closeBtn}>Đóng ✕</button>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', background: '#fff', border: '2px solid #fed7aa', borderRadius: 14, padding: 10, marginBottom: 10 }}>
-          <ChibiAvatar avatar={draft} size={108} />
-          <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
-            {AVATAR_OPTIONS.genders.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => update({ gender: g.id, hairStyle: g.id === 'female' ? 'long' : 'short', outfit: g.id === 'female' ? 'dress' : 'apron' })}
-                style={{
-                  padding: '5px 14px',
-                  borderRadius: 9,
-                  border: draft.gender === g.id ? '2px solid #ea580c' : '1px solid #fdba74',
-                  background: draft.gender === g.id ? '#ffedd5' : '#fff',
-                  fontWeight: 800,
-                  fontSize: 12,
-                  cursor: 'pointer',
-                }}
-              >
-                {g.label}
-              </button>
-            ))}
+        {/* Khung xem trước nhân vật */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-around', background: 'linear-gradient(180deg, #fff 0%, #fef3c7 100%)', border: '2px solid #fdba74', borderRadius: 14, padding: '8px 10px', marginBottom: 9 }}>
+          <ChibiAvatar avatar={draft} size={96} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 5, alignItems: 'flex-start' }}>
+            <div style={{ background: '#f3e8ff', border: '1.5px solid #c084fc', color: '#6b21a8', fontWeight: 900, fontSize: 12.5, padding: '4px 10px', borderRadius: 99 }}>
+              ✨ Thanh lịch: {eleganceNow} điểm
+            </div>
+            <div style={{ fontSize: 11, color: '#78350f' }}>
+              Buff tip bán nước: <strong>+{formatVND(Math.floor(eleganceNow / 10) * 500)}/ly</strong>
+            </div>
+            <div style={{ display: 'flex', gap: 5 }}>
+              {AVATAR_OPTIONS.genders.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => {
+                    sound.playTopping();
+                    setDraft((p) => ({ ...p, gender: g.id, hairStyle: g.id === 'female' ? 'long' : 'short' }));
+                  }}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: 8,
+                    border: draft.gender === g.id ? '2px solid #ea580c' : '1px solid #fdba74',
+                    background: draft.gender === g.id ? '#ffedd5' : '#fff',
+                    fontWeight: 800,
+                    fontSize: 11,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 260, overflowY: 'auto', marginBottom: 10 }}>
-          <Section label="💇 Kiểu tóc">
-            {AVATAR_OPTIONS.hairStyles.map((h) => (
-              <Chip key={h.id} active={draft.hairStyle === h.id} onClick={() => update({ hairStyle: h.id })}>{h.label}</Chip>
-            ))}
-          </Section>
+        {/* 2 Tab chính: Shop & Tủ Đồ | Tóc & Khuôn Mặt */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5, marginBottom: 8 }}>
+          <button onClick={() => setMainTab('shop')} style={{ ...tabBtn, background: mainTab === 'shop' ? '#ea580c' : '#ffedd5', color: mainTab === 'shop' ? '#fff' : '#7c2d12' }}>
+            🛍️ Quần Áo & Full Bộ
+          </button>
+          <button onClick={() => setMainTab('face')} style={{ ...tabBtn, background: mainTab === 'face' ? '#ea580c' : '#ffedd5', color: mainTab === 'face' ? '#fff' : '#7c2d12' }}>
+            💇 Tóc & Khuôn Mặt (Free)
+          </button>
+        </div>
 
-          <Section label="🎨 Màu tóc">
-            {AVATAR_OPTIONS.hairColors.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => update({ hairColor: c })}
-                style={{ width: 24, height: 24, borderRadius: 99, background: c, border: draft.hairColor === c ? '3px solid #ea580c' : '2px solid #fff', boxShadow: '0 1px 4px rgba(0,0,0,0.25)', cursor: 'pointer' }}
-              />
-            ))}
-          </Section>
+        {mainTab === 'shop' ? (
+          <div>
+            <div style={{ display: 'flex', gap: 4, overflowX: 'auto', paddingBottom: 5, marginBottom: 6 }}>
+              {SHOP_CATS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setShopCat(c.id)}
+                  style={{
+                    padding: '5px 8px',
+                    borderRadius: 8,
+                    border: shopCat === c.id ? '2px solid #9333ea' : '1px solid #fdba74',
+                    background: shopCat === c.id ? '#f3e8ff' : '#fff',
+                    color: shopCat === c.id ? '#6b21a8' : '#7c2d12',
+                    fontWeight: 800,
+                    fontSize: 11,
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
 
-          <Section label="👀 Khuôn mặt (Mắt & Miệng)">
-            {AVATAR_OPTIONS.eyeStyles.map((e) => (
-              <Chip key={e.id} active={draft.eyeStyle === e.id} onClick={() => update({ eyeStyle: e.id })}>{e.label}</Chip>
-            ))}
-            {AVATAR_OPTIONS.mouthStyles.map((m) => (
-              <Chip key={m.id} active={draft.mouthStyle === m.id} onClick={() => update({ mouthStyle: m.id })}>{m.label}</Chip>
-            ))}
-          </Section>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 215, overflowY: 'auto', marginBottom: 8 }}>
+              {(FASHION_CATALOG[shopCat] || []).map((item) => {
+                const owned = isOwned(item);
+                const slotKey = slotKeyForCat(shopCat);
+                const equipped = draft[slotKey] === item.id;
+                return (
+                  <div key={item.id} style={itemRow}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 800, fontSize: 12, color: '#0f172a' }}>
+                        {item.icon} {item.name}{' '}
+                        <span style={{ color: '#9333ea', fontSize: 11 }}>(+{item.elegance}đ ✨)</span>
+                      </div>
+                      {item.desc && <div style={{ fontSize: 10.5, color: '#64748b' }}>{item.desc}</div>}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={equipped}
+                      onClick={() => handleEquipOrBuy(shopCat, item)}
+                      style={{
+                        padding: '5px 10px',
+                        borderRadius: 7,
+                        border: 'none',
+                        background: equipped ? '#94a3b8' : owned ? '#0284c7' : '#16a34a',
+                        color: '#fff',
+                        fontWeight: 800,
+                        fontSize: 11,
+                        cursor: equipped ? 'default' : 'pointer',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {equipped ? 'Đang mặc' : owned ? 'Mặc' : `Mua ${formatVND(item.price)}`}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 7, maxHeight: 230, overflowY: 'auto', marginBottom: 8 }}>
+            <Section label="💇 Kiểu tóc">
+              {AVATAR_OPTIONS.hairStyles.map((h) => (
+                <Chip key={h.id} active={draft.hairStyle === h.id} onClick={() => setDraft((p) => ({ ...p, hairStyle: h.id }))}>{h.label}</Chip>
+              ))}
+            </Section>
+            <Section label="🎨 Màu tóc">
+              {AVATAR_OPTIONS.hairColors.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setDraft((p) => ({ ...p, hairColor: c }))}
+                  style={{ width: 24, height: 24, borderRadius: 99, background: c, border: draft.hairColor === c ? '3px solid #ea580c' : '2px solid #fff', boxShadow: '0 1px 4px rgba(0,0,0,0.25)', cursor: 'pointer' }}
+                />
+              ))}
+            </Section>
+            <Section label="👀 Mắt & Miệng">
+              {AVATAR_OPTIONS.eyeStyles.map((e) => (
+                <Chip key={e.id} active={draft.eyeStyle === e.id} onClick={() => setDraft((p) => ({ ...p, eyeStyle: e.id }))}>{e.label}</Chip>
+              ))}
+              {AVATAR_OPTIONS.mouthStyles.map((m) => (
+                <Chip key={m.id} active={draft.mouthStyle === m.id} onClick={() => setDraft((p) => ({ ...p, mouthStyle: m.id }))}>{m.label}</Chip>
+              ))}
+            </Section>
+          </div>
+        )}
 
-          <Section label="👕 Trang phục">
-            {AVATAR_OPTIONS.outfits.map((o) => (
-              <Chip key={o.id} active={draft.outfit === o.id} onClick={() => update({ outfit: o.id })}>{o.label}</Chip>
-            ))}
-          </Section>
-
-          <Section label="🎩 Nón / Phụ kiện">
-            {AVATAR_OPTIONS.hats.map((h) => (
-              <Chip key={h.id} active={draft.hat === h.id} onClick={() => update({ hat: h.id })}>{h.label}</Chip>
-            ))}
-          </Section>
+        <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '5px 9px', fontSize: 11, fontWeight: 700, color: '#92400e', marginBottom: 8 }}>
+          📢 {notice}
         </div>
 
         <button
@@ -90,9 +238,9 @@ export default function AvatarModal({ avatar, onSave, onClose }) {
             onSave(draft);
             onClose();
           }}
-          style={{ width: '100%', padding: 11, borderRadius: 10, border: 'none', background: '#16a34a', color: '#fff', fontWeight: 900, fontSize: 14, cursor: 'pointer' }}
+          style={{ width: '100%', padding: 10, borderRadius: 10, border: 'none', background: '#16a34a', color: '#fff', fontWeight: 900, fontSize: 13.5, cursor: 'pointer' }}
         >
-          ✅ Lưu Nhân Vật
+          ✅ Lưu Trang Phục (✨ {eleganceNow}đ)
         </button>
       </div>
     </div>
@@ -102,7 +250,7 @@ export default function AvatarModal({ avatar, onSave, onClose }) {
 function Section({ label, children }) {
   return (
     <div style={{ background: '#fff', border: '1px solid #fed7aa', borderRadius: 10, padding: 8 }}>
-      <div style={{ fontSize: 11.5, fontWeight: 800, color: '#9a3412', marginBottom: 5 }}>{label}</div>
+      <div style={{ fontSize: 11, fontWeight: 800, color: '#9a3412', marginBottom: 5 }}>{label}</div>
       <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>{children}</div>
     </div>
   );
@@ -130,5 +278,7 @@ function Chip({ active, onClick, children }) {
 }
 
 const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 64 };
-const modalStyle = { width: '100%', maxWidth: 460, maxHeight: '90vh', overflowY: 'auto', background: '#fff7ed', border: '3px solid #fb923c', borderRadius: 16, padding: 14, boxShadow: '0 20px 45px rgba(0,0,0,0.3)' };
+const modalStyle = { width: '100%', maxWidth: 480, maxHeight: '92vh', overflowY: 'auto', background: '#fff7ed', border: '3px solid #fb923c', borderRadius: 16, padding: 13, boxShadow: '0 20px 45px rgba(0,0,0,0.3)' };
 const closeBtn = { padding: '5px 10px', borderRadius: 8, border: '1px solid #fdba74', background: '#ffedd5', color: '#9a3412', fontWeight: 700, cursor: 'pointer' };
+const tabBtn = { padding: '7px 4px', borderRadius: 9, border: 'none', fontWeight: 800, fontSize: 11.5, cursor: 'pointer' };
+const itemRow = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, background: '#fff', border: '1px solid #fed7aa', borderRadius: 10, padding: '7px 9px' };

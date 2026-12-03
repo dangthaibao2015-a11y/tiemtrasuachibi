@@ -9,7 +9,7 @@ export default async function handler(req, res) {
   try {
     await ensureSchema(sql);
     const rows = await sql`
-      SELECT username, shop_name, day, money, rating_sum, rating_count, updated_at
+      SELECT username, shop_name, day, money, rating_sum, rating_count, game_state, updated_at
       FROM shop_users
       ORDER BY money DESC, day DESC
       LIMIT 25
@@ -22,6 +22,8 @@ export default async function handler(req, res) {
       money: Number(r.money || 0),
       avgRating: r.rating_count > 0 ? Number(r.rating_sum) / Number(r.rating_count) : 5.0,
       ratingCount: Number(r.rating_count || 0),
+      avatar: r.game_state?.avatar || null,
+      fishing: r.game_state?.fishing || null,
     }));
 
     return res.status(200).json({ ok: true, entries });

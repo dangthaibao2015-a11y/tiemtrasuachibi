@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { formatVND } from '../data/gameConfig';
+import { calculateElegance, formatVND } from '../data/gameConfig';
 import { fetchLeaderboardFromNeon } from '../utils/neonClient';
 
 const DEMO_LEADERBOARD = [
@@ -77,7 +77,7 @@ export default function LeaderboardModal({ currentUsername, currentShop, neonRea
                         {item.shopName} {isMe && <span style={{ color: '#ea580c' }}>(Bạn)</span>}
                       </div>
                       <div style={{ fontSize: 11, color: '#78350f' }}>
-                        @{item.username} · Ngày {item.day} · ⭐ {Number(item.avgRating || 5).toFixed(1)}
+                        @{item.username} · N.{item.day} · ⭐ {Number(item.avgRating || 5).toFixed(1)} · ✨ {item.elegance ?? calculateElegance(item.avatar, item.fishing)}đ
                       </div>
                     </div>
                   </div>
