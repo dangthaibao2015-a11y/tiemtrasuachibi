@@ -66,6 +66,44 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
     setToast({ type, text });
   };
 
+  // Trộm vặt có thể lẻn vào vườn lấy bớt 1 phần rau/cây chín nếu chưa có Boss Corgi (hoặc hết thức ăn cho chó)
+  useEffect(() => {
+    const iv = setInterval(() => {
+      onUpdateGame((prev) => {
+        const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+        const hasGuardDog = Boolean(g.hasDog && Number(g.dogFood || 0) > 0);
+        if (hasGuardDog) return prev;
+
+        const now = Date.now();
+        const ripeIndices = (g.pots || [])
+          .map((p, idx) => ({ p, idx }))
+          .filter(({ p }) => p.seedId && Number(p.readyAt || 0) > 0 && Number(p.readyAt || 0) <= now && Number(p.stolenCount || 0) < 1);
+
+        if (ripeIndices.length === 0) return prev;
+        // Xác suất nhẹ mỗi nhịp kiểm tra để tạo cảm giác hồi hộp, không mất trắng vườn
+        if (Math.random() > 0.14) return prev;
+
+        const chosen = ripeIndices[Math.floor(Math.random() * ripeIndices.length)];
+        const seedObj = GARDEN_SEEDS.find((s) => s.id === chosen.p.seedId);
+        const nextPots = (g.pots || []).map((p, idx) =>
+          idx === chosen.idx ? { ...p, stolenCount: Number(p.stolenCount || 0) + 1 } : p
+        );
+
+        sound.playFail();
+        setToast({
+          type: 'error',
+          text: `🥷 Coi chừng! Kẻ trộm vừa lẻn vào lấy mất 1 phần ${seedObj?.icon || '🥬'} ${seedObj?.name || 'rau chín'} ở Ô #${chosen.idx + 1}! (Nuôi Boss Corgi để canh vườn nhé)`,
+        });
+
+        return {
+          ...prev,
+          garden: { ...g, pots: nextPots },
+        };
+      });
+    }, 9000);
+    return () => clearInterval(iv);
+  }, [onUpdateGame]);
+
   useEffect(() => {
     const iv = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(iv);
@@ -88,8 +126,34 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
 
     // 1. Nếu cây đã chín -> gặt ngay (kể cả đang chọn gieo hạt hay liềm)
     if (isReady && (tool === 'harvest' || tool === 'plant')) {
-      const gain = Math.max(1, seed.harvestQty - (pot.stolenCount || 0));
-      sound.playWin();
+      const gain = Math.max(0, seed.harvestQty - (pot.stolenCount || 0));
+      onUpdateGame((prev) => {
+        const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+        return {
+          ...prev,
+          garden: {
+            ...g,
+            harvested: gain > 0 ? { ...g.harvested, [seed.id]: (g.harvested?.[seed.id] || 0) + gain } : g.harvested,
+            pots: g.pots.map((p) => (p.id === pot.id ? { ...p, seedId: null, plantedAt: 0, readyAt: 0, watered: false, stolenCount: 0 } : p)),
+          },
+        };
+      });
+      if (gain > 0) {
+        sound.playWin();
+        showToast(
+          pot.stolenCount > 0
+            ? `🌾 Gặt được +${gain} ${seed.icon} ${seed.name} (bị trộm mất ${pot.stolenCount} phần trước đó)!`
+            : `🌾 Gặt được +${gain} ${seed.icon} ${seed.name} vào Kho!`,
+          'success'
+        );
+      } else {
+        sound.playFail();
+        showToast(`😢 Luống ${seed.icon} ${seed.name} ở Ô #${pot.id + 1} đã bị trộm cuỗm sạch mất rồi!`, 'error');
+      }
+      return;
+    }
+
+    if (false && isReady) {
       onUpdateGame((prev) => {
         const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
         return {
@@ -313,6 +377,13 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
     showToast(`📦 Đã thu ${target.icon} ${target.name} về lại Kho!`, 'info');
   };
 
+  const sortedSeeds = [...GARDEN_SEEDS].sort((a, b) => {
+    const qa = Number(garden.seeds?.[a.id] || 0);
+    const qb = Number(garden.seeds?.[b.id] || 0);
+    if (qa !== qb) return qa - qb;
+    return a.seedPrice - b.seedPrice;
+  });
+
   const harvestedCount = Object.values(garden.harvested || {}).reduce((s, v) => s + Number(v || 0), 0);
   const totalSeedsCount = Object.values(garden.seeds || {}).reduce((s, v) => s + Number(v || 0), 0);
 
@@ -368,9 +439,51 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                 marginBottom: 8,
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, fontSize: 11, fontWeight: 800, color: '#14532d' }}>
-                <span>🌾 Bấm ô trống để trồng, giữ kéo lướt để gặt/tưới!</span>
-                {garden.hasDog && <span>🐕 Gâu!</span>}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 6, fontSize: 11, fontWeight: 800, color: '#14532d' }}>
+                <span>🌾 Ô trồng ({(garden.pots || []).length}/12) · Bấm ô trống gieo, kéo lướt gặt!</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {garden.hasDog && <span>🐕 Gâu!</span>}
+                  {(garden.pots || []).length < 12 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const plotCost = 120000;
+                        if (money < plotCost) {
+                          sound.playFail();
+                          showToast(`❌ Cần ${formatVND(plotCost)} để mua thêm 1 ổ trồng!`, 'error');
+                          return;
+                        }
+                        sound.playWin();
+                        onUpdateGame((prev) => {
+                          const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+                          const curPots = Array.isArray(g.pots) ? g.pots : [];
+                          if (curPots.length >= 12) return prev;
+                          return {
+                            ...prev,
+                            money: prev.money - plotCost,
+                            garden: {
+                              ...g,
+                              pots: [...curPots, { id: curPots.length, seedId: null, plantedAt: 0, readyAt: 0, watered: false, stolenCount: 0 }],
+                            },
+                          };
+                        });
+                        showToast('🪴 Đã mua thêm +1 ổ trồng mới (-120.000đ)!', 'success');
+                      }}
+                      style={{
+                        padding: '3px 7px',
+                        borderRadius: 7,
+                        border: 'none',
+                        background: '#15803d',
+                        color: '#fff',
+                        fontSize: 10,
+                        fontWeight: 900,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      + Ổ trồng (120k)
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
@@ -423,7 +536,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                 🌱 Chọn hạt giống muốn trồng (Tổng hạt: {totalSeedsCount}):
               </div>
               <div style={{ display: 'flex', gap: 5, overflowX: 'auto', paddingBottom: 3 }}>
-                {GARDEN_SEEDS.map((s) => {
+                {sortedSeeds.map((s) => {
                   const qty = garden.seeds?.[s.id] || 0;
                   const active = selectedSeedId === s.id;
                   return (
@@ -528,7 +641,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                 <span style={pillBadge}>🦴 Thức ăn chó: x{garden.dogFood || 0}</span>
               </div>
               <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                {GARDEN_SEEDS.map((s) => (
+                {sortedSeeds.map((s) => (
                   <span key={s.id} style={{ ...pillBadge, background: (garden.seeds?.[s.id] || 0) > 0 ? '#dcfce7' : '#f1f5f9' }}>
                     {s.icon} {s.name}: <strong>x{garden.seeds?.[s.id] || 0}</strong>
                   </span>
@@ -605,6 +718,41 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
         {/* TAB 4: SHOP HẠT GIỐNG, PHÂN BÓN & CHÓ (CÓ THÔNG BÁO RÕ RÀNG KHI MUA) */}
         {subTab === 'shop' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 300, overflowY: 'auto' }}>
+            <div style={rowStyle}>
+              <div>
+                <div style={{ fontWeight: 800, fontSize: 12 }}>🪴 Mua Thêm Ổ Trồng <span style={{ color: '#15803d' }}>({(garden.pots || []).length}/12 ổ)</span></div>
+                <div style={{ fontSize: 10.5, color: '#475569' }}>Mở rộng thêm ô đất để trồng được nhiều cây hơn.</div>
+              </div>
+              <button
+                disabled={(garden.pots || []).length >= 12}
+                onClick={() => {
+                  const plotCost = 120000;
+                  if (money < plotCost) {
+                    sound.playFail();
+                    showToast(`❌ Cần ${formatVND(plotCost)} để mua thêm 1 ổ trồng!`, 'error');
+                    return;
+                  }
+                  sound.playWin();
+                  onUpdateGame((prev) => {
+                    const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+                    const curPots = Array.isArray(g.pots) ? g.pots : [];
+                    if (curPots.length >= 12) return prev;
+                    return {
+                      ...prev,
+                      money: prev.money - plotCost,
+                      garden: {
+                        ...g,
+                        pots: [...curPots, { id: curPots.length, seedId: null, plantedAt: 0, readyAt: 0, watered: false, stolenCount: 0 }],
+                      },
+                    };
+                  });
+                  showToast('🪴 Đã mua thêm +1 ổ trồng mới (-120.000đ)!', 'success');
+                }}
+                style={{ ...buyBtn, background: (garden.pots || []).length >= 12 ? '#94a3b8' : '#0284c7' }}
+              >
+                {(garden.pots || []).length >= 12 ? 'Tối đa 12 ổ' : `+1 ổ (120.000đ)`}
+              </button>
+            </div>
             <div style={rowStyle}>
               <div>
                 <div style={{ fontWeight: 800, fontSize: 12 }}>✨ Phân bón siêu tốc (+{GARDEN_CONSTANTS.FERTILIZER_PACK_QTY} bao) <span style={{ color: '#15803d' }}>(Đang có: x{garden.fertilizer || 0})</span></div>

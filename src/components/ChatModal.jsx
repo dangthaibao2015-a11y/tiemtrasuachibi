@@ -83,6 +83,6 @@ export default function ChatModal({ username, shopName, onClose }) {
   );
 }
 
-const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 64 };
-const modalStyle = { width: '100%', maxWidth: 460, background: '#fff7ed', border: '3px solid #fb923c', borderRadius: 16, padding: 14, boxShadow: '0 20px 45px rgba(0,0,0,0.3)' };
+const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 64 };
+const modalStyle = { width: '100%', maxWidth: 580, background: '#fff7ed', border: '3px solid #fb923c', borderRadius: 16, padding: 18, boxShadow: '0 20px 45px rgba(0,0,0,0.3)' };
 const closeBtn = { padding: '5px 10px', borderRadius: 8, border: '1px solid #fdba74', background: '#ffedd5', color: '#9a3412', fontWeight: 700, cursor: 'pointer' };

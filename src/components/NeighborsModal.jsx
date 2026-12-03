@@ -131,7 +131,7 @@ export default function NeighborsModal({
         {tab === 'logs' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 280, overflowY: 'auto' }}>
             {logs.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 16, fontSize: 12, color: '#9a3412' }}>Chưa có tương tác hàng xóm nào.</div>
+              <div style={{ textAlign: 'center', padding: 20, fontSize: 12, color: '#9a3412' }}>Chưa có tương tác hàng xóm nào.</div>
             ) : (
               logs.map((l) => (
                 <div key={l.id} style={{ background: '#fff', border: '1px solid #fed7aa', borderRadius: 8, padding: '7px 9px', fontSize: 11.5 }}>{l.message}</div>
@@ -140,9 +140,9 @@ export default function NeighborsModal({
           </div>
         ) : !activeHost ? (
           loading ? (
-            <div style={{ textAlign: 'center', padding: 16, fontSize: 12, color: '#9a3412' }}>Đang tải danh sách hàng xóm...</div>
+            <div style={{ textAlign: 'center', padding: 20, fontSize: 12, color: '#9a3412' }}>Đang tải danh sách hàng xóm...</div>
           ) : neighbors.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: 16, fontSize: 12, color: '#9a3412' }}>Chưa có hàng xóm nào khác trong xóm.</div>
+            <div style={{ textAlign: 'center', padding: 20, fontSize: 12, color: '#9a3412' }}>Chưa có hàng xóm nào khác trong xóm.</div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 300, overflowY: 'auto' }}>
               {neighbors.map((n) => (
@@ -170,7 +170,7 @@ export default function NeighborsModal({
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 360, overflowY: 'auto' }}>
             {/* KHUNG CẢNH TIỆM TRÀ SỮA HÀNG XÓM TRỰC QUAN */}
-            <div style={{ position: 'relative', borderRadius: 14, overflow: 'hidden', border: '2.5px solid #ea580c', background: 'linear-gradient(180deg, #ffedd5 0%, #fed7aa 65%, #d6a479 100%)', padding: 10 }}>
+            <div style={{ position: 'relative', borderRadius: 14, overflow: 'hidden', border: '2.5px solid #ea580c', background: 'linear-gradient(180deg, #ffedd5 0%, #fed7aa 65%, #d6a479 100%)', padding: 14 }}>
               {/* Mái hiên & Bảng hiệu */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ea580c', color: '#fff', borderRadius: 9, padding: '5px 9px', marginBottom: 8 }}>
                 <div style={{ fontWeight: 900, fontSize: 12.5 }}>🧋 {activeHost.shopName} (✨{calculateElegance(activeHost.avatar, activeHost.fishing)}đ · ⭐{Number(activeHost.avgRating || 5).toFixed(1)})</div>
@@ -302,8 +302,8 @@ export default function NeighborsModal({
   );
 }
 
-const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 62 };
-const modalStyle = { width: '100%', maxWidth: 500, maxHeight: '92vh', overflowY: 'auto', background: '#fff7ed', border: '3px solid #fb923c', borderRadius: 16, padding: 13, boxShadow: '0 20px 45px rgba(0,0,0,0.3)' };
+const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 62 };
+const modalStyle = { width: '100%', maxWidth: 620, maxHeight: '92vh', overflowY: 'auto', background: '#fff7ed', border: '3px solid #fb923c', borderRadius: 16, padding: 17, boxShadow: '0 20px 45px rgba(0,0,0,0.3)' };
 const closeBtn = { padding: '5px 10px', borderRadius: 8, border: '1px solid #fdba74', background: '#ffedd5', color: '#9a3412', fontWeight: 700, cursor: 'pointer', fontSize: 11.5 };
 const tabBtn = { padding: '7px 4px', borderRadius: 9, border: 'none', fontWeight: 800, fontSize: 11.5, cursor: 'pointer' };
 const rowStyle = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, background: '#fff', border: '1px solid #fed7aa', borderRadius: 10, padding: '7px 9px' };

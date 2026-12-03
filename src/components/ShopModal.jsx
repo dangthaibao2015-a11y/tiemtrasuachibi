@@ -194,8 +194,8 @@ export default function ShopModal({ state, isAdmin = false, onOpenAdmin, onBuyIc
   );
 }
 
-const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 50 };
-const modalStyle = { width: '100%', maxWidth: 520, maxHeight: '88vh', overflowY: 'auto', background: '#fff7ed', border: '3px solid #fb923c', borderRadius: 16, padding: 15, boxShadow: '0 20px 45px rgba(0,0,0,0.28)' };
+const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 50 };
+const modalStyle = { width: '100%', maxWidth: 650, maxHeight: '88vh', overflowY: 'auto', background: '#fff7ed', border: '3px solid #fb923c', borderRadius: 16, padding: 19, boxShadow: '0 20px 45px rgba(0,0,0,0.28)' };
 const closeBtn = { padding: '6px 12px', borderRadius: 8, border: '1px solid #fdba74', background: '#ffedd5', color: '#9a3412', fontWeight: 700, cursor: 'pointer' };
 const tabBtn = { flex: 1, padding: '9px 6px', borderRadius: 10, border: 'none', fontWeight: 700, fontSize: 13, cursor: 'pointer' };
 const itemCard = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', border: '1px solid #fed7aa', borderRadius: 12, padding: '10px 12px' };

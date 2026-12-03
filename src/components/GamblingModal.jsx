@@ -210,7 +210,7 @@ function BowlRevealArea({ revealed, locked = false, onRevealComplete, bowlLabel 
             justifyContent: 'center',
             cursor: locked ? 'default' : 'grab',
             zIndex: 4,
-            padding: 10,
+            padding: 14,
             textAlign: 'center',
           }}
         >
@@ -1011,7 +1011,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
                 }) : [0, 1, 2].map((i) => <CardView key={i} hidden />)}
               </div>
             </div>
-            <button disabled={!canBet} onClick={startBaiCaoSolo} style={{ width: '100%', padding: 10, borderRadius: 9, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>
+            <button disabled={!canBet} onClick={startBaiCaoSolo} style={{ width: '100%', padding: 14, borderRadius: 9, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>
               🃏 Chia Bài Cào ({formatVND(activeTotalBet)})
             </button>
           </div>
@@ -1041,7 +1041,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
               </div>
             </div>
             {xdPhase !== 'playing' ? (
-              <button disabled={!canBet} onClick={startXiDachSolo} style={{ width: '100%', padding: 10, borderRadius: 9, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>
+              <button disabled={!canBet} onClick={startXiDachSolo} style={{ width: '100%', padding: 14, borderRadius: 9, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>
                 ♠️ Chia Bài Xì Dách ({formatVND(activeTotalBet)})
               </button>
             ) : (
@@ -1272,12 +1272,12 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
   );
 }
 
-const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 60 };
-const modalStyle = { width: '100%', maxWidth: 780, maxHeight: '92vh', overflowY: 'auto', background: '#064e3b', border: '3px solid #facc15', borderRadius: 18, padding: 18, color: '#fff', boxShadow: '0 20px 50px rgba(0,0,0,0.45)' };
-const tableFelt = { background: '#065f46', border: '2px solid #10b981', borderRadius: 12, padding: 10 };
+const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 60 };
+const modalStyle = { width: '100%', maxWidth: 960, maxHeight: '92vh', overflowY: 'auto', background: '#064e3b', border: '3px solid #facc15', borderRadius: 18, padding: 18, color: '#fff', boxShadow: '0 20px 50px rgba(0,0,0,0.45)' };
+const tableFelt = { background: '#065f46', border: '2px solid #10b981', borderRadius: 12, padding: 14 };
 const plateCircleStyle = { position: 'relative', width: 164, height: 164, borderRadius: '50%', background: 'radial-gradient(circle, #f8fafc 0%, #cbd5e1 85%, #94a3b8 100%)', border: '4px solid #475569', boxShadow: 'inset 0 4px 10px rgba(15,23,42,0.22)' };
 const cardStyle = { width: 46, height: 64, borderRadius: 8, background: '#fff', border: '2px solid #cbd5e1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: '4px 6px', boxShadow: '0 3px 6px rgba(0,0,0,0.25)' };
 const smallCardStyle = { width: 34, height: 48, borderRadius: 6, background: '#fff', border: '1.8px solid #cbd5e1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: '3px 4px', boxShadow: '0 2px 4px rgba(0,0,0,0.25)' };
 const numInputStyle = { width: 104, padding: '5px 8px', borderRadius: 7, border: '1.5px solid #34d399', background: '#064e3b', color: '#fef08a', fontWeight: 800, fontSize: 12, outline: 'none' };
-const squeezeBackdrop = { position: 'fixed', inset: 0, background: 'rgba(2, 6, 23, 0.82)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 75 };
-const squeezeCardBox = { width: '100%', maxWidth: 320, background: '#064e3b', border: '2.5px solid #facc15', borderRadius: 16, padding: 14, display: 'flex', flexDirection: 'column', alignItems: 'center', boxShadow: '0 24px 60px rgba(0,0,0,0.6)' };
+const squeezeBackdrop = { position: 'fixed', inset: 0, background: 'rgba(2, 6, 23, 0.82)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, zIndex: 75 };
+const squeezeCardBox = { width: '100%', maxWidth: 400, background: '#064e3b', border: '2.5px solid #facc15', borderRadius: 16, padding: 18, display: 'flex', flexDirection: 'column', alignItems: 'center', boxShadow: '0 24px 60px rgba(0,0,0,0.6)' };

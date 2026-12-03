@@ -890,7 +890,7 @@ export default function FishingView({
           <FishSprite speciesId="puffer" size={36} shadow flip />
         </div>
 
-        {/* Bóng cá mục tiêu (nhấp giả sẽ lượn ra 1 xíu rồi nhấp tiếp) */}
+        {/* Bóng cá mục tiêu (nhấp giả sẽ lượn ra 1 xíu rồi nhấp tiếp) + Vương miện 👑 bám theo cá khi bơi */}
         {(stage === 'waiting' || stage === 'bite' || stage === 'landing') && activeFish && (
           <div
             style={{
@@ -900,8 +900,24 @@ export default function FishingView({
               transform: `translate(-50%, -50%) rotate(${isLanding ? Math.sin(tick * 1.8) * 18 : 0}deg) scale(${isLanding ? 1.18 : 1})`,
               pointerEvents: 'none',
               transition: 'left 0.14s ease-out, top 0.14s ease-out',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
             }}
           >
+            {activeFish.isCrown && (
+              <div
+                style={{
+                  fontSize: isDesktop ? 16 : 13,
+                  lineHeight: 1,
+                  marginBottom: -4,
+                  filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.45))',
+                  zIndex: 2,
+                }}
+              >
+                👑
+              </div>
+            )}
             <FishSprite speciesId={activeFish.speciesId} size={targetSize} shadow />
           </div>
         )}
@@ -1117,24 +1133,24 @@ export default function FishingView({
             <div
               style={{
                 width: '100%',
-                maxWidth: 245,
-                background: 'rgba(255, 255, 255, 0.97)',
-                border: `2.5px solid ${activeFish.color}`,
-                borderRadius: 13,
-                padding: '8px 10px',
+                maxWidth: isDesktop ? 370 : 250,
+                background: 'rgba(255, 255, 255, 0.98)',
+                border: `3px solid ${activeFish.color}`,
+                borderRadius: isDesktop ? 16 : 13,
+                padding: isDesktop ? '14px 16px' : '8px 10px',
                 textAlign: 'center',
-                boxShadow: '0 10px 24px rgba(0,0,0,0.35)',
+                boxShadow: '0 14px 32px rgba(0,0,0,0.42)',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4, marginBottom: 4 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: isDesktop ? 8 : 4 }}>
                 <span
                   style={{
-                    fontSize: 9,
+                    fontSize: isDesktop ? 11 : 9,
                     fontWeight: 900,
                     color: '#fff',
                     background: activeFish.color,
                     borderRadius: 99,
-                    padding: '2px 7px',
+                    padding: isDesktop ? '3px 10px' : '2px 7px',
                   }}
                 >
                   {activeFish.rarity.toUpperCase()} · {activeFish.habitat === 'saltwater' ? 'MẶN' : 'NGỌT'}
@@ -1143,12 +1159,12 @@ export default function FishingView({
                   type="button"
                   onClick={handleCloseCaughtModal}
                   style={{
-                    padding: '2px 7px',
-                    borderRadius: 6,
+                    padding: isDesktop ? '4px 10px' : '2px 7px',
+                    borderRadius: 7,
                     border: 'none',
                     background: '#ef4444',
                     color: '#fff',
-                    fontSize: 10.5,
+                    fontSize: isDesktop ? 12 : 10.5,
                     fontWeight: 900,
                     cursor: 'pointer',
                   }}
@@ -1157,27 +1173,27 @@ export default function FishingView({
                 </button>
               </div>
 
-              <FishSprite speciesId={activeFish.speciesId} size={54} />
+              <FishSprite speciesId={activeFish.speciesId} size={isDesktop ? 84 : 54} />
 
-              <div style={{ fontWeight: 900, fontSize: 13, color: '#0f172a', marginTop: 1 }}>
+              <div style={{ fontWeight: 900, fontSize: isDesktop ? 17 : 13, color: '#0f172a', marginTop: isDesktop ? 4 : 1 }}>
                 {activeFish.name} {activeFish.isCrown ? '👑' : ''}
               </div>
-              <div style={{ fontSize: 10.5, fontWeight: 700, color: '#334155', marginTop: 2 }}>
+              <div style={{ fontSize: isDesktop ? 13.5 : 10.5, fontWeight: 700, color: '#334155', marginTop: isDesktop ? 4 : 2 }}>
                 ⚖️ <strong>{activeFish.weight}kg</strong> · 💰 <strong style={{ color: '#15803d' }}>{formatVND(activeFish.sellPrice)}</strong>
               </div>
               <button
                 type="button"
                 onClick={() => handleFlexFish(activeFish)}
                 style={{
-                  marginTop: 6,
+                  marginTop: isDesktop ? 10 : 6,
                   width: '100%',
-                  padding: '5px 8px',
-                  borderRadius: 8,
+                  padding: isDesktop ? '8px 12px' : '5px 8px',
+                  borderRadius: 9,
                   border: 'none',
                   background: '#eab308',
                   color: '#422006',
                   fontWeight: 900,
-                  fontSize: 10.5,
+                  fontSize: isDesktop ? 13 : 10.5,
                   cursor: 'pointer',
                 }}
               >
@@ -1259,7 +1275,7 @@ export default function FishingView({
       </div>
 
       {subTab === 'shop' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 7, maxHeight: isDesktop ? 380 : 270, overflowY: 'auto' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 7, maxHeight: isDesktop ? 460 : 280, overflowY: 'auto' }}>
           <div style={{ fontSize: 11.5, fontWeight: 800, color: '#0369a1' }}>⛱️ Dù Che Nắng / Mưa (giảm kiệt sức):</div>
           {FISHING_UMBRELLAS.map((u) => {
             const owned = u.id === 'none' || Boolean(fishing.ownedUmbrellas?.[u.id]);
@@ -1363,7 +1379,7 @@ export default function FishingView({
           {(fishing.bucket || []).length === 0 ? (
             <div style={{ textAlign: 'center', padding: 12, fontSize: 12, color: '#64748b' }}>Giỏ cá đang trống!</div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: isDesktop ? 320 : 220, overflowY: 'auto' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: isDesktop ? 400 : 230, overflowY: 'auto' }}>
               {(fishing.bucket || []).map((f) => (
                 <div key={f.uid} style={itemRow}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
@@ -1386,7 +1402,7 @@ export default function FishingView({
       )}
 
       {subTab === 'book' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5, maxHeight: isDesktop ? 320 : 220, overflowY: 'auto' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5, maxHeight: isDesktop ? 400 : 230, overflowY: 'auto' }}>
           {FISH_SPECIES.map((sp) => {
             const rec = fishing.encyclopedia?.[sp.id];
             return (

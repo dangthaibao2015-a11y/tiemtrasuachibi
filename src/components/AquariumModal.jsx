@@ -71,7 +71,7 @@ export default function AquariumModal({ shopName, aquarium = [], likes = 0, onSe
           </svg>
 
           {aquarium.length === 0 ? (
-            <div style={{ position: 'relative', zIndex: 2, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', color: '#e0f2fe', fontWeight: 700, fontSize: 13, padding: 14 }}>
+            <div style={{ position: 'relative', zIndex: 2, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', color: '#e0f2fe', fontWeight: 700, fontSize: 13, padding: 18 }}>
               Bể cá đang trống!<br />
               <span style={{ fontSize: 11.5 }}>Đi câu cá rồi bấm "🐠 Thả bể" để cá bơi tung tăng khoe hàng xóm nhé.</span>
             </div>
@@ -131,7 +131,7 @@ export default function AquariumModal({ shopName, aquarium = [], likes = 0, onSe
   );
 }
 
-const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 60 };
-const modalStyle = { width: '100%', maxWidth: 480, maxHeight: '88vh', overflowY: 'auto', background: '#f0f9ff', border: '3px solid #38bdf8', borderRadius: 16, padding: 15, boxShadow: '0 20px 45px rgba(0,0,0,0.3)' };
+const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 60 };
+const modalStyle = { width: '100%', maxWidth: 600, maxHeight: '88vh', overflowY: 'auto', background: '#f0f9ff', border: '3px solid #38bdf8', borderRadius: 16, padding: 19, boxShadow: '0 20px 45px rgba(0,0,0,0.3)' };
 const closeBtn = { padding: '5px 10px', borderRadius: 8, border: '1px solid #7dd3fc', background: '#e0f2fe', color: '#0369a1', fontWeight: 700, cursor: 'pointer' };
 const rowStyle = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, background: '#fff', border: '1px solid #bae6fd', borderRadius: 9, padding: '6px 9px' };

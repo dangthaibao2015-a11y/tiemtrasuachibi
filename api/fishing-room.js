@@ -1,7 +1,7 @@
 import { ensureSchema, getSql, parseJsonBody } from './_db.js';
 
 const MAX_MAP_PLAYERS = 12;
-const SEAT_PRIORITY = [1, 0, 2]; // Người đầu tiên ngồi Giữa (1), sau đó Trái (0), rồi Phải (2)
+const SEAT_PRIORITY = [1, 0, 2];
 
 function pickSeatAndShore(existingRows, currentUsername) {
   const others = existingRows.filter((r) => r.username !== currentUsername);
@@ -12,15 +12,12 @@ function pickSeatAndShore(existingRows, currentUsername) {
       seatIndex: SEAT_PRIORITY.includes(Number(selfRow.seat_index)) ? Number(selfRow.seat_index) : 1,
     };
   }
-
   for (let shore = 1; shore <= 4; shore++) {
     const taken = new Set(
       others.filter((r) => Number(r.shore || 1) === shore).map((r) => Number(r.seat_index))
     );
     for (const s of SEAT_PRIORITY) {
-      if (!taken.has(s)) {
-        return { shore, seatIndex: s };
-      }
+      if (!taken.has(s)) return { shore, seatIndex: s };
     }
   }
   return { shore: 1, seatIndex: 1 };
@@ -28,9 +25,7 @@ function pickSeatAndShore(existingRows, currentUsername) {
 
 export default async function handler(req, res) {
   const sql = getSql();
-  if (!sql) {
-    return res.status(200).json({ ok: false, players: [], flexNotice: '' });
-  }
+  if (!sql) return res.status(200).json({ ok: false, players: [], flexNotice: '' });
 
   try {
     await ensureSchema(sql);
@@ -49,9 +44,7 @@ export default async function handler(req, res) {
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
-
     await sql`DELETE FROM fishing_room_sessions WHERE updated_at < NOW() - INTERVAL '2 minutes'`;
-
     let flexNotice = '';
 
     if (req.method === 'POST') {
@@ -64,31 +57,18 @@ export default async function handler(req, res) {
       if (action === 'leave' && username) {
         await sql`DELETE FROM fishing_room_sessions WHERE username = ${username}`;
       } else if (username) {
-        const zoneRows = await sql`
-          SELECT username, shore, seat_index
-          FROM fishing_room_sessions
-          WHERE zone = ${zone}
-          ORDER BY updated_at ASC
-        `;
+        const zoneRows = await sql`SELECT username, shore, seat_index FROM fishing_room_sessions WHERE zone = ${zone} ORDER BY updated_at ASC`;
         const alreadyInZone = zoneRows.some((r) => r.username === username);
         if (!alreadyInZone && zoneRows.length >= MAX_MAP_PLAYERS) {
           return res.status(409).json({ ok: false, error: 'Khu câu này đã đủ tối đa 12 người!' });
         }
-
         const { shore, seatIndex } = pickSeatAndShore(zoneRows, username);
         const shopName = String(body.shopName || 'Tiệm Trà Sữa Chibi').slice(0, 80);
         const statusText = String(body.statusText || 'Đang ngồi ghế câu').slice(0, 140);
         const avatarJson = body.avatar && typeof body.avatar === 'object' ? body.avatar : {};
-
-        const curRows = await sql`
-          SELECT flex_json, flex_until
-          FROM fishing_room_sessions
-          WHERE username = ${username}
-          LIMIT 1
-        `;
+        const curRows = await sql`SELECT flex_json, flex_until FROM fishing_room_sessions WHERE username = ${username} LIMIT 1`;
         let flexJson = curRows[0]?.flex_json || null;
         let flexUntil = Number(curRows[0]?.flex_until || 0);
-
         if (action === 'flex_fish' && body.flexFish && typeof body.flexFish === 'object') {
           flexJson = body.flexFish;
           flexUntil = Date.now() + 6500;
@@ -97,7 +77,6 @@ export default async function handler(req, res) {
           flexJson = null;
           flexUntil = 0;
         }
-
         await sql`
           INSERT INTO fishing_room_sessions (
             username, shop_name, zone, shore, seat_index, round_id, status_text, avatar_json, flex_json, flex_until, updated_at
@@ -110,16 +89,9 @@ export default async function handler(req, res) {
             NOW()
           )
           ON CONFLICT (username) DO UPDATE SET
-            shop_name = EXCLUDED.shop_name,
-            zone = EXCLUDED.zone,
-            shore = EXCLUDED.shore,
-            seat_index = EXCLUDED.seat_index,
-            round_id = EXCLUDED.round_id,
-            status_text = EXCLUDED.status_text,
-            avatar_json = EXCLUDED.avatar_json,
-            flex_json = EXCLUDED.flex_json,
-            flex_until = EXCLUDED.flex_until,
-            updated_at = NOW()
+            shop_name = EXCLUDED.shop_name, zone = EXCLUDED.zone, shore = EXCLUDED.shore, seat_index = EXCLUDED.seat_index,
+            round_id = EXCLUDED.round_id, status_text = EXCLUDED.status_text, avatar_json = EXCLUDED.avatar_json,
+            flex_json = EXCLUDED.flex_json, flex_until = EXCLUDED.flex_until, updated_at = NOW()
         `;
       }
     }
@@ -132,20 +104,14 @@ export default async function handler(req, res) {
       ORDER BY shore ASC, seat_index ASC, updated_at ASC
       LIMIT 12
     `;
-
     const now = Date.now();
     return res.status(200).json({
       ok: true,
       flexNotice,
       players: rows.map((r) => ({
-        username: r.username,
-        shopName: r.shop_name,
-        zone: r.zone,
-        shore: Number(r.shore || 1),
-        seatIndex: Number(r.seat_index ?? 1),
-        roundId: Number(r.round_id || 0),
-        statusText: r.status_text,
-        avatar: r.avatar_json && typeof r.avatar_json === 'object' ? r.avatar_json : null,
+        username: r.username, shopName: r.shop_name, zone: r.zone,
+        shore: Number(r.shore || 1), seatIndex: Number(r.seat_index ?? 1), roundId: Number(r.round_id || 0),
+        statusText: r.status_text, avatar: r.avatar_json && typeof r.avatar_json === 'object' ? r.avatar_json : null,
         flexFish: r.flex_json && Number(r.flex_until || 0) > now ? r.flex_json : null,
       })),
     });
