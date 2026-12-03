@@ -890,29 +890,32 @@ export default function FishingView({
           <FishSprite speciesId="puffer" size={36} shadow flip />
         </div>
 
-        {/* Bóng cá mục tiêu (nhấp giả sẽ lượn ra 1 xíu rồi nhấp tiếp) + Vương miện 👑 bám theo cá khi bơi */}
+        {/* Bóng cá mục tiêu (nhấp giả sẽ lượn ra 1 xíu rồi nhấp tiếp) + Vương miện 👑 nằm đúng trên vây lưng cá */}
         {(stage === 'waiting' || stage === 'bite' || stage === 'landing') && activeFish && (
           <div
             style={{
+              position: 'relative',
               position: 'absolute',
               left: `${(targetFishX / 380) * 100}%`,
               top: `${(targetFishY / 245) * 100}%`,
               transform: `translate(-50%, -50%) rotate(${isLanding ? Math.sin(tick * 1.8) * 18 : 0}deg) scale(${isLanding ? 1.18 : 1})`,
               pointerEvents: 'none',
               transition: 'left 0.14s ease-out, top 0.14s ease-out',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
+              width: targetSize,
+              height: Math.round(targetSize * 0.85),
             }}
           >
             {activeFish.isCrown && (
               <div
                 style={{
-                  fontSize: isDesktop ? 16 : 13,
+                  position: 'absolute',
+                  left: '54%',
+                  top: '14%',
+                  transform: 'translate(-50%, -85%)',
+                  fontSize: isDesktop ? 15 : 12,
                   lineHeight: 1,
-                  marginBottom: -4,
-                  filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.45))',
-                  zIndex: 2,
+                  filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.5))',
+                  zIndex: 3,
                 }}
               >
                 👑
@@ -1181,24 +1184,42 @@ export default function FishingView({
               <div style={{ fontSize: isDesktop ? 13.5 : 10.5, fontWeight: 700, color: '#334155', marginTop: isDesktop ? 4 : 2 }}>
                 ⚖️ <strong>{activeFish.weight}kg</strong> · 💰 <strong style={{ color: '#15803d' }}>{formatVND(activeFish.sellPrice)}</strong>
               </div>
-              <button
-                type="button"
-                onClick={() => handleFlexFish(activeFish)}
-                style={{
-                  marginTop: isDesktop ? 10 : 6,
-                  width: '100%',
-                  padding: isDesktop ? '8px 12px' : '5px 8px',
-                  borderRadius: 9,
-                  border: 'none',
-                  background: '#eab308',
-                  color: '#422006',
-                  fontWeight: 900,
-                  fontSize: isDesktop ? 13 : 10.5,
-                  cursor: 'pointer',
-                }}
-              >
-                📣 Khoe cá
-              </button>
+              <div style={{ display: 'flex', gap: 6, marginTop: isDesktop ? 10 : 6 }}>
+                <button
+                  type="button"
+                  onClick={() => handleFlexFish(activeFish)}
+                  style={{
+                    flex: 1,
+                    padding: isDesktop ? '8px 10px' : '5px 7px',
+                    borderRadius: 9,
+                    border: 'none',
+                    background: '#eab308',
+                    color: '#422006',
+                    fontWeight: 900,
+                    fontSize: isDesktop ? 12.5 : 10.5,
+                    cursor: 'pointer',
+                  }}
+                >
+                  📣 Khoe cá
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCloseCaughtModal}
+                  style={{
+                    flex: 1,
+                    padding: isDesktop ? '8px 10px' : '5px 7px',
+                    borderRadius: 9,
+                    border: 'none',
+                    background: '#0284c7',
+                    color: '#fff',
+                    fontWeight: 900,
+                    fontSize: isDesktop ? 12.5 : 10.5,
+                    cursor: 'pointer',
+                  }}
+                >
+                  🧺 Vào giỏ
+                </button>
+              </div>
             </div>
           </div>
         )}

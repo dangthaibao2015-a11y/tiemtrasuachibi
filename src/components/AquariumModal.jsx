@@ -3,7 +3,7 @@ import { GARDEN_CONSTANTS, formatVND } from '../data/gameConfig';
 import { sound } from '../utils/sound';
 import FishSprite from './FishSprite';
 
-export default function AquariumModal({ shopName, aquarium = [], likes = 0, onSellFromAquarium, onClose }) {
+export default function AquariumModal({ shopName, aquarium = [], likes = 0, onTakeOutFromAquarium, onSellFromAquarium, onClose }) {
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -112,16 +112,28 @@ export default function AquariumModal({ shopName, aquarium = [], likes = 0, onSe
                   <FishSprite speciesId={f.speciesId} size={34} />
                   <span>{f.name} {f.isCrown ? '👑' : ''} ({f.weight}kg) — <span style={{ color: '#15803d' }}>{formatVND(f.sellPrice)}</span></span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    sound.playTingTing();
-                    onSellFromAquarium(f.uid);
-                  }}
-                  style={{ padding: '4px 9px', borderRadius: 7, border: 'none', background: '#ea580c', color: '#fff', fontWeight: 800, fontSize: 11, cursor: 'pointer' }}
-                >
-                  Bán cá
-                </button>
+                <div style={{ display: 'flex', gap: 5 }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playTopping();
+                      onTakeOutFromAquarium?.(f.uid);
+                    }}
+                    style={{ padding: '4px 9px', borderRadius: 7, border: 'none', background: '#0284c7', color: '#fff', fontWeight: 800, fontSize: 11, cursor: 'pointer' }}
+                  >
+                    🧺 Lấy ra giỏ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playTingTing();
+                      onSellFromAquarium(f.uid);
+                    }}
+                    style={{ padding: '4px 9px', borderRadius: 7, border: 'none', background: '#ea580c', color: '#fff', fontWeight: 800, fontSize: 11, cursor: 'pointer' }}
+                  >
+                    Bán cá
+                  </button>
+                </div>
               </div>
             ))}
           </div>

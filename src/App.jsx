@@ -1801,6 +1801,22 @@ export default function App() {
           shopName={displayShopName}
           aquarium={game.aquarium || []}
           likes={game.likes || 0}
+          onTakeOutFromAquarium={(fishUid) => {
+            setGame((prev) => {
+              const target = (prev.aquarium || []).find((x) => x.uid === fishUid);
+              if (!target) return prev;
+              const f = { ...createInitialFishingState(), ...(prev.fishing || {}) };
+              return {
+                ...prev,
+                aquarium: (prev.aquarium || []).filter((x) => x.uid !== fishUid),
+                fishing: {
+                  ...f,
+                  bucket: [target, ...(f.bucket || [])],
+                },
+              };
+            });
+            setStatusBanner('🧺 Đã bắt cá từ bể cá đưa lại vào Giỏ Cá!');
+          }}
           onSellFromAquarium={(fishUid) => {
             setGame((prev) => {
               const target = (prev.aquarium || []).find((x) => x.uid === fishUid);
