@@ -154,3 +154,20 @@ export async function syncChat(channel = 'global', payload = null) {
   if (!res.ok) throw new Error(data.error || 'Lỗi chat');
   return Array.isArray(data.messages) ? data.messages : [];
 }
+
+export async function syncFishingRoom(zone = 'freshwater', payload = null) {
+  try {
+    const url = payload
+      ? '/api/fishing-room'
+      : `/api/fishing-room?zone=${encodeURIComponent(zone)}`;
+    const res = await fetch(url, {
+      method: payload ? 'POST' : 'GET',
+      headers: payload ? { 'Content-Type': 'application/json' } : undefined,
+      body: payload ? JSON.stringify({ ...payload, zone }) : undefined,
+    });
+    if (!res.ok) return { players: [], flexNotice: '' };
+    return await res.json();
+  } catch {
+    return { players: [], flexNotice: '' };
+  }
+}

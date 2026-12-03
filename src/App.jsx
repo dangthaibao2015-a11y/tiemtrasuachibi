@@ -1369,6 +1369,8 @@ export default function App() {
       {/* NGHỈ 1 HÔM ĐI CÂU CÁ */}
       {username && phase === 'fishing' && (
         <FishingView
+          username={username}
+          shopName={displayShopName}
           day={game.day}
           money={game.money}
           weather={weather}
