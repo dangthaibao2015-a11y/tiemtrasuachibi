@@ -559,8 +559,10 @@ export default function App() {
     setUrbanAlert(0);
 
     let pickedEvent = null;
-    if (Math.random() < 0.22) {
-      pickedEvent = RANDOM_EOD_EVENTS[Math.floor(Math.random() * RANDOM_EOD_EVENTS.length)];
+    if (Math.random() < 0.09) {
+      const eligibleEvents = RANDOM_EOD_EVENTS.filter((ev) => !ev.loseSign || (game.day % 3 === 0));
+      const poolEv = eligibleEvents.length > 0 ? eligibleEvents : RANDOM_EOD_EVENTS.filter((ev) => !ev.loseSign);
+      pickedEvent = poolEv[Math.floor(Math.random() * poolEv.length)];
       setEodEvent(pickedEvent);
       setGame((prev) => ({
         ...prev,
@@ -592,7 +594,7 @@ export default function App() {
         }
         return prev - 1;
       });
-      if (!urbanTriggeredRef.current && game.hasSign && Math.random() < 0.008) {
+      if (!urbanTriggeredRef.current && game.hasSign && Math.random() < 0.0035) {
         urbanTriggeredRef.current = true;
         setUrbanAlert(3);
         sound.playSiren();

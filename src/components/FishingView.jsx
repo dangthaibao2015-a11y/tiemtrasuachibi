@@ -64,7 +64,18 @@ function pickFish(rod, bait, weather, zone = 'freshwater') {
   };
 }
 
-export default function FishingView({ username = '', shopName = 'Tiệm Trà Sữa Chibi', day, money, weather, avatar, aquarium = [], fishingState, onUpdateGame, onFinishDayOff }) {
+export default function FishingView({
+  username = '',
+  shopName = 'Tiệm Trà Sữa Chibi',
+  day,
+  money,
+  weather,
+  avatar,
+  aquarium = [],
+  fishingState,
+  onUpdateGame,
+  onFinishDayOff,
+}) {
   const fishing = { ...createInitialFishingState(), ...(fishingState || {}) };
   const activeZone = fishing.zone === 'saltwater' ? 'saltwater' : 'freshwater';
   const isSalt = activeZone === 'saltwater';
@@ -75,21 +86,19 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
   const umbrellaObj = FISHING_UMBRELLAS.find((u) => u.id === fishing.equippedUmbrella) || FISHING_UMBRELLAS[0];
 
   const [subTab, setSubTab] = useState('shop'); // 'shop' | 'snacks' | 'bucket' | 'book'
-  const [stage, setStage] = useState('idle'); // 'idle' | 'casting' | 'waiting' | 'bite' | 'reeling' | 'caught' | 'escaped'
+  const [stage, setStage] = useState('idle'); // 'idle' | 'casting' | 'waiting' | 'bite' | 'landing' | 'caught' | 'escaped'
   const [nibblePulse, setNibblePulse] = useState(0);
   const [activeFish, setActiveFish] = useState(null);
-  const [reelProgress, setReelProgress] = useState(0);
-  const [reelTimeLeft, setReelTimeLeft] = useState(0);
   const [hookedBites, setHookedBites] = useState(0);
+  const [isFakeNibble, setIsFakeNibble] = useState(false);
+  const [nibbleDriftOffset, setNibbleDriftOffset] = useState({ dx: 0, dy: 0 });
   const [statusMsg, setStatusMsg] = useState('Ngồi ghế chill câu cá thôi! Bấm nút tròn bên phải để quăng cần nhé.');
 
-  // Thể lực 100% -> 20% bắt buộc về nhà + ăn vặt tối đa 3 món/buổi
   const [stamina, setStamina] = useState(FISHING_STAMINA.MAX);
   const [snacksEaten, setSnacksEaten] = useState(0);
   const [eatBubble, setEatBubble] = useState('');
 
   const [isDesktop, setIsDesktop] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 820 : false));
-
   useEffect(() => {
     const onResize = () => setIsDesktop(window.innerWidth >= 820);
     window.addEventListener('resize', onResize);
@@ -99,6 +108,7 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
   const [tick, setTick] = useState(0);
   const [bobberPos, setBobberPos] = useState({ x: 162, y: 132 });
   const timersRef = useRef([]);
+  const hookedBitesRef = useRef(0);
 
   const isExhausted = stamina <= FISHING_STAMINA.MIN_FORCE_HOME;
 
@@ -115,8 +125,7 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
     };
   }, []);
 
-  // Chỉ tụt thể lực khi đang câu ('casting' | 'waiting' | 'bite' | 'reeling'); ngồi nghỉ ('idle' | 'caught' | 'escaped') thì không tụt!
-  const isActivelyFishing = stage === 'casting' || stage === 'waiting' || stage === 'bite' || stage === 'reeling' || stage === 'landing';
+  const isActivelyFishing = stage === 'casting' || stage === 'waiting' || stage === 'bite' || stage === 'landing';
 
   useEffect(() => {
     if (isExhausted || !isActivelyFishing) return;
@@ -140,32 +149,10 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
     return () => clearInterval(iv);
   }, [isActivelyFishing, isExhausted, umbrellaObj.drainReduction, weather?.id]);
 
-  // Thanh kéo cá đếm ngược khi đang giằng co
-  useEffect(() => {
-    if (stage !== 'reeling' || !activeFish) return;
-    const decayPerTick = activeFish.difficulty === 4 ? 3.5 : activeFish.difficulty === 3 ? 2.7 : activeFish.difficulty === 2 ? 1.9 : 1.1;
-    const iv = setInterval(() => {
-      setReelProgress((prev) => Math.max(0, prev - decayPerTick));
-      setReelTimeLeft((prev) => {
-        if (prev <= 0.1) {
-          clearInterval(iv);
-          sound.playFail();
-          setStage('escaped');
-          setStatusMsg(`💨 ${activeFish.name} vùng vẫy mạnh quá nên đứt dây chạy mất rồi!`);
-          return 0;
-        }
-        return Number((prev - 0.1).toFixed(1));
-      });
-    }, 100);
-    return () => clearInterval(iv);
-  }, [activeFish, stage]);
-
-  const hookedBitesRef = useRef(0);
-  const [isFakeNibble, setIsFakeNibble] = useState(false);
-
   const handleCloseCaughtModal = () => {
     clearAllTimers();
     setIsFakeNibble(false);
+    setNibbleDriftOffset({ dx: 0, dy: 0 });
     setStage('idle');
     setActiveFish(null);
     setHookedBites(0);
@@ -176,14 +163,16 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
   const triggerLineSnap = (fish, reasonText) => {
     clearAllTimers();
     setIsFakeNibble(false);
+    setNibbleDriftOffset({ dx: 0, dy: 0 });
     sound.playFail();
     setStage('escaped');
-    setStatusMsg(`💥 Đứt dây rồi! ${reasonText || `${fish.name} vùng vẫy mạnh quá làm đứt cước!`}`);
+    setStatusMsg(`💥 Đứt dây rồi! ${reasonText || `${fish.name} vẫy đuôi mạnh quá làm đứt cước!`}`);
   };
 
   const finalizeCaughtFish = (fish) => {
     clearAllTimers();
     setIsFakeNibble(false);
+    setNibbleDriftOffset({ dx: 0, dy: 0 });
     sound.playWin();
     setStage('caught');
     if (fish.difficulty >= 3) {
@@ -211,7 +200,6 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
     });
   };
 
-  // Khi cá nhấp/rỉa giả: cá di chuyển ra xa phao một chút rồi quay lại rỉa/nhấp tiếp tạo cảm giác hồi hộp
   const scheduleNextBiteCycle = (fish, currentHookedCount) => {
     clearAllTimers();
     setIsFakeNibble(false);
@@ -219,15 +207,14 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
     setStage('waiting');
     setStatusMsg(
       currentHookedCount > 0
-        ? '🌊 Cá ngậm mồi rồi lượn ra xa một xíu... Coi chừng nhấp giả, chờ [!] ăn thật hãy giật!'
-        : '🌊 Phao đã nổi trên mặt nước! Cá đang dò mồi, chờ [!] ăn thật hãy giật...'
+        ? '🌊 Cá ngậm mồi rồi hơi lượn ra xa một xíu... Coi chừng nhấp giả, chờ [!] ăn thật hãy giật!'
+        : '🌊 Phao đã rơi xuống hồ! Cá đang dò mồi, chờ [!] ăn thật hãy giật...'
     );
 
     const fakeCount = Math.floor(Math.random() * 4); // 0..3 lần nhấp giả ngẫu nhiên
     let elapsed = 0;
 
     for (let i = 1; i <= fakeCount; i++) {
-      // Cá nhấp nhẹ rồi hơi trôi/di chuyển ra xa một chút
       elapsed += Math.round((480 + Math.random() * 680) * baitObj.speedFactor);
       const driftX = -(18 + Math.round(Math.random() * 20));
       const driftY = (Math.random() < 0.5 ? -1 : 1) * (5 + Math.round(Math.random() * 8));
@@ -241,12 +228,11 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
       }, elapsed);
       timersRef.current.push(tStartFake);
 
-      // Cá lượn ngược lại gần phao chuẩn bị nhấp tiếp
       elapsed += Math.round((420 + Math.random() * 420) * baitObj.speedFactor);
       const tReturnFake = setTimeout(() => {
         setIsFakeNibble(false);
         setNibbleDriftOffset({ dx: -6, dy: 0 });
-        setStatusMsg('〰️ Cá lại bơi áp sát phao... Chờ nhịp ăn thật [!] nhé!');
+        setStatusMsg('〰️ Cá lại lượn lại gần phao chuẩn bị nhấp tiếp... Chờ [!] ăn thật!');
       }, elapsed);
       timersRef.current.push(tReturnFake);
     }
@@ -269,7 +255,65 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
     timersRef.current.push(biteTimer);
   };
 
-  const handleLeftButtonPress = () => {
+  const handleCastLine = () => {
+    if (stage === 'caught') {
+      setStatusMsg('📌 Đang mở thẻ cá — bấm nút "Đóng" trên thẻ cá để quăng cần mới nhé!');
+      return;
+    }
+    if (isExhausted) {
+      sound.playFail();
+      setStatusMsg('😵 Bạn đã kiệt sức (20%), hãy bấm Về quán để nghỉ ngơi!');
+      return;
+    }
+    if (rodData.durability <= 0) {
+      sound.playFail();
+      setStatusMsg(`Cần ${rodObj.name} đã hỏng! Vào tab Cần & Dù để sửa nhé.`);
+      setSubTab('shop');
+      return;
+    }
+    if (baitCount <= 0) {
+      sound.playFail();
+      setStatusMsg(`❌ Hết ${baitObj.icon} ${baitObj.name} (còn 0)! Hãy mua thêm mồi ở tab Cần & Dù bên dưới để quăng tiếp.`);
+      setSubTab('shop');
+      return;
+    }
+
+    clearAllTimers();
+    setIsFakeNibble(false);
+    setNibbleDriftOffset({ dx: 0, dy: 0 });
+    sound.playIce();
+    hookedBitesRef.current = 0;
+    setHookedBites(0);
+
+    onUpdateGame((prev) => {
+      const f = { ...createInitialFishingState(), ...(prev.fishing || {}) };
+      const curRod = f.ownedRods?.[rodObj.id] || { durability: rodObj.maxDurability, maxDurability: rodObj.maxDurability };
+      return {
+        ...prev,
+        fishing: {
+          ...f,
+          baits: { ...f.baits, [baitObj.id]: Math.max(0, (f.baits?.[baitObj.id] || 0) - 1) },
+          ownedRods: { ...f.ownedRods, [rodObj.id]: { ...curRod, durability: Math.max(0, curRod.durability - 1) } },
+        },
+      };
+    });
+
+    const fish = pickFish(rodObj, baitObj, weather, activeZone);
+    const targetX = 135 + Math.round(Math.random() * 95);
+    const targetY = 98 + Math.round(Math.random() * 48);
+    setBobberPos({ x: targetX, y: targetY });
+    setActiveFish(fish);
+    setNibblePulse(0);
+    setStage('casting');
+    setStatusMsg('🎣 Vung cần quăng phao ra hồ...');
+
+    const landTimer = setTimeout(() => {
+      scheduleNextBiteCycle(fish, 0);
+    }, 360);
+    timersRef.current.push(landTimer);
+  };
+
+  const handleRightButtonPress = () => {
     if (stage === 'caught') {
       setStatusMsg('📌 Hãy bấm nút "Đóng" trên bảng thông tin cá trước khi quăng cần mới!');
       return;
@@ -295,16 +339,13 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
       sound.playTopping();
 
       if (nextCount < (activeFish.requiredBites || 1)) {
-        setStatusMsg('⚡ Đã nhấp trúng! Cá khựng lại rồi sắp di chuyển nhấp tiếp — giữ bình tĩnh!');
+        setStatusMsg('⚡ Đã nhấp trúng! Cá sắp di chuyển ra xa rồi nhấp tiếp — giữ bình tĩnh!');
         const tNext = setTimeout(() => {
           scheduleNextBiteCycle(activeFish, nextCount);
         }, 380 + Math.floor(Math.random() * 260));
         timersRef.current.push(tNext);
       } else {
-        // Bắt đầu kéo lên (2.0s): cá vẫy/quẩy đuôi mạnh và có thể ĐỨT DÂY ngay trong lúc đang kéo & cá đang vẫy!
         sound.playWin();
-        setReelProgress(100);
-        setReelTimeLeft(2.0);
         setStage('landing');
         setStatusMsg(`🔥 Đang kéo lên! ${activeFish.name} đang vẫy đuôi mạnh — coi chừng đứt dây!`);
 
@@ -477,39 +518,7 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
     setStatusMsg(`💰 Đã bán ${list.length} con cá thu về +${formatVND(total)}!`);
   };
 
-  const bucketTotal = (fishing.bucket || []).reduce((s, x) => s + x.sellPrice, 0);
-  const isBusy = stage === 'casting' || stage === 'waiting' || stage === 'bite' || stage === 'reeling' || stage === 'landing';
-  const isRainy = weather?.id === 'rainy';
-  const isSunny = weather?.id === 'sunny';
-
-  // Coordinates for bobber, rod & swimming fish (cá quẩy mạnh khi stage === 'landing')
-  const isLanding = stage === 'landing';
-  const struggleX = isLanding ? Math.sin(tick * 1.6) * 24 : stage === 'reeling' ? Math.sin(tick * 0.9) * 18 : 0;
-  const struggleY = isLanding ? Math.cos(tick * 1.9) * 11 : stage === 'reeling' ? Math.cos(tick * 1.1) * 7 : stage === 'bite' ? 10 : nibblePulse > 0 ? Math.sin(tick * 0.7) * 3 : Math.sin(tick * 0.15) * 2;
-  const curBobX = bobberPos.x + struggleX;
-  const curBobY = bobberPos.y + struggleY;
-
-  // Cần câu vươn từ tay phải của Chibi (ngồi nhìn từ sau lưng) chéo thẳng ra giữa hồ
-  const rodBaseX = 278;
-  const rodBaseY = 204;
-  const rodMidX = isLanding || stage === 'reeling' ? 252 : 264;
-  const rodMidY = isLanding || stage === 'reeling' ? 146 : 154;
-  const rodTipX = isLanding ? 224 + Math.sin(tick * 1.4) * 6 : stage === 'reeling' ? 228 : stage === 'casting' ? 210 : 244;
-  const rodTipY = isLanding || stage === 'reeling' ? 130 + Math.sin(tick * 1.5) * 9 : 108;
-  const rodColor = rodObj.id === 'golden' ? '#facc15' : rodObj.id === 'carbon' ? '#1e293b' : '#b45309';
-
-  const ambient1X = 45 + ((tick * 0.65) % 245);
-  const ambient2X = 270 - ((tick * 0.45) % 235);
-
-  const targetFishX =
-    stage === 'waiting'
-      ? curBobX - 16 + nibbleDriftOffset.dx + Math.sin(tick * 0.22) * 4
-      : curBobX;
-  const targetFishY = curBobY + 6 + (stage === 'waiting' ? nibbleDriftOffset.dy : 0);
-  const targetSize = activeFish ? SHADOW_SIZE[activeFish.shadow] || 44 : 44;
-
-  const totalSnacksOwned = Object.values(fishing.snacks || {}).reduce((s, v) => s + Number(v || 0), 0);
-
+  // Phiên câu chung + đồng bộ người ngồi chung trong khu vực (tối đa 12 người/khu, 3 ghế ngang/bờ: người đầu tiên ngồi Giữa)
   const FISHING_ROUND_SEC = 22;
   const [roomInfo, setRoomInfo] = useState(() => {
     const nowSec = Math.floor(Date.now() / 1000);
@@ -600,7 +609,7 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
     }
   };
 
-  // Xếp 3 chỗ ngồi ngang trên bờ: 0 = Trái, 1 = Giữa (người đầu tiên ngồi ở giữa), 2 = Phải
+  // Sắp xếp 3 chỗ ngồi ngang trên bờ: 0 = Trái, 1 = Giữa (người đầu tiên ngồi ở giữa), 2 = Phải
   const shorePlayers = roomPlayers.filter((p) => Number(p.shore || 1) === Number(activeShore || 1));
   const seatAssignments = useMemo(() => {
     const map = { 0: null, 1: null, 2: null };
@@ -639,6 +648,43 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
     return map;
   }, [avatar, cleanPlayerUser, currentStageLabel, shopName, shorePlayers]);
 
+  const bucketTotal = (fishing.bucket || []).reduce((s, x) => s + x.sellPrice, 0);
+  const isBusy = stage === 'casting' || stage === 'waiting' || stage === 'bite' || stage === 'landing';
+  const isLanding = stage === 'landing';
+  const isRainy = weather?.id === 'rainy';
+  const isSunny = weather?.id === 'sunny';
+
+  const struggleX = isLanding ? Math.sin(tick * 1.6) * 24 : 0;
+  const struggleY = isLanding
+    ? Math.cos(tick * 1.9) * 11
+    : stage === 'bite'
+    ? 10
+    : nibblePulse > 0
+    ? Math.sin(tick * 0.7) * 3
+    : Math.sin(tick * 0.15) * 2;
+  const curBobX = bobberPos.x + struggleX;
+  const curBobY = bobberPos.y + struggleY;
+
+  const rodBaseX = 278;
+  const rodBaseY = 204;
+  const rodMidX = isLanding ? 252 : 264;
+  const rodMidY = isLanding ? 146 : 154;
+  const rodTipX = isLanding ? 224 + Math.sin(tick * 1.4) * 6 : stage === 'casting' ? 210 : 244;
+  const rodTipY = isLanding ? 130 + Math.sin(tick * 1.5) * 9 : 108;
+  const rodColor = rodObj.id === 'golden' ? '#facc15' : rodObj.id === 'carbon' ? '#1e293b' : '#b45309';
+
+  const ambient1X = 45 + ((tick * 0.65) % 245);
+  const ambient2X = 270 - ((tick * 0.45) % 235);
+
+  const targetFishX =
+    stage === 'waiting'
+      ? curBobX - 16 + nibbleDriftOffset.dx + Math.sin(tick * 0.22) * 4
+      : curBobX;
+  const targetFishY = curBobY + 6 + (stage === 'waiting' ? nibbleDriftOffset.dy : 0);
+  const targetSize = activeFish ? SHADOW_SIZE[activeFish.shadow] || 44 : 44;
+
+  const totalSnacksOwned = Object.values(fishing.snacks || {}).reduce((s, v) => s + Number(v || 0), 0);
+
   return (
     <section className="pop-in" style={{ background: '#ffffff', border: '2.5px solid #38bdf8', borderRadius: 18, padding: isDesktop ? 18 : 11 }}>
       {/* Header */}
@@ -658,7 +704,7 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
         </button>
       </div>
 
-      {/* CHUYỂN KHU VỰC CÂU KIỂU PLAY TOGETHER: NƯỚC NGỌT vs NƯỚC MẶN */}
+      {/* CHUYỂN KHU VỰC CÂU: NƯỚC NGỌT vs NƯỚC MẶN */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 8 }}>
         <button
           type="button"
@@ -666,7 +712,7 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
           onClick={() => {
             sound.playTopping();
             onUpdateGame((prev) => ({ ...prev, fishing: { ...createInitialFishingState(), ...(prev.fishing || {}), zone: 'freshwater' } }));
-            setStatusMsg('🌿 Đã sang khu Nước Ngọt (Cá Diếc, Cá Trê, Cá Rồng, Cá Sấu Đầm Lầy...)!');
+            setStatusMsg('🌿 Đã sang khu Nước Ngọt (Cá Diếc, Cá Trê, Cá Rồng, Cá Heo Hồng Sông...)!');
           }}
           style={{
             padding: '7px 8px',
@@ -687,7 +733,7 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
           onClick={() => {
             sound.playTopping();
             onUpdateGame((prev) => ({ ...prev, fishing: { ...createInitialFishingState(), ...(prev.fishing || {}), zone: 'saltwater' } }));
-            setStatusMsg('🌊 Đã ra Vùng Nước Mặn (Cá Hề, Mực Ống, Cá Đuối, Cá Mập, Cá Voi...)!');
+            setStatusMsg('🌊 Đã ra Vùng Nước Mặn (Cá Hề, Cá Heo Hồng, Mực, Bạch Tuộc, Cá Mập, Cá Voi...)!');
           }}
           style={{
             padding: '7px 8px',
@@ -704,7 +750,7 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
         </button>
       </div>
 
-      {/* SÂN KHẤU HỒ CÂU ĐỘNG 2D — CHIBI NGỒI GHẾ XẾP TRÊN BỜ ĐẤT + DÙ CHE + HÌNH CÁ CỤ THỂ */}
+      {/* SÂN KHẤU HỒ CÂU ĐỘNG 2D */}
       <div
         style={{
           position: 'relative',
@@ -719,47 +765,37 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
       >
         <svg viewBox="0 0 380 245" width="100%" height="100%" preserveAspectRatio="none" style={{ display: 'block' }}>
           <defs>
-            <linearGradient id="skyGradV23" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id="skyGradV56" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={isRainy ? '#334155' : isSunny ? '#38bdf8' : '#7dd3fc'} />
               <stop offset="100%" stopColor={isRainy ? '#64748b' : isSunny ? '#fef08a' : '#e0f2fe'} />
             </linearGradient>
-            <linearGradient id="lakeGradV23" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id="lakeGradV56" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={isRainy ? '#1e3a8a' : isSalt ? '#0284c7' : '#14b8a6'} />
               <stop offset="55%" stopColor={isRainy ? '#0f172a' : isSalt ? '#0369a1' : '#0f766e'} />
               <stop offset="100%" stopColor="#082f49" />
             </linearGradient>
           </defs>
 
-          {/* Bầu trời + Mặt trời (nếu nắng/mát) */}
-          <rect x="0" y="0" width="380" height="72" fill="url(#skyGradV23)" />
+          <rect x="0" y="0" width="380" height="72" fill="url(#skyGradV56)" />
           {!isRainy && (
             <circle cx="52" cy="26" r={isSunny ? 18 : 13} fill="#fde047" opacity={isSunny ? 0.95 : 0.8} />
           )}
 
-          {/* Mây trôi */}
           <g transform={`translate(${(tick * 0.22) % 420 - 40}, 14)`} opacity={isRainy ? 0.65 : 0.88}>
             <ellipse cx="32" cy="14" rx="24" ry="10" fill={isRainy ? '#94a3b8' : '#fff'} />
             <ellipse cx="48" cy="12" rx="16" ry="9" fill={isRainy ? '#94a3b8' : '#fff'} />
           </g>
-          <g transform={`translate(${((tick * 0.16 + 200) % 420) - 40}, 26)`} opacity={isRainy ? 0.6 : 0.78}>
-            <ellipse cx="22" cy="10" rx="18" ry="8" fill={isRainy ? '#94a3b8' : '#fff'} />
-            <ellipse cx="36" cy="9" rx="14" ry="7" fill={isRainy ? '#94a3b8' : '#fff'} />
-          </g>
 
-          {/* Đồi cỏ & Cây ven bờ xa */}
           <path d="M0 72 Q90 50 185 68 T380 62 L380 82 L0 82 Z" fill="#22c55e" />
           <path d="M0 76 Q110 64 220 74 T380 70 L380 84 L0 84 Z" fill="#16a34a" />
-          {/* Bụi lau sậy góc trái */}
           <g stroke="#15803d" strokeWidth="2.5" strokeLinecap="round">
             <line x1="16" y1="84" x2="10" y2="58" />
             <line x1="22" y1="84" x2="24" y2="54" />
             <line x1="28" y1="84" x2="34" y2="60" />
           </g>
 
-          {/* Mặt hồ nước sâu */}
-          <rect x="0" y="78" width="380" height="167" fill="url(#lakeGradV23)" />
+          <rect x="0" y="78" width="380" height="167" fill="url(#lakeGradV56)" />
 
-          {/* Ánh nắng lấp lánh & Gợn sóng */}
           {[96, 134, 174, 212].map((wy, idx) => (
             <path
               key={idx}
@@ -769,29 +805,10 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
               strokeWidth="2"
             />
           ))}
-          {/* Bong bóng nước nổi lên từ đáy hồ */}
-          {[80, 165, 225].map((bx, idx) => (
-            <circle
-              key={idx}
-              cx={bx + Math.sin(tick * 0.1 + idx) * 4}
-              cy={235 - ((tick * 1.2 + idx * 55) % 140)}
-              r="2.4"
-              fill="rgba(224,242,254,0.45)"
-            />
-          ))}
 
-          {/* Bờ đất phủ cỏ xanh trải ngang ở tiền cảnh (góc nhìn thứ 3 từ sau lưng ra hồ) */}
           <path d="M0 202 Q115 190 230 194 T380 198 L380 245 L0 245 Z" fill="#854d0e" stroke="#451a03" strokeWidth="2.4" />
           <path d="M0 198 Q115 186 230 190 T380 194 L380 218 Q230 212 115 215 T0 220 Z" fill="#4ade80" />
-          {/* Vài bụi cỏ & Xô đựng cá đặt cạnh ghế xếp */}
-          <ellipse cx="195" cy="216" rx="9" ry="4.5" fill="#94a3b8" stroke="#475569" strokeWidth="1.4" />
-          <g transform="translate(298, 200)">
-            <polygon points="3,4 21,4 18,22 6,22" fill="#38bdf8" stroke="#0369a1" strokeWidth="2" />
-            <ellipse cx="12" cy="4" rx="9" ry="2.8" fill="#bae6fd" stroke="#0369a1" strokeWidth="1.5" />
-            {(fishing.bucket || []).length > 0 && <text x="12" y="4" textAnchor="middle" fontSize="9.5">🐟</text>}
-          </g>
 
-          {/* DÙ CHE NẮNG / MƯA cắm bên phải ghế xếp (hơi chếch phải để không che tầm nhìn ra phao) */}
           {umbrellaObj.id !== 'none' && (
             <g opacity="0.93">
               <line x1="334" y1="212" x2="322" y2="122" stroke="#475569" strokeWidth="3.8" strokeLinecap="round" />
@@ -810,54 +827,31 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
             </g>
           )}
 
-          {/* CẦN CÂU CHI TIẾT (tay cầm + máy quay cước + khoen dây) */}
+          {/* Cần câu */}
           <g>
-            {/* Thân cần uốn cong */}
             <path d={`M${rodBaseX} ${rodBaseY} Q${rodMidX} ${rodMidY} ${rodTipX} ${rodTipY}`} fill="none" stroke={rodColor} strokeWidth="4.2" strokeLinecap="round" />
-            {/* Tay cầm mút/gỗ */}
             <line x1={rodBaseX + 5} y1={rodBaseY + 5} x2={rodBaseX - 6} y2={rodBaseY - 7} stroke="#78350f" strokeWidth="6.5" strokeLinecap="round" />
-            {/* Máy quay cước (Reel) */}
             <circle cx={rodBaseX - 8} cy={rodBaseY - 4} r="5.5" fill="#cbd5e1" stroke="#334155" strokeWidth="1.8" />
-            <line
-              x1={rodBaseX - 8}
-              y1={rodBaseY - 4}
-              x2={rodBaseX - 8 + Math.cos(stage === 'reeling' ? tick * 1.4 : 0.5) * 6}
-              y2={rodBaseY - 4 + Math.sin(stage === 'reeling' ? tick * 1.4 : 0.5) * 6}
-              stroke="#0f172a"
-              strokeWidth="2"
-            />
-            {/* Các khoen dẫn dây dọc cần */}
-            <circle cx={rodMidX} cy={rodMidY} r="2.2" fill="#e2e8f0" stroke="#334155" strokeWidth="1" />
-            <circle cx={(rodMidX + rodTipX) / 2} cy={(rodMidY + rodTipY) / 2} r="1.8" fill="#e2e8f0" stroke="#334155" strokeWidth="1" />
           </g>
 
-          {/* Dây câu & Phao 2 màu đỏ-trắng nổi trên hồ */}
-          {(stage === 'casting' || stage === 'waiting' || stage === 'bite' || stage === 'reeling' || stage === 'landing') && (
+          {/* Dây câu & Phao */}
+          {(stage === 'casting' || stage === 'waiting' || stage === 'bite' || stage === 'landing') && (
             <g>
               <path
-                d={`M${rodTipX} ${rodTipY} Q${(rodTipX + curBobX) / 2} ${stage === 'reeling' ? (rodTipY + curBobY) / 2 : (rodTipY + curBobY) / 2 + 18} ${curBobX} ${curBobY}`}
+                d={`M${rodTipX} ${rodTipY} Q${(rodTipX + curBobX) / 2} ${(rodTipY + curBobY) / 2 + 18} ${curBobX} ${curBobY}`}
                 fill="none"
                 stroke="#f8fafc"
                 strokeWidth="1.6"
               />
-              {/* Vòng nước lan quanh phao & bọt nước quẩy đuôi khi kéo lên */}
               <ellipse
                 cx={curBobX}
                 cy={curBobY + 4}
-                rx={isLanding ? 26 + (tick % 14) : stage === 'bite' || stage === 'reeling' ? 18 + (tick % 10) : 10 + (tick % 6)}
-                ry={isLanding ? 11 + (tick % 6) : stage === 'bite' || stage === 'reeling' ? 7 + (tick % 4) : 4}
+                rx={isLanding ? 26 + (tick % 14) : stage === 'bite' ? 18 + (tick % 10) : 10 + (tick % 6)}
+                ry={isLanding ? 11 + (tick % 6) : stage === 'bite' ? 7 + (tick % 4) : 4}
                 fill="none"
                 stroke={isLanding ? '#fef08a' : 'rgba(255,255,255,0.78)'}
                 strokeWidth={isLanding ? 2.4 : 1.8}
               />
-              {isLanding && (
-                <g>
-                  <circle cx={curBobX - 18 + Math.sin(tick) * 6} cy={curBobY - 8 - (tick % 12)} r="3.5" fill="#e0f2fe" />
-                  <circle cx={curBobX + 18 + Math.cos(tick) * 6} cy={curBobY - 10 - ((tick + 4) % 12)} r="3.5" fill="#fef08a" />
-                  <circle cx={curBobX} cy={curBobY - 14 - ((tick + 7) % 14)} r="4" fill="#ffffff" />
-                </g>
-              )}
-              {/* Phao đỏ-trắng */}
               <circle cx={curBobX} cy={curBobY} r="5.5" fill="#ffffff" stroke="#0f172a" strokeWidth="1.2" />
               <path d={`M${curBobX - 5.5} ${curBobY} A5.5 5.5 0 0 1 ${curBobX + 5.5} ${curBobY} Z`} fill="#ef4444" />
               <line x1={curBobX} y1={curBobY - 5.5} x2={curBobX} y2={curBobY - 11} stroke="#fef08a" strokeWidth="2" />
@@ -874,7 +868,6 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
             </g>
           )}
 
-          {/* Hạt mưa rơi toàn cảnh nếu trời mưa */}
           {isRainy &&
             [35, 95, 155, 215, 275, 335].map((rx, idx) => (
               <line
@@ -889,7 +882,7 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
             ))}
         </svg>
 
-        {/* Bóng cá bơi tự do dưới nước (dùng FishSprite shadow thật) */}
+        {/* Bóng cá bơi tự do */}
         <div style={{ position: 'absolute', left: `${(ambient1X / 380) * 100}%`, top: '42%', opacity: 0.42, pointerEvents: 'none', transform: 'translate(-50%, -50%)' }}>
           <FishSprite speciesId="carp" size={38} shadow />
         </div>
@@ -897,8 +890,8 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
           <FishSprite speciesId="puffer" size={36} shadow flip />
         </div>
 
-        {/* Bóng cá mục tiêu mang đúng dáng loài đang tiến lại ăn mồi */}
-        {(stage === 'waiting' || stage === 'bite' || stage === 'reeling' || stage === 'landing') && activeFish && (
+        {/* Bóng cá mục tiêu (nhấp giả sẽ lượn ra 1 xíu rồi nhấp tiếp) */}
+        {(stage === 'waiting' || stage === 'bite' || stage === 'landing') && activeFish && (
           <div
             style={{
               position: 'absolute',
@@ -906,19 +899,19 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
               top: `${(targetFishY / 245) * 100}%`,
               transform: `translate(-50%, -50%) rotate(${isLanding ? Math.sin(tick * 1.8) * 18 : 0}deg) scale(${isLanding ? 1.18 : 1})`,
               pointerEvents: 'none',
-              transition: 'left 0.1s linear, top 0.1s linear',
+              transition: 'left 0.14s ease-out, top 0.14s ease-out',
             }}
           >
             <FishSprite speciesId={activeFish.speciesId} size={targetSize} shadow />
           </div>
         )}
 
-        {/* 3 CHỖ NGỒI NGANG TRÊN BỜ: TRÁI (0) - GIỮA (1) - PHẢI (2), TỐI ĐA 3 NGƯỜI/BỜ, MAP 12 NGƯỜI */}
+        {/* 3 CHỖ NGỒI NGANG TRÊN BỜ: TRÁI (0) - GIỮA (1) - PHẢI (2), TỐI ĐA 3 NGƯỜI/BỜ */}
         <div
           style={{
             position: 'absolute',
-            left: '50%',
-            right: isDesktop ? 118 : 96,
+            left: '44%',
+            right: isDesktop ? 116 : 94,
             bottom: 4,
             transform: 'translateX(-50%)',
             display: 'grid',
@@ -935,7 +928,7 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
             const seatLabel = seatIdx === 0 ? 'Trái' : seatIdx === 1 ? 'Giữa' : 'Phải';
             if (!occupant) {
               return (
-                <div key={seatIdx} style={{ textAlign: 'center', opacity: 0.55 }}>
+                <div key={seatIdx} style={{ textAlign: 'center', opacity: 0.6 }}>
                   <div style={{ fontSize: 9, fontWeight: 800, color: '#ecfdf5', background: 'rgba(15,23,42,0.45)', borderRadius: 99, padding: '1px 6px', display: 'inline-block' }}>
                     Ghế {seatLabel}
                   </div>
@@ -949,7 +942,7 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
                     className="pop-in"
                     style={{
                       position: 'absolute',
-                      top: -42,
+                      top: -40,
                       whiteSpace: 'nowrap',
                       background: '#fef9c3',
                       border: '2px solid #eab308',
@@ -988,9 +981,9 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
                 )}
                 <ChibiAvatar
                   avatar={occupant.avatar || avatar}
-                  size={isDesktop ? 96 : 68}
+                  size={isDesktop ? 92 : 66}
                   pose="back_sitting"
-                  reeling={isMe && (isLanding || stage === 'reeling')}
+                  reeling={isMe && isLanding}
                   sweating={isMe && stamina < 40}
                 />
                 <div
@@ -999,7 +992,7 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
                     fontSize: 9,
                     fontWeight: 900,
                     color: isMe ? '#fef08a' : '#ffffff',
-                    background: isMe ? 'rgba(154,52,18,0.85)' : 'rgba(15,23,42,0.72)',
+                    background: isMe ? 'rgba(154,52,18,0.88)' : 'rgba(15,23,42,0.75)',
                     borderRadius: 99,
                     padding: '1px 6px',
                     maxWidth: '100%',
@@ -1015,7 +1008,7 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
           })}
         </div>
 
-        {/* THANH THỂ LỰC (100% -> 20% về nhà) góc trên trái */}
+        {/* THANH THỂ LỰC */}
         <div style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(15,23,42,0.72)', borderRadius: 10, padding: '4px 8px', minWidth: 126, border: '1px solid rgba(255,255,255,0.28)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, fontWeight: 900, color: stamina <= 35 ? '#fca5a5' : '#fef08a', marginBottom: 2 }}>
             <span>⚡ Thể lực</span>
@@ -1033,19 +1026,17 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
           </div>
         </div>
 
-        {/* Trạng thái kéo lên 2.0s khi cá quẩy đuôi mạnh */}
         {isLanding && activeFish && (
           <div style={{ position: 'absolute', top: 8, right: 10, background: 'rgba(15,23,42,0.82)', border: '1.5px solid #fde047', borderRadius: 10, padding: '5px 9px', textAlign: 'right' }}>
             <div style={{ fontSize: 10.5, fontWeight: 900, color: '#fde047' }}>
-              💦 Đang kéo lên! {activeFish.name} quẩy đuôi mạnh...
+              💦 Đang kéo lên! {activeFish.name} đang vẫy đuôi mạnh...
             </div>
             <div style={{ fontSize: 9.5, fontWeight: 800, color: '#bbf7d0' }}>
-              Cá đang quẩy đuôi mạnh · ~2s
+              Coi chừng đứt dây lúc cá vẫy · ~2s
             </div>
           </div>
         )}
 
-        {/* Overlay Kiệt Sức khi tụt về 20% */}
         {isExhausted && (
           <div style={{ position: 'absolute', inset: 0, background: 'rgba(15,23,42,0.75)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, zIndex: 10, padding: 14, textAlign: 'center' }}>
             <div style={{ fontSize: 32 }}>😵</div>
@@ -1060,11 +1051,11 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
           </div>
         )}
 
-        {/* NÚT KÉO TO BÊN PHẢI (THUẬN TAY KHI DÙNG ĐIỆN THOẠI) */}
+        {/* NÚT QUĂNG / GIẬT TO BÊN PHẢI (THUẬN TAY TRÊN CẢ PC VÀ ĐIỆN THOẠI) */}
         <button
           type="button"
           disabled={isExhausted}
-          onClick={handleLeftButtonPress}
+          onClick={handleRightButtonPress}
           style={{
             position: 'absolute',
             right: 12,
@@ -1076,12 +1067,12 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
             background:
               stage === 'bite'
                 ? 'radial-gradient(circle, #ef4444, #b91c1c)'
-                : stage === 'reeling'
+                : isLanding
                 ? 'radial-gradient(circle, #facc15, #ca8a04)'
                 : stage === 'waiting'
                 ? 'radial-gradient(circle, #64748b, #334155)'
                 : 'radial-gradient(circle, #22c55e, #15803d)',
-            color: stage === 'reeling' ? '#422006' : '#fff',
+            color: isLanding ? '#422006' : '#fff',
             fontWeight: 900,
             fontSize: 12,
             cursor: isExhausted ? 'not-allowed' : 'pointer',
@@ -1107,95 +1098,115 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
               : 'QUĂNG'}
           </span>
         </button>
-      </div>
 
-      {/* POPUP BẢNG THÔNG TIN CÁ NẰM GỌN TRONG KHUNG HỒ */}
-      {stage === 'caught' && activeFish && (
-        <div
-          className="pop-in"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.48)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9,
-            padding: 8,
-          }}
-        >
+        {/* POPUP BẢNG THÔNG TIN CÁ NẰM GỌN TRONG KHUNG HỒ */}
+        {stage === 'caught' && activeFish && (
           <div
+            className="pop-in"
             style={{
-              width: '100%',
-              maxWidth: 245,
-              background: 'rgba(255, 255, 255, 0.97)',
-              border: `2.5px solid ${activeFish.color}`,
-              borderRadius: 13,
-              padding: '8px 10px',
-              textAlign: 'center',
-              boxShadow: '0 10px 24px rgba(0,0,0,0.35)',
+              position: 'absolute',
+              inset: 0,
+              background: 'rgba(15, 23, 42, 0.48)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 9,
+              padding: 8,
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4, marginBottom: 4 }}>
-              <span
-                style={{
-                  fontSize: 9,
-                  fontWeight: 900,
-                  color: '#fff',
-                  background: activeFish.color,
-                  borderRadius: 99,
-                  padding: '2px 7px',
-                }}
-              >
-                {activeFish.rarity.toUpperCase()} · {activeFish.habitat === 'saltwater' ? 'MẶN' : 'NGỌT'}
-              </span>
+            <div
+              style={{
+                width: '100%',
+                maxWidth: 245,
+                background: 'rgba(255, 255, 255, 0.97)',
+                border: `2.5px solid ${activeFish.color}`,
+                borderRadius: 13,
+                padding: '8px 10px',
+                textAlign: 'center',
+                boxShadow: '0 10px 24px rgba(0,0,0,0.35)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4, marginBottom: 4 }}>
+                <span
+                  style={{
+                    fontSize: 9,
+                    fontWeight: 900,
+                    color: '#fff',
+                    background: activeFish.color,
+                    borderRadius: 99,
+                    padding: '2px 7px',
+                  }}
+                >
+                  {activeFish.rarity.toUpperCase()} · {activeFish.habitat === 'saltwater' ? 'MẶN' : 'NGỌT'}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCloseCaughtModal}
+                  style={{
+                    padding: '2px 7px',
+                    borderRadius: 6,
+                    border: 'none',
+                    background: '#ef4444',
+                    color: '#fff',
+                    fontSize: 10.5,
+                    fontWeight: 900,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Đóng ✕
+                </button>
+              </div>
+
+              <FishSprite speciesId={activeFish.speciesId} size={54} />
+
+              <div style={{ fontWeight: 900, fontSize: 13, color: '#0f172a', marginTop: 1 }}>
+                {activeFish.name} {activeFish.isCrown ? '👑' : ''}
+              </div>
+              <div style={{ fontSize: 10.5, fontWeight: 700, color: '#334155', marginTop: 2 }}>
+                ⚖️ <strong>{activeFish.weight}kg</strong> · 💰 <strong style={{ color: '#15803d' }}>{formatVND(activeFish.sellPrice)}</strong>
+              </div>
               <button
                 type="button"
-                onClick={handleCloseCaughtModal}
+                onClick={() => handleFlexFish(activeFish)}
                 style={{
-                  padding: '2px 7px',
-                  borderRadius: 6,
+                  marginTop: 6,
+                  width: '100%',
+                  padding: '5px 8px',
+                  borderRadius: 8,
                   border: 'none',
-                  background: '#ef4444',
-                  color: '#fff',
-                  fontSize: 10.5,
+                  background: '#eab308',
+                  color: '#422006',
                   fontWeight: 900,
+                  fontSize: 10.5,
                   cursor: 'pointer',
                 }}
               >
-                Đóng ✕
+                📣 Khoe cá
               </button>
             </div>
-
-            <FishSprite speciesId={activeFish.speciesId} size={54} />
-
-            <div style={{ fontWeight: 900, fontSize: 13, color: '#0f172a', marginTop: 1 }}>
-              {activeFish.name} {activeFish.isCrown ? '👑' : ''}
-            </div>
-            <div style={{ fontSize: 10.5, fontWeight: 700, color: '#334155', marginTop: 2 }}>
-              ⚖️ <strong>{activeFish.weight}kg</strong> · 💰 <strong style={{ color: '#15803d' }}>{formatVND(activeFish.sellPrice)}</strong>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleFlexFish(activeFish)}
-              style={{
-                marginTop: 6,
-                width: '100%',
-                padding: '5px 8px',
-                borderRadius: 8,
-                border: 'none',
-                background: '#eab308',
-                color: '#422006',
-                fontWeight: 900,
-                fontSize: 10.5,
-                cursor: 'pointer',
-              }}
-            >
-              📣 Khoe cá
-            </button>
           </div>
-        </div>
-      )}
+        )}
+      </div>
+
+      {/* THANH NGƯỜI ĐANG NGỒI CÙNG TRONG KHU CÂU */}
+      <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 9, padding: '5px 8px', marginBottom: 7, fontSize: 11 }}>
+        <strong style={{ color: '#0369a1' }}>👥 Đang câu cùng hồ ({roomPlayers.length}/12):</strong>
+        {roomPlayers.map((p) => (
+          <span
+            key={p.username}
+            style={{
+              background: p.username === cleanPlayerUser ? '#ffedd5' : '#e0f2fe',
+              color: p.username === cleanPlayerUser ? '#9a3412' : '#0369a1',
+              borderRadius: 99,
+              padding: '2px 7px',
+              fontSize: 10,
+              fontWeight: 800,
+            }}
+          >
+            {p.username === cleanPlayerUser ? 'Bạn' : `@${p.username}`} ({p.seatIndex === 1 ? 'Giữa' : p.seatIndex === 0 ? 'Trái' : 'Phải'}): {p.statusText}
+          </span>
+        ))}
+      </div>
 
       {baitCount <= 0 && (
         <div
@@ -1304,7 +1315,6 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
         </div>
       )}
 
-      {/* TAB ĂN VẶT & NƯỚC UỐNG HOT TREND */}
       {subTab === 'snacks' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 270, overflowY: 'auto' }}>
           <div style={{ fontSize: 11.5, fontWeight: 800, color: '#9a3412' }}>
