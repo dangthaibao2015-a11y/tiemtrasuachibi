@@ -67,29 +67,35 @@ const EMPTY_SUMMARY = {
 const ICE_URGENT_PRICE = 30000;
 const ICE_URGENT_QTY = 15;
 
+function normalizeGameState(rawState, baseState) {
+  const base = baseState || createInitialGameState();
+  const s = rawState && typeof rawState === 'object' ? rawState : {};
+  return {
+    ...base,
+    ...s,
+    syncedAt: Number(s.syncedAt || 0),
+    iceStock: s.iceStock ?? base.iceStock,
+    stock: { ...base.stock, ...(s.stock || {}) },
+    unlockedToppings: { ...base.unlockedToppings, ...(s.unlockedToppings || {}) },
+    unlockedFlavors: { ...base.unlockedFlavors, ...(s.unlockedFlavors || {}) },
+    tankLevels: { ...base.tankLevels, ...(s.tankLevels || {}) },
+    flavorPrices: { ...base.flavorPrices, ...(s.flavorPrices || {}) },
+    toppingPrices: { ...base.toppingPrices, ...(s.toppingPrices || {}) },
+    upgrades: { ...base.upgrades, ...(s.upgrades || {}) },
+    fishing: { ...createInitialFishingState(), ...(s.fishing || {}) },
+    garden: { ...createInitialGardenState(), ...(s.garden || {}) },
+    aquarium: Array.isArray(s.aquarium) ? s.aquarium : [],
+    likes: Number(s.likes || 0),
+    avatar: { ...createInitialAvatar('male'), ...(s.avatar || {}) },
+  };
+}
+
 function loadSavedState() {
   const base = createInitialGameState();
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return base;
-    const parsed = JSON.parse(raw);
-    return {
-      ...base,
-      ...parsed,
-      iceStock: parsed.iceStock ?? base.iceStock,
-      stock: { ...base.stock, ...(parsed.stock || {}) },
-      unlockedToppings: { ...base.unlockedToppings, ...(parsed.unlockedToppings || {}) },
-      unlockedFlavors: { ...base.unlockedFlavors, ...(parsed.unlockedFlavors || {}) },
-      tankLevels: { ...base.tankLevels, ...(parsed.tankLevels || {}) },
-      flavorPrices: { ...base.flavorPrices, ...(parsed.flavorPrices || {}) },
-      toppingPrices: { ...base.toppingPrices, ...(parsed.toppingPrices || {}) },
-      upgrades: { ...base.upgrades, ...(parsed.upgrades || {}) },
-      fishing: { ...createInitialFishingState(), ...(parsed.fishing || {}) },
-      garden: { ...createInitialGardenState(), ...(parsed.garden || {}) },
-      aquarium: Array.isArray(parsed.aquarium) ? parsed.aquarium : [],
-      likes: Number(parsed.likes || 0),
-      avatar: { ...createInitialAvatar('male'), ...(parsed.avatar || {}) },
-    };
+    return normalizeGameState(JSON.parse(raw), base);
   } catch {
     return base;
   }
@@ -226,16 +232,78 @@ export default function App() {
     checkNeonHealth().then((h) => setNeonReady(Boolean(h && h.ok)));
   }, []);
 
+  const isApplyingRemoteRef = useRef(false);
+  const localSyncedAtRef = useRef(Number(game.syncedAt || 0));
+
   useEffect(() => {
+    const curSync = Number(game.syncedAt || 0);
+    if (isApplyingRemoteRef.current) {
+      isApplyingRemoteRef.current = false;
+      localSyncedAtRef.current = Math.max(localSyncedAtRef.current, curSync);
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(game));
+      } catch {}
+      return;
+    }
+
+    const stampedAt = Date.now();
+    const stampedGame = { ...game, syncedAt: stampedAt };
+    localSyncedAtRef.current = stampedAt;
+
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(game));
+      localStorage.setItem(SAVE_KEY, JSON.stringify(stampedGame));
     } catch {
       // ignore
     }
+
     if (username && neonReady) {
-      syncSaveToNeon(username, game);
+      syncSaveToNeon(username, stampedGame);
     }
   }, [game, neonReady, username]);
+
+  // Kéo dữ liệu mới nhất từ Neon về để đồng bộ hai chiều giữa điện thoại và máy tính
+  useEffect(() => {
+    if (!username || !neonReady) return;
+    let cancelled = false;
+
+    const pullLatestFromNeon = async () => {
+      try {
+        const res = await fetch(`/api/save?username=${encodeURIComponent(username)}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled || !data?.ok || !data.gameState) return;
+        const remoteTs = Number(data.updatedAt || data.gameState.syncedAt || 0);
+        if (remoteTs > localSyncedAtRef.current + 400) {
+          const merged = normalizeGameState(data.gameState, createInitialGameState());
+          merged.syncedAt = remoteTs;
+          isApplyingRemoteRef.current = true;
+          localSyncedAtRef.current = remoteTs;
+          setGame(merged);
+          if (merged.shopName) {
+            setNameInput(merged.shopName);
+          }
+        }
+      } catch {
+        // ignore network hiccup
+      }
+    };
+
+    pullLatestFromNeon();
+    const iv = setInterval(pullLatestFromNeon, 5000);
+    const onFocus = () => pullLatestFromNeon();
+    const onVis = () => {
+      if (document.visibilityState === 'visible') pullLatestFromNeon();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVis);
+
+    return () => {
+      cancelled = true;
+      clearInterval(iv);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [neonReady, username]);
 
   const resetCup = useCallback(() => {
     setPourLevel(0);
