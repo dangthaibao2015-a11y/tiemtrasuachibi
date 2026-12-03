@@ -652,18 +652,27 @@ export const FASHION_CATALOG = {
     { id: 'hoodie_cool', name: 'Áo Hoodie năng động', icon: '🧥', color: '#3b82f6', accent: '#dbeafe', price: 140000, elegance: 10 },
     { id: 'sweater_pastel', name: 'Áo Len Pastel', icon: '🧶', color: '#f472b6', accent: '#fdf2f8', price: 185000, elegance: 12 },
     { id: 'bomber_street', name: 'Áo Khoác Bomber', icon: '🔥', color: '#0f172a', accent: '#facc15', price: 240000, elegance: 15 },
+    { id: 'crop_velvet', name: 'Áo Croptop Nhung Đỏ', icon: '🍒', color: '#e11d48', accent: '#ffe4e6', price: 265000, elegance: 16, desc: 'Form áo nhung đỏ rượu sang chảnh, nổi bật.' },
+    { id: 'cardigan_mint', name: 'Áo Cardigan Bạc Hà', icon: '🍃', color: '#10b981', accent: '#d1fae5', price: 225000, elegance: 14, desc: 'Áo khoác xanh ngọc nhẹ nhàng, tươi mát.' },
+    { id: 'varsity_gold', name: 'Áo Varsity Chibi Gold', icon: '🏆', color: '#1e1b4b', accent: '#facc15', price: 320000, elegance: 19, desc: 'Áo bóng chày viền vàng cực chất.' },
+    { id: 'lace_blouse', name: 'Áo Kiểu Ren Tiểu Thư', icon: '🎀', color: '#fdf2f8', accent: '#f472b6', price: 295000, elegance: 18, desc: 'Áo trắng cổ nơ hồng điệu đà, xinh xắn.' },
   ],
   bottoms: [
     { id: 'shorts_basic', name: 'Quần short thường', icon: '🩳', color: '#475569', price: 0, elegance: 1, free: true },
     { id: 'jeans_blue', name: 'Quần Jean xanh', icon: '👖', color: '#1d4ed8', price: 90000, elegance: 6 },
     { id: 'skirt_pleated', name: 'Chân váy xếp ly', icon: '👗', color: '#ec4899', isSkirt: true, price: 130000, elegance: 9 },
     { id: 'trousers_black', name: 'Quần Tây lịch lãm', icon: '🕶️', color: '#1e293b', price: 155000, elegance: 10 },
+    { id: 'skirt_tulle', name: 'Chân Váy Voan Xòe', icon: '🩰', color: '#f9a8d4', isSkirt: true, price: 210000, elegance: 13, desc: 'Váy voan xòe mềm mại, nữ tính.' },
+    { id: 'cargo_olive', name: 'Quần Cargo Túi Hộp', icon: '🪖', color: '#4d7c0f', price: 195000, elegance: 12, desc: 'Quần hộp phong cách dã ngoại & câu cá.' },
+    { id: 'culottes_cream', name: 'Quần Ống Rộng Kem', icon: '🤍', color: '#fef3c7', price: 215000, elegance: 13, desc: 'Dáng rộng thanh thoát, dễ phối áo.' },
   ],
   shoes: [
     { id: 'sandals_basic', name: 'Dép tổ ong / Thường', icon: '🩴', color: '#94a3b8', price: 0, elegance: 1, free: true },
     { id: 'sneaker_pro', name: 'Sneaker năng động', icon: '👟', color: '#ef4444', price: 120000, elegance: 8 },
     { id: 'heels_cute', name: 'Giày Búp Bê / Cao Gót', icon: '👠', color: '#db2777', price: 165000, elegance: 11 },
     { id: 'oxford_shine', name: 'Giày Tây bóng loáng', icon: '👞', color: '#1e1b4b', price: 185000, elegance: 12 },
+    { id: 'boots_chelsea', name: 'Boots Da Cổ Thấp', icon: '🥾', color: '#78350f', price: 230000, elegance: 14, desc: 'Boots da cá tính, tôn dáng nhân vật.' },
+    { id: 'mary_jane_gold', name: 'Giày Mary Jane Ánh Kim', icon: '✨', color: '#eab308', price: 260000, elegance: 16, desc: 'Giày dây ngang lấp lánh nổi bật.' },
   ],
   hats: [
     { id: 'none', name: 'Không đội nón', icon: '🚫', price: 0, elegance: 0, free: true },
@@ -673,6 +682,9 @@ export const FASHION_CATALOG = {
     { id: 'sunglasses_hat', name: 'Kính râm Siêu Ngầu', icon: '🕶️', price: 145000, elegance: 10 },
     { id: 'crown', name: 'Vương Miện Vàng', icon: '👑', price: 450000, elegance: 22 },
     { id: 'angel_wings', name: 'Cánh Thiên Thần Mini', icon: '🪽', price: 650000, elegance: 28 },
+    { id: 'bunny_ears', name: 'Bờm Tai Thỏ Pastel', icon: '🐰', price: 165000, elegance: 11, desc: 'Tai thỏ đáng yêu, hợp nhuộm tóc pastel.' },
+    { id: 'beret_paris', name: 'Mũ Beret Thanh Lịch', icon: '🎨', price: 175000, elegance: 12, desc: 'Mũ nồi chuẩn gu nghệ sĩ.' },
+    { id: 'halo_light', name: 'Vòng Hào Quang Vàng', icon: '😇', price: 520000, elegance: 25, desc: 'Vòng sáng phát sáng trên đầu cực nổi.' },
   ],
   fullSets: [
     { id: 'none', name: 'Phối đồ rời (không mặc bộ)', icon: '🧩', color: '', price: 0, elegance: 0, free: true },
@@ -680,6 +692,8 @@ export const FASHION_CATALOG = {
     { id: 'vest_boss', name: 'Vest Chủ Tịch', icon: '🤵', color: '#1e1b4b', accent: '#facc15', price: 650000, elegance: 45, desc: 'Lịch lãm chuẩn tổng tài, cà vạt vàng.' },
     { id: 'princess_dress', name: 'Váy Công Chúa', icon: '👸', color: '#f472b6', accent: '#fef08a', price: 750000, elegance: 52, desc: 'Váy xòe bồng bềnh lấp lánh, nơ công chúa.' },
     { id: 'royal_star', name: 'Set Hoàng Gia Siêu Sao', icon: '✨', color: '#7c3aed', accent: '#fde047', price: 1200000, elegance: 80, desc: 'Đỉnh cao thời trang xóm trà sữa, tỏa hào quang!' },
+    { id: 'sakura_kimono', name: 'Kimono Hoa Anh Đào', icon: '🌸', color: '#f43f5e', accent: '#fbcfe8', price: 820000, elegance: 58, desc: 'Kimono thêu hoa anh đào rực rỡ, đẹp mê ly.' },
+    { id: 'cyber_neon_suit', name: 'Đồ Dạo Phố Neon', icon: '⚡', color: '#0ea5e9', accent: '#facc15', price: 890000, elegance: 64, desc: 'Set xanh ngọc phối vàng chanh hiện đại.' },
   ],
 };
 
@@ -696,7 +710,11 @@ export const AVATAR_OPTIONS = {
     { id: 'long', label: 'Tóc dài', gender: 'female' },
     { id: 'pigtails', label: 'Buộc 2 bên', gender: 'female' },
   ],
-  hairColors: ['#1e293b', '#451a03', '#b45309', '#dc2626', '#ec4899', '#7c3aed', '#0284c7'],
+  hairColors: [
+    '#1e293b', '#451a03', '#b45309', '#dc2626', '#ec4899', '#7c3aed', '#0284c7',
+    '#f472b6', '#fb7185', '#c084fc', '#38bdf8', '#2dd4bf', '#a3e635', '#facc15',
+    '#fb923c', '#e2e8f0', '#f43f5e', '#14b8a6',
+  ],
   skinColors: ['#fde2c4', '#fce1c6', '#f3cfb3', '#e9c39b', '#fff0db'],
   eyeStyles: [
     { id: 'sparkle', label: 'Long lanh' },

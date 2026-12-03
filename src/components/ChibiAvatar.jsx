@@ -313,6 +313,18 @@ export default function ChibiAvatar({
         {av.hat === 'crown' && (
           <polygon points="42,22 46,8 54,16 60,5 66,16 74,8 78,22" fill="#facc15" stroke="#92400e" strokeWidth="2.2" strokeLinejoin="round" />
         )}
+        {av.hat === 'bunny_ears' && (
+          <g>
+            <ellipse cx="44" cy="14" rx="5.5" ry="13" fill="#fbcfe8" stroke="#db2777" strokeWidth="2" />
+            <ellipse cx="76" cy="14" rx="5.5" ry="13" fill="#fbcfe8" stroke="#db2777" strokeWidth="2" />
+          </g>
+        )}
+        {av.hat === 'beret_paris' && (
+          <ellipse cx="60" cy="21" rx="26" ry="8" fill="#be185d" stroke="#431407" strokeWidth="2.2" />
+        )}
+        {av.hat === 'halo_light' && (
+          <ellipse cx="60" cy="10" rx="18" ry="4.5" fill="none" stroke="#fde047" strokeWidth="3.2" />
+        )}
 
         {/* Má hồng */}
         <ellipse cx="40" cy="64" rx="5.2" ry="3" fill="#fb7185" opacity="0.55" />

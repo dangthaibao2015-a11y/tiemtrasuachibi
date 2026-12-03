@@ -133,7 +133,7 @@ export default function AvatarModal({ avatar, money, fishingState, onBuyItem, on
             🛍️ Quần Áo & Full Bộ
           </button>
           <button onClick={() => setMainTab('face')} style={{ ...tabBtn, background: mainTab === 'face' ? '#ea580c' : '#ffedd5', color: mainTab === 'face' ? '#fff' : '#7c2d12' }}>
-            💇 Tóc & Khuôn Mặt (Free)
+            🎨 Nhuộm Tóc & Khuôn Mặt
           </button>
         </div>
 
@@ -206,15 +206,34 @@ export default function AvatarModal({ avatar, money, fishingState, onBuyItem, on
                 <Chip key={h.id} active={draft.hairStyle === h.id} onClick={() => setDraft((p) => ({ ...p, hairStyle: h.id }))}>{h.label}</Chip>
               ))}
             </Section>
-            <Section label="🎨 Màu tóc">
-              {AVATAR_OPTIONS.hairColors.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setDraft((p) => ({ ...p, hairColor: c }))}
-                  style={{ width: 24, height: 24, borderRadius: 99, background: c, border: draft.hairColor === c ? '3px solid #ea580c' : '2px solid #fff', boxShadow: '0 1px 4px rgba(0,0,0,0.25)', cursor: 'pointer' }}
-                />
-              ))}
+            <Section label="🎨 Nhuộm Tóc (18 bảng màu thời trang)">
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                {AVATAR_OPTIONS.hairColors.map((c) => {
+                  const active = draft.hairColor === c;
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      title={`Nhuộm màu ${c}`}
+                      onClick={() => {
+                        sound.playTopping();
+                        setDraft((p) => ({ ...p, hairColor: c }));
+                        setNotice(`🎨 Đã nhuộm tóc màu ${c}! Bấm "Lưu Trang Phục" để giữ màu tóc.`);
+                      }}
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 99,
+                        background: c,
+                        border: active ? '3px solid #ea580c' : '2px solid #e2e8f0',
+                        transform: active ? 'scale(1.14)' : 'none',
+                        boxShadow: active ? '0 0 0 2px #ffedd5, 0 2px 6px rgba(0,0,0,0.28)' : '0 1px 4px rgba(0,0,0,0.2)',
+                        cursor: 'pointer',
+                      }}
+                    />
+                  );
+                })}
+              </div>
             </Section>
             <Section label="👀 Mắt & Miệng">
               {AVATAR_OPTIONS.eyeStyles.map((e) => (
