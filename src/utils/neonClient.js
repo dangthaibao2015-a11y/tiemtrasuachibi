@@ -128,3 +128,17 @@ export async function syncAdminPanel(payload = null) {
     notice: data.notice || '',
   };
 }
+
+export async function syncNeighbors(username, payload = null) {
+  const url = payload ? '/api/neighbors' : `/api/neighbors?username=${encodeURIComponent(username || '')}`;
+  const res = await fetch(url, {
+    method: payload ? 'POST' : 'GET',
+    headers: payload ? { 'Content-Type': 'application/json' } : undefined,
+    body: payload ? JSON.stringify(payload) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Lỗi kết nối hàng xóm');
+  }
+  return data;
+}

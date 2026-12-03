@@ -448,6 +448,196 @@ export function evaluatePriceRatio(ratio) {
   };
 }
 
+export const FISHING_RODS = [
+  {
+    id: 'bamboo',
+    name: 'Cần Tre Vỉa Hè',
+    icon: '🎋',
+    price: 0,
+    repairCost: 25000,
+    maxDurability: 15,
+    rareBonus: 0,
+    bossBonus: 0,
+    biteWindowMs: 1700,
+    reelPower: 12,
+    desc: 'Cần cơ bản miễn phí, dễ câu cá nhỏ.',
+  },
+  {
+    id: 'carbon',
+    name: 'Cần Carbon Xịn',
+    icon: '🎣',
+    price: 350000,
+    repairCost: 60000,
+    maxDurability: 28,
+    rareBonus: 0.15,
+    bossBonus: 0.05,
+    biteWindowMs: 2000,
+    reelPower: 16,
+    desc: 'Bền hơn, tăng tỉ lệ gặp cá Hiếm & bóng to.',
+  },
+  {
+    id: 'golden',
+    name: 'Cần Vàng Chibi',
+    icon: '✨',
+    price: 950000,
+    repairCost: 120000,
+    maxDurability: 45,
+    rareBonus: 0.28,
+    bossBonus: 0.14,
+    biteWindowMs: 2300,
+    reelPower: 21,
+    desc: 'Cần cao cấp săn cá Boss & Vương miện cực đã.',
+  },
+];
+
+export const FISHING_BAITS = [
+  {
+    id: 'normal',
+    name: 'Mồi Thường',
+    icon: '🪱',
+    packPrice: 30000,
+    packQty: 5,
+    rareBonus: 0,
+    bossBonus: 0,
+    speedFactor: 1.0,
+    desc: 'Rẻ, câu được mọi loại cá cơ bản.',
+  },
+  {
+    id: 'good',
+    name: 'Mồi Xịn',
+    icon: '🦐',
+    packPrice: 85000,
+    packQty: 5,
+    rareBonus: 0.14,
+    bossBonus: 0.04,
+    speedFactor: 0.8,
+    desc: 'Cá cắn nhanh hơn, tăng tỉ lệ cá Hiếm.',
+  },
+  {
+    id: 'super',
+    name: 'Mồi Siêu Cấp',
+    icon: '🌟',
+    packPrice: 190000,
+    packQty: 5,
+    rareBonus: 0.25,
+    bossBonus: 0.15,
+    speedFactor: 0.65,
+    desc: 'Dụ bóng cá to & cá Boss cực mạnh!',
+  },
+];
+
+export const FISH_SPECIES = [
+  { id: 'crucian', name: 'Cá Diếc', icon: '🐟', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 18000, minWeight: 0.2, maxWeight: 0.8, difficulty: 1 },
+  { id: 'tilapia', name: 'Cá Rô Phi', icon: '🐠', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 24000, minWeight: 0.4, maxWeight: 1.4, difficulty: 1 },
+  { id: 'shrimp_king', name: 'Tôm Càng Xanh', icon: '🦐', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 32000, minWeight: 0.2, maxWeight: 0.6, difficulty: 1 },
+  { id: 'carp', name: 'Cá Chép Vàng', icon: '🎏', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 65000, minWeight: 1.2, maxWeight: 3.5, difficulty: 2 },
+  { id: 'squid', name: 'Mực Ống Biển', icon: '🦑', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 82000, minWeight: 0.8, maxWeight: 2.4, difficulty: 2 },
+  { id: 'puffer', name: 'Cá Nóc Chibi', icon: '🐡', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 95000, minWeight: 0.9, maxWeight: 2.8, difficulty: 2 },
+  { id: 'tuna', name: 'Cá Ngừ Đại Dương', icon: '🐟', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 185000, minWeight: 8.0, maxWeight: 25.0, difficulty: 3 },
+  { id: 'lobster', name: 'Tôm Hùm Alaska', icon: '🦞', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 230000, minWeight: 2.0, maxWeight: 6.5, difficulty: 3 },
+  { id: 'shark', name: 'Cá Mập Trắng Mini', icon: '🦈', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 460000, minWeight: 35.0, maxWeight: 90.0, difficulty: 4 },
+  { id: 'whale', name: 'Cá Voi Xanh Chibi', icon: '🐳', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 680000, minWeight: 80.0, maxWeight: 180.0, difficulty: 4 },
+];
+
+export function createInitialFishingState() {
+  return {
+    ownedRods: {
+      bamboo: { durability: 15, maxDurability: 15 },
+    },
+    equippedRod: 'bamboo',
+    baits: {
+      normal: 5,
+      good: 0,
+      super: 0,
+    },
+    equippedBait: 'normal',
+    bucket: [],
+    encyclopedia: {},
+  };
+}
+
+export const WEATHERS = [
+  {
+    id: 'sunny',
+    label: '☀️ Nắng gắt',
+    short: '☀️ Nắng',
+    desc: 'Khách khát nước kéo tới đông hơn! Cây vườn nhanh khô.',
+    spawnFactor: 0.82,
+    fishRareBonus: 0,
+    fishBossBonus: 0,
+    autoWater: false,
+  },
+  {
+    id: 'cool',
+    label: '🌤️ Mát mẻ',
+    short: '🌤️ Mát',
+    desc: 'Trời đẹp dễ chịu, bán hàng & trồng cây ổn định.',
+    spawnFactor: 1.0,
+    fishRareBonus: 0.03,
+    fishBossBonus: 0.01,
+    autoWater: false,
+  },
+  {
+    id: 'rainy',
+    label: '🌧️ Mưa rào',
+    short: '🌧️ Mưa',
+    desc: 'Vườn tự động tưới miễn phí & Hồ cá tăng mạnh tỉ lệ cá Hiếm/Boss!',
+    spawnFactor: 1.18,
+    fishRareBonus: 0.16,
+    fishBossBonus: 0.09,
+    autoWater: true,
+  },
+];
+
+export function getCurrentWeather(nowMs = Date.now()) {
+  // Đổi thời tiết chung toàn server mỗi 15 phút
+  const slot = Math.floor(nowMs / (15 * 60 * 1000));
+  return WEATHERS[slot % WEATHERS.length];
+}
+
+export const GARDEN_SEEDS = [
+  { id: 'cabbage', name: 'Cải Xanh', icon: '🥬', type: 'veg', seedPrice: 12000, growSec: 45, stallPrice: 28000, harvestQty: 2, cookToppingId: null, desc: 'Rau dễ trồng, bày sạp trước cửa bán lời nhẹ.' },
+  { id: 'tomato', name: 'Cà Chua Bi', icon: '🍅', type: 'veg', seedPrice: 18000, growSec: 65, stallPrice: 42000, harvestQty: 2, cookToppingId: null, desc: 'Rau củ hot trên sạp trước cửa.' },
+  { id: 'cucumber', name: 'Dưa Leo Sạch', icon: '🥒', type: 'veg', seedPrice: 22000, growSec: 80, stallPrice: 52000, harvestQty: 2, cookToppingId: null, desc: 'Tươi giòn, khách đi ngang rất thích mua.' },
+  { id: 'aloe_plant', name: 'Nha Đam Tươi', icon: '🪴', type: 'topping', seedPrice: 20000, growSec: 70, stallPrice: 45000, harvestQty: 2, cookToppingId: 'aloe', cookYield: 4, desc: 'Nấu thành +4 Nha đam topping miễn phí!' },
+  { id: 'red_bean_plant', name: 'Đậu Đỏ Quê', icon: '🫘', type: 'topping', seedPrice: 24000, growSec: 85, stallPrice: 50000, harvestQty: 2, cookToppingId: 'red_bean', cookYield: 4, desc: 'Nấu thành +4 Đậu đỏ topping miễn phí!' },
+  { id: 'taro_plant', name: 'Khoai Môn Dẻo', icon: '🍠', type: 'topping', seedPrice: 30000, growSec: 100, stallPrice: 65000, harvestQty: 2, cookToppingId: 'taro_ball', cookYield: 4, desc: 'Nấu thành +4 Khoai dẻo topping miễn phí!' },
+  { id: 'peach_tree', name: 'Đào Ngâm Tươi', icon: '🍑', type: 'topping', seedPrice: 36000, growSec: 120, stallPrice: 78000, harvestQty: 2, cookToppingId: 'peach', cookYield: 4, desc: 'Nấu thành +4 Đào miếng topping miễn phí!' },
+];
+
+export const GARDEN_CONSTANTS = {
+  MAX_POTS: 6,
+  MAX_STALL_SLOTS: 6,
+  MAX_AQUARIUM_FISH: 6,
+  FERTILIZER_PACK_PRICE: 25000,
+  FERTILIZER_PACK_QTY: 5,
+  DOG_PRICE: 250000,
+  DOG_FOOD_PRICE: 35000,
+  DOG_FOOD_QTY: 5,
+};
+
+export function createInitialGardenState() {
+  return {
+    pots: Array.from({ length: 6 }, (_, i) => ({
+      id: i,
+      seedId: null,
+      plantedAt: 0,
+      readyAt: 0,
+      watered: false,
+      stolenCount: 0,
+    })),
+    seeds: {
+      cabbage: 2,
+      aloe_plant: 1,
+    },
+    fertilizer: 2,
+    harvested: {}, // { [seedId]: qty }
+    stall: [], // [{ uid, seedId, name, icon, price }]
+    hasDog: false,
+    dogFood: 0,
+  };
+}
+
 export function createInitialGameState() {
   const initialStock = {};
   const unlockedToppings = {};
@@ -491,5 +681,9 @@ export function createInitialGameState() {
       transfer_speaker: false,
       smooth_tap: false,
     },
+    fishing: createInitialFishingState(),
+    garden: createInitialGardenState(),
+    aquarium: [],
+    likes: 0,
   };
 }

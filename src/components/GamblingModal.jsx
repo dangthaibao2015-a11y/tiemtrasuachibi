@@ -460,7 +460,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
   const [txChipMode, setTxChipMode] = useState(10000); // 10000 | 50000 | 100000 | 'CUSTOM'
   const [txCustomChip, setTxCustomChip] = useState(25000);
   const [txSide, setTxSide] = useState('tai'); // 'tai' | 'xiu' (chỉ chọn 1 trong 2, không đặt cả 2)
-  const [txBets, setTxBets] = useState({ tai: 10000 }); // { xiu?: amt, tai?: amt, num?: amt }
+  const [txBets, setTxBets] = useState({}); // { xiu?: amt, tai?: amt, num?: amt }
   const [txPickFace, setTxPickFace] = useState(3);
   const [txPickCount, setTxPickCount] = useState(3);
   const [txDice, setTxDice] = useState([3, 4, 5]);
@@ -571,7 +571,13 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     setStage('done');
     finalizeRound(pendingRoundRef.current);
     pendingRoundRef.current = null;
-  }, [finalizeRound]);
+    // Reset cược sau khi xong ván Tài Xỉu / Bầu Cua
+    if (gameType === 'taixiu') {
+      setTxBets({});
+    } else if (gameType === 'baucua') {
+      setBcBets({});
+    }
+  }, [finalizeRound, gameType]);
 
   const activeBcChip = bcChipMode === 'CUSTOM' ? Math.max(0, Math.round(Number(bcCustomChip || 0))) : Number(bcChipMode);
 

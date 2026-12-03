@@ -34,3 +34,12 @@ CREATE TABLE IF NOT EXISTS card_rooms (
   players_json JSONB NOT NULL DEFAULT '[]'::jsonb,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS neighbor_logs (
+  id SERIAL PRIMARY KEY,
+  from_user VARCHAR(40) NOT NULL,
+  to_user VARCHAR(40) NOT NULL,
+  action_type VARCHAR(30) NOT NULL,
+  message TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

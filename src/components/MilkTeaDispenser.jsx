@@ -15,7 +15,7 @@ export default function MilkTeaDispenser({
   const tankPercent = Math.round((tankLeft / GAME_CONSTANTS.TANK_MAX_USES) * 100);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: '1 0 78px', maxWidth: 110 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 3, width: '100%', minWidth: 0 }}>
       <button
         className={`hold-btn ${highlightHint && unlocked && !isEmpty ? 'pulse-hint' : ''}`}
         disabled={!unlocked || isEmpty}

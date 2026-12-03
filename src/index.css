@@ -127,11 +127,10 @@ button:disabled {
 }
 
 .dispenser-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
   gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 3px;
-  -webkit-overflow-scrolling: touch;
+  width: 100%;
 }
 
 .inox-counter {
@@ -181,8 +180,12 @@ button:disabled {
     gap: 8px;
   }
   .prep-station-top {
-    grid-template-columns: 118px 1fr;
-    gap: 8px;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 7px;
+  }
+  .dispenser-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
   }
   .inox-grid {
     grid-template-columns: repeat(4, 1fr);

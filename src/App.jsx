@@ -1,8 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import AdminModal from './components/AdminModal';
+import AquariumModal from './components/AquariumModal';
 import AuthModal from './components/AuthModal';
 import ChibiCustomer from './components/ChibiCustomer';
 import DaySummaryModal from './components/DaySummaryModal';
+import FishingView from './components/FishingView';
+import GardenView from './components/GardenView';
+import NeighborsModal from './components/NeighborsModal';
 import GamblingModal from './components/GamblingModal';
 import LeaderboardModal from './components/LeaderboardModal';
 import MilkTeaCup from './components/MilkTeaCup';
@@ -25,6 +29,9 @@ import {
   SCOLD_QUOTES,
   TIMEOUT_QUOTES,
   TOPPINGS,
+  createInitialFishingState,
+  createInitialGardenState,
+  getCurrentWeather,
   createInitialGameState,
   evaluatePriceRatio,
   formatTimeMMSS,
@@ -71,6 +78,10 @@ function loadSavedState() {
       flavorPrices: { ...base.flavorPrices, ...(parsed.flavorPrices || {}) },
       toppingPrices: { ...base.toppingPrices, ...(parsed.toppingPrices || {}) },
       upgrades: { ...base.upgrades, ...(parsed.upgrades || {}) },
+      fishing: { ...createInitialFishingState(), ...(parsed.fishing || {}) },
+      garden: { ...createInitialGardenState(), ...(parsed.garden || {}) },
+      aquarium: Array.isArray(parsed.aquarium) ? parsed.aquarium : [],
+      likes: Number(parsed.likes || 0),
     };
   } catch {
     return base;
@@ -93,6 +104,10 @@ export default function App() {
   const [showPriceModal, setShowPriceModal] = useState(false);
   const [showGambling, setShowGambling] = useState(false);
   const [showReviews, setShowReviews] = useState(false);
+  const [showGarden, setShowGarden] = useState(false);
+  const [showAquarium, setShowAquarium] = useState(false);
+  const [showNeighbors, setShowNeighbors] = useState(false);
+  const [weather, setWeather] = useState(() => getCurrentWeather());
   const [muted, setMuted] = useState(false);
 
   const [timeLeft, setTimeLeft] = useState(GAME_CONSTANTS.SHIFT_DURATION_SEC);
@@ -145,6 +160,11 @@ export default function App() {
       : 1.0;
   const displayShopName = game.shopName || 'Tiệm Trà Sữa Chibi';
   const unrepliedCount = (game.recentReviews || []).filter((r) => !r.reply).length;
+
+  useEffect(() => {
+    const iv = setInterval(() => setWeather(getCurrentWeather()), 60000);
+    return () => clearInterval(iv);
+  }, []);
 
   useEffect(() => {
     checkNeonHealth().then((h) => setNeonReady(Boolean(h && h.ok)));
@@ -468,7 +488,7 @@ export default function App() {
   useEffect(() => {
     if (phase !== 'playing' || queue.length >= GAME_CONSTANTS.MAX_QUEUE_SIZE) return;
     const priceInfo = evaluatePriceRatio(avgMenuRatio);
-    let delay = priceInfo.spawnMs;
+    let delay = Math.round(priceInfo.spawnMs * (weather?.spawnFactor || 1));
     if (!game.hasSign) delay *= 1.3;
     if (game.trendingBuff > 0) delay *= 0.72;
     if (game.trendingBuff < 0 || avgRating < 3.2) delay *= 1.3;
@@ -928,6 +948,10 @@ export default function App() {
         flavorPrices: { ...base.flavorPrices, ...(userObj.gameState.flavorPrices || {}) },
         toppingPrices: { ...base.toppingPrices, ...(userObj.gameState.toppingPrices || {}) },
         upgrades: { ...base.upgrades, ...(userObj.gameState.upgrades || {}) },
+        fishing: { ...createInitialFishingState(), ...(userObj.gameState.fishing || {}) },
+        garden: { ...createInitialGardenState(), ...(userObj.gameState.garden || {}) },
+        aquarium: Array.isArray(userObj.gameState.aquarium) ? userObj.gameState.aquarium : [],
+        likes: Number(userObj.gameState.likes || 0),
       };
       setGame(merged);
       setNameInput(merged.shopName || '');
@@ -1039,6 +1063,25 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {username && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 5, flexWrap: 'wrap', background: '#fff7ed', border: '1.5px solid #fdba74', borderRadius: 12, padding: '6px 9px', marginBottom: 8 }}>
+          <span style={{ fontSize: 11.5, fontWeight: 800, color: '#9a3412' }} title={weather.desc}>
+            {weather.label}
+          </span>
+          <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+            <button onClick={() => setShowGarden(true)} style={{ ...subNavBtn, background: '#dcfce7', color: '#166534' }}>
+              🪴 Vườn & Sạp
+            </button>
+            <button onClick={() => setShowAquarium(true)} style={{ ...subNavBtn, background: '#e0f2fe', color: '#0369a1' }}>
+              🐠 Bể Cá ({(game.aquarium || []).length})
+            </button>
+            <button onClick={() => setShowNeighbors(true)} style={{ ...subNavBtn, background: '#ffedd5', color: '#9a3412' }}>
+              🏘️ Hàng Xóm
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* BẮT BUỘC ĐĂNG NHẬP TRƯỚC KHI VÀO GAME */}
       {!username && (
@@ -1166,18 +1209,51 @@ export default function App() {
             </div>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.3fr', gap: 7 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7, marginBottom: 7 }}>
             <button onClick={() => setShowShop(true)} style={{ padding: 11, borderRadius: 11, border: '2px solid #fb923c', background: '#ffedd5', color: '#9a3412', fontWeight: 800, fontSize: 12.5, cursor: 'pointer' }}>
               🛒 Chợ Đá & Món
             </button>
             <button onClick={() => setShowGambling(true)} style={{ padding: 11, borderRadius: 11, border: '2px solid #eab308', background: '#fef9c3', color: '#422006', fontWeight: 800, fontSize: 12.5, cursor: 'pointer' }}>
               🎲 Đỏ Đen
             </button>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: 7 }}>
+            <button
+              onClick={() => {
+                sound.init();
+                setPhase('fishing');
+              }}
+              style={{ padding: 11, borderRadius: 11, border: '2px solid #38bdf8', background: '#e0f2fe', color: '#0369a1', fontWeight: 800, fontSize: 12.5, cursor: 'pointer' }}
+            >
+              🎣 Nghỉ 1 hôm đi câu cá
+            </button>
             <button onClick={startShift} style={{ padding: 11, borderRadius: 11, border: 'none', background: 'linear-gradient(90deg, #16a34a, #15803d)', color: '#fff', fontWeight: 800, fontSize: 13.5, cursor: 'pointer' }}>
-              🚀 Mở Quán!
+              🚀 Mở Quán Bán Hàng!
             </button>
           </div>
         </section>
+      )}
+
+      {/* NGHỈ 1 HÔM ĐI CÂU CÁ */}
+      {username && phase === 'fishing' && (
+        <FishingView
+          day={game.day}
+          money={game.money}
+          weather={weather}
+          aquarium={game.aquarium || []}
+          fishingState={game.fishing}
+          onUpdateGame={setGame}
+          onFinishDayOff={() => {
+            const nextDay = game.day + 1;
+            setGame((prev) => ({
+              ...prev,
+              day: nextDay,
+              milestoneReached: prev.milestoneReached || prev.money >= GAME_CONSTANTS.MILESTONE_MONEY,
+            }));
+            setPhase('prep');
+            setStatusBanner(`Đi câu cá thư giãn xong rồi! Chào mừng sang Ngày ${nextDay}!`);
+          }}
+        />
       )}
 
       {/* MÀN HÌNH BÁN HÀNG */}
@@ -1565,6 +1641,46 @@ export default function App() {
         />
       )}
 
+      {showGarden && (
+        <GardenView
+          money={game.money}
+          weather={weather}
+          gardenState={game.garden}
+          onUpdateGame={setGame}
+          onClose={() => setShowGarden(false)}
+        />
+      )}
+
+      {showAquarium && (
+        <AquariumModal
+          shopName={displayShopName}
+          aquarium={game.aquarium || []}
+          likes={game.likes || 0}
+          onSellFromAquarium={(fishUid) => {
+            setGame((prev) => {
+              const target = (prev.aquarium || []).find((x) => x.uid === fishUid);
+              if (!target) return prev;
+              return {
+                ...prev,
+                money: prev.money + (target.sellPrice || 0),
+                aquarium: (prev.aquarium || []).filter((x) => x.uid !== fishUid),
+              };
+            });
+          }}
+          onClose={() => setShowAquarium(false)}
+        />
+      )}
+
+      {showNeighbors && (
+        <NeighborsModal
+          currentUsername={username}
+          money={game.money}
+          iceStock={game.iceStock ?? 0}
+          onApplySelfPatch={setGame}
+          onClose={() => setShowNeighbors(false)}
+        />
+      )}
+
       {showGambling && (
         <GamblingModal
           username={username}
@@ -1644,4 +1760,5 @@ export default function App() {
 }
 
 const statPill = { background: 'rgba(255,255,255,0.2)', padding: '4px 8px', borderRadius: 99, fontSize: 11.5, fontWeight: 800 };
+const subNavBtn = { padding: '5px 9px', borderRadius: 8, border: 'none', fontSize: 11.5, fontWeight: 800, cursor: 'pointer' };
 const kickBtn = { padding: '4px 9px', borderRadius: 7, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 800, fontSize: 11, cursor: 'pointer' };
