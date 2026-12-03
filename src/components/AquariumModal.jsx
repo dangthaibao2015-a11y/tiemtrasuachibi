@@ -90,13 +90,33 @@ export default function AquariumModal({ shopName, aquarium = [], likes = 0, onTa
                     left: `${xPct}%`,
                     top: `${yPct}%`,
                     transform: 'translate(-50%, -50%)',
-                    textAlign: 'center',
                     zIndex: 2,
                     pointerEvents: 'none',
                   }}
                 >
-                  <FishSprite speciesId={f.speciesId} size={f.shadow === 'boss' ? 66 : f.shadow === 'large' ? 56 : 46} flip={!goingRight} />
-                  {f.isCrown && <div style={{ fontSize: 10, marginTop: -6 }}>👑</div>}
+                  <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {f.isCrown && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          top: -6,
+                          left: goingRight ? '55%' : '45%',
+                          transform: 'translate(-50%, -50%)',
+                          fontSize: 12,
+                          lineHeight: 1,
+                          zIndex: 3,
+                          filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.45))',
+                        }}
+                      >
+                        👑
+                      </span>
+                    )}
+                    <FishSprite
+                      speciesId={f.speciesId}
+                      size={f.shadow === 'boss' ? 66 : f.shadow === 'large' ? 56 : 46}
+                      flip={!goingRight}
+                    />
+                  </div>
                 </div>
               );
             })
