@@ -914,3 +914,118 @@ export function createInitialGameState() {
     avatar: createInitialAvatar('male'),
   };
 }
+
+export function createInitialFishingState() {
+  return {
+    ownedRods: {
+      bamboo: { durability: 15, maxDurability: 15 },
+    },
+    equippedRod: 'bamboo',
+    baits: {
+      normal: 5,
+      good: 0,
+      super: 0,
+    },
+    equippedBait: 'normal',
+    zone: 'freshwater',
+    ownedUmbrellas: {
+      none: true,
+    },
+    equippedUmbrella: 'none',
+    snacks: {
+      water: 1,
+    },
+    bucket: [],
+    encyclopedia: {},
+  };
+}
+
+export const WEATHERS = [
+  {
+    id: 'sunny',
+    label: '☀️ Nắng gắt',
+    short: '☀️ Nắng',
+    desc: 'Khách khát nước kéo tới đông hơn! Cây vườn nhanh khô.',
+    spawnFactor: 0.82,
+    fishRareBonus: 0,
+    fishBossBonus: 0,
+    autoWater: false,
+  },
+  {
+    id: 'cool',
+    label: '🌤️ Mát mẻ',
+    short: '🌤️ Mát',
+    desc: 'Trời đẹp dễ chịu, bán hàng & trồng cây ổn định.',
+    spawnFactor: 1.0,
+    fishRareBonus: 0.03,
+    fishBossBonus: 0.01,
+    autoWater: false,
+  },
+  {
+    id: 'rainy',
+    label: '🌧️ Mưa rào',
+    short: '🌧️ Mưa',
+    desc: 'Vườn tự động tưới miễn phí & Hồ cá tăng mạnh tỉ lệ cá Hiếm/Boss!',
+    spawnFactor: 1.18,
+    fishRareBonus: 0.16,
+    fishBossBonus: 0.09,
+    autoWater: true,
+  },
+];
+
+export function getCurrentWeather(nowMs = Date.now()) {
+  const slot = Math.floor(nowMs / (15 * 60 * 1000));
+  return WEATHERS[slot % WEATHERS.length];
+}
+
+export const FISHING_UMBRELLAS = [
+  {
+    id: 'none',
+    name: 'Không dùng dù',
+    icon: '🚫',
+    price: 0,
+    drainReduction: 0,
+    elegance: 0,
+    desc: 'Ngồi câu trực tiếp dưới trời nắng/mưa.',
+  },
+  {
+    id: 'basic',
+    name: 'Dù Vỉa Hè Sọc Đỏ',
+    icon: '⛱️',
+    price: 150000,
+    drainReduction: 0.4,
+    elegance: 0,
+    desc: 'Giảm 40% tốc độ kiệt sức khi trời Nắng gắt hoặc Mưa rào.',
+  },
+  {
+    id: 'uv_pro',
+    name: 'Dù Chống UV Cao Cấp',
+    icon: '🏖️',
+    price: 380000,
+    drainReduction: 0.65,
+    elegance: 5,
+    desc: 'Giảm 65% tốc độ kiệt sức khi Nắng/Mưa & cộng +5 điểm Thanh lịch!',
+  },
+];
+
+export const FISHING_SNACKS = [
+  { id: 'water', name: 'Nước suối lạnh', icon: '💧', price: 10000, restore: 6, soundText: 'Ực ực... Mát quá!', desc: 'Rẻ, chống khát tạm thời (+6% thể lực).' },
+  { id: 'lemon_tea', name: 'Trà chanh giã tay', icon: '🍋', price: 25000, restore: 10, sunnyRestore: 12, soundText: 'Chua ngọt sảng khoái!', desc: '+10% thể lực (+12% khi trời Nắng gắt).' },
+  { id: 'rice_paper', name: 'Bánh tráng trộn', icon: '🌯', price: 25000, restore: 10, soundText: 'Măm măm... Cuốn thật!', desc: 'Món quốc dân nhâm nhi bờ hồ (+10% thể lực).' },
+  { id: 'sausage', name: 'Lạp xưởng nướng đá', icon: '🌭', price: 30000, restore: 12, soundText: 'Thơm lừng luôn!', desc: 'Hot trend thơm lừng (+12% thể lực).' },
+  { id: 'milktea_full', name: 'Trà sữa Full Topping', icon: '🧋', price: 35000, restore: 13, soundText: 'Đậm vị chủ quán!', desc: 'Uống vào tỉnh táo (+13% thể lực).' },
+  { id: 'fishball', name: 'Cá viên chiên mắm tỏi', icon: '🍢', price: 35000, restore: 13, soundText: 'Ngon nhức nách!', desc: 'Ăn vặt ngồi chill (+13% thể lực).' },
+  { id: 'fried_chicken', name: 'Gà rán giòn rụm', icon: '🍗', price: 45000, restore: 16, soundText: 'Giòn rụm no bụng!', desc: 'No bụng hồi sức tốt (+16% thể lực).' },
+  { id: 'spicy_noodle', name: 'Mì cay cấp độ 7', icon: '🍜', price: 55000, restore: 18, rainyRestore: 20, sunnyRestore: 12, soundText: 'Xuýt xoa... Đã quá!', desc: '+18% (+20% trời Mưa, +12% trời Nắng).' },
+];
+
+export const FISHING_STAMINA = {
+  MAX: 100,
+  MIN_FORCE_HOME: 20,
+  MAX_SNACKS_PER_SESSION: 3,
+  BASE_DRAIN_PER_SEC: {
+    cool: 0.27,
+    sunny: 0.55,
+    rainy: 0.40,
+  },
+};
