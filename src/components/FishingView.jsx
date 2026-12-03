@@ -97,9 +97,11 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
     };
   }, []);
 
-  // Tụt thể lực theo từng giây dựa vào Thời tiết & Dù che
+  // Chỉ tụt thể lực khi đang câu ('casting' | 'waiting' | 'bite' | 'reeling'); ngồi nghỉ ('idle' | 'caught' | 'escaped') thì không tụt!
+  const isActivelyFishing = stage === 'casting' || stage === 'waiting' || stage === 'bite' || stage === 'reeling';
+
   useEffect(() => {
-    if (isExhausted) return;
+    if (isExhausted || !isActivelyFishing) return;
     const wId = weather?.id || 'cool';
     const baseDrain = FISHING_STAMINA.BASE_DRAIN_PER_SEC[wId] || 0.27;
     const reduction = wId === 'cool' ? 0 : umbrellaObj.drainReduction || 0;
@@ -118,7 +120,7 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
       });
     }, 1000);
     return () => clearInterval(iv);
-  }, [isExhausted, umbrellaObj.drainReduction, weather?.id]);
+  }, [isActivelyFishing, isExhausted, umbrellaObj.drainReduction, weather?.id]);
 
   // Thanh kéo cá đếm ngược khi đang giằng co
   useEffect(() => {
@@ -154,7 +156,7 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
     }
     if (baitCount <= 0) {
       sound.playFail();
-      setStatusMsg(`Hết ${baitObj.name}! Mua thêm mồi bên dưới nhé.`);
+      setStatusMsg(`❌ Hết ${baitObj.icon} ${baitObj.name} (còn 0)! Hãy mua thêm mồi ở tab Cần & Dù bên dưới để quăng tiếp.`);
       setSubTab('shop');
       return;
     }
@@ -851,7 +853,45 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
         </button>
       </div>
 
-      <div style={{ background: '#f0f9ff', borderLeft: '4px solid #0284c7', borderRadius: 8, padding: '6px 9px', fontSize: 11.5, fontWeight: 700, color: '#0c4a6e', marginBottom: 8 }}>
+      {baitCount <= 0 && (
+        <div
+          style={{
+            background: '#fee2e2',
+            border: '2px solid #ef4444',
+            borderRadius: 10,
+            padding: '7px 10px',
+            marginBottom: 7,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 8,
+            fontSize: 11.5,
+            fontWeight: 900,
+            color: '#b91c1c',
+          }}
+        >
+          <span>⚠️ Hết {baitObj.icon} {baitObj.name} rồi! Không quăng cần được.</span>
+          <button
+            type="button"
+            onClick={() => handleBuyBait(baitObj)}
+            style={{
+              padding: '4px 9px',
+              borderRadius: 7,
+              border: 'none',
+              background: '#dc2626',
+              color: '#fff',
+              fontSize: 10.5,
+              fontWeight: 900,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            + Mua {baitObj.packQty} ({formatVND(baitObj.packPrice)})
+          </button>
+        </div>
+      )}
+
+      <div style={{ background: baitCount <= 0 ? '#fef2f2' : '#f0f9ff', borderLeft: `4px solid ${baitCount <= 0 ? '#ef4444' : '#0284c7'}`, borderRadius: 8, padding: '6px 9px', fontSize: 11.5, fontWeight: 700, color: baitCount <= 0 ? '#991b1b' : '#0c4a6e', marginBottom: 8 }}>
         📢 {statusMsg}
       </div>
 
