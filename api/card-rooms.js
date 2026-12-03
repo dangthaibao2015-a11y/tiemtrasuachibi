@@ -3,6 +3,32 @@ import { ensureSchema, getSql, parseJsonBody } from './_db.js';
 const SUITS = ['♠', '♣', '♦', '♥'];
 const RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
 
+const BOT_PROFILES = [
+  { username: 'bot_lan_via_he', shopName: '🤖 Bot Chị Lan' },
+  { username: 'bot_hung_shipper', shopName: '🤖 Bot Anh Hùng' },
+  { username: 'bot_vy_review', shopName: '🤖 Bot Vy Review' },
+];
+
+function buildBotPlayers(existingPlayers, targetCount = 4) {
+  const result = [...existingPlayers];
+  const existingNames = new Set(result.map((p) => p.username));
+  for (const bp of BOT_PROFILES) {
+    if (result.length >= targetCount) break;
+    if (!existingNames.has(bp.username)) {
+      result.push({
+        username: bp.username,
+        shopName: bp.shopName,
+        isBot: true,
+        ready: true,
+        scoreText: 'Đang chờ',
+        cards: [],
+      });
+      existingNames.add(bp.username);
+    }
+  }
+  return result;
+}
+
 function drawDeck() {
   const deck = [];
   for (const suit of SUITS) {
@@ -274,6 +300,117 @@ export default async function handler(req, res) {
 
           meta.tl = tl;
           await sql`UPDATE card_rooms SET meta_json = ${JSON.stringify(meta)}::jsonb, updated_at = NOW() WHERE room_code = ${roomCode}`;
+        }
+      } else if (action === 'fill_bots' && roomCode) {
+        const rows = await sql`SELECT * FROM card_rooms WHERE room_code = ${roomCode}`;
+        if (rows.length > 0) {
+          const cur = rows[0];
+          const players = Array.isArray(cur.players_json) ? cur.players_json : [];
+          const full4 = buildBotPlayers(players, 4);
+          await sql`
+            UPDATE card_rooms
+            SET players_json = ${JSON.stringify(full4)}::jsonb, updated_at = NOW()
+            WHERE room_code = ${roomCode}
+          `;
+        }
+      } else if (action === 'tl_bot_step' && roomCode) {
+        const rows = await sql`SELECT * FROM card_rooms WHERE room_code = ${roomCode}`;
+        if (rows.length > 0) {
+          const cur = rows[0];
+          let players = Array.isArray(cur.players_json) ? cur.players_json : [];
+          const meta = cur.meta_json && typeof cur.meta_json === 'object' ? { ...cur.meta_json } : {};
+          const tl = meta.tl;
+          if (tl && !tl.winner) {
+            const turnPl = players.find((p) => p.username === tl.turnUser);
+            if (turnPl && turnPl.isBot) {
+              const bIdx = players.findIndex((p) => p.username === turnPl.username);
+              const hand = sortTL(turnPl.cards || []);
+              const tableCards = tl.tableCards || [];
+              let picked = [];
+              let comboLabel = '';
+              let isChop = false;
+
+              // Bot chọn nước đi hợp lệ đơn giản & an toàn
+              if (tableCards.length === 0) {
+                if (hand.length > 0) {
+                  picked = [hand[0]];
+                  comboLabel = `Rác ${hand[0].rank}${hand[0].suit}`;
+                }
+              } else if (tableCards.length === 1) {
+                const tPow = getCardPower(tableCards[0]);
+                const beatOne = hand.find((c) => getCardPower(c) > tPow);
+                if (beatOne) {
+                  picked = [beatOne];
+                  comboLabel = `Rác ${beatOne.rank}${beatOne.suit}`;
+                }
+              } else if (tableCards.length === 2 && tableCards[0].rank === tableCards[1].rank) {
+                const tPow = getCardPower(tableCards[1]);
+                for (let i = 0; i < hand.length - 1; i++) {
+                  if (hand[i].rank === hand[i + 1].rank && getCardPower(hand[i + 1]) > tPow) {
+                    picked = [hand[i], hand[i + 1]];
+                    comboLabel = `Đôi ${hand[i].rank}`;
+                    break;
+                  }
+                }
+              }
+
+              if (picked.length > 0) {
+                const pIds = new Set(picked.map((x) => `${x.rank}${x.suit}`));
+                const remain = hand.filter((c) => !pIds.has(`${c.rank}${c.suit}`));
+                players[bIdx] = { ...turnPl, cards: remain, scoreText: `${remain.length} lá` };
+                if (remain.length === 0) {
+                  tl.tableCards = picked;
+                  tl.lastPlayUser = turnPl.username;
+                  tl.winner = turnPl.username;
+                  tl.lastActionText = `🏆 ${turnPl.shopName} đánh ${comboLabel} và TỚI NHẤT!`;
+                } else {
+                  tl.tableCards = picked;
+                  tl.lastPlayUser = turnPl.username;
+                  tl.lastActionText = `🤖 ${turnPl.shopName} đánh ${comboLabel}`;
+                  const passed = tl.passedUsers || [];
+                  let nextIdx = (bIdx + 1) % players.length;
+                  for (let step = 0; step < players.length; step++) {
+                    const cand = players[nextIdx].username;
+                    if (!passed.includes(cand) && (players[nextIdx].cards || []).length > 0) {
+                      tl.turnUser = cand;
+                      break;
+                    }
+                    nextIdx = (nextIdx + 1) % players.length;
+                  }
+                }
+              } else {
+                // Bot bỏ lượt
+                const passed = Array.from(new Set([...(tl.passedUsers || []), turnPl.username]));
+                tl.passedUsers = passed;
+                const activePlayers = players.filter((p) => !passed.includes(p.username) && (p.cards || []).length > 0);
+                if (activePlayers.length <= 1) {
+                  const starter = tl.lastPlayUser || (activePlayers[0] ? activePlayers[0].username : players[0].username);
+                  tl.tableCards = [];
+                  tl.passedUsers = [];
+                  tl.turnUser = starter;
+                  tl.lastActionText = `🔄 Hết vòng! @${starter} mở vòng mới.`;
+                } else {
+                  let nextIdx = (bIdx + 1) % players.length;
+                  for (let step = 0; step < players.length; step++) {
+                    const cand = players[nextIdx].username;
+                    if (!passed.includes(cand) && (players[nextIdx].cards || []).length > 0) {
+                      tl.turnUser = cand;
+                      break;
+                    }
+                    nextIdx = (nextIdx + 1) % players.length;
+                  }
+                  tl.lastActionText = `⏭️ ${turnPl.shopName} bỏ lượt → Lượt @${tl.turnUser}.`;
+                }
+              }
+
+              meta.tl = tl;
+              await sql`
+                UPDATE card_rooms
+                SET players_json = ${JSON.stringify(players)}::jsonb, meta_json = ${JSON.stringify(meta)}::jsonb, updated_at = NOW()
+                WHERE room_code = ${roomCode}
+              `;
+            }
+          }
         }
       } else if (action === 'peel_done' && roomCode) {
         const rows = await sql`SELECT * FROM card_rooms WHERE room_code = ${roomCode}`;

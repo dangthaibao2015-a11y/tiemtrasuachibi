@@ -612,6 +612,35 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
     } catch {}
   };
 
+  const handleFillBots = async () => {
+    if (!joinedRoomCode) return;
+    setRoomError('');
+    sound.playTopping();
+    try {
+      const list = await syncCardRooms({ action: 'fill_bots', roomCode: joinedRoomCode });
+      setRooms(list);
+    } catch (err) {
+      setRoomError(err.message);
+    }
+  };
+
+  // Khi tới lượt của Bot trong ván Tiến Lên, tự động chạy lượt của Bot sau ~1.1s
+  useEffect(() => {
+    const tl = currentRoom?.meta?.tl;
+    if (!currentRoom || currentRoom.gameMode !== 'tienlen' || !tl || tl.winner) return;
+    const turnPl = currentRoom.players.find((p) => p.username === tl.turnUser);
+    if (!turnPl || !turnPl.isBot) return;
+    const t = setTimeout(async () => {
+      try {
+        const list = await syncCardRooms({ action: 'tl_bot_step', roomCode: currentRoom.roomCode });
+        setRooms(list);
+      } catch {
+        // ignore
+      }
+    }, 1100);
+    return () => clearTimeout(t);
+  }, [currentRoom]);
+
   const handleTlPlay = async () => {
     if (!currentRoom || !myRoomPlayer) return;
     const tl = currentRoom.meta?.tl;
@@ -1158,8 +1187,13 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
 
                     <div style={{ display: 'flex', gap: 5 }}>
                       {(!currentRoom.meta?.tl || currentRoom.meta?.tl?.winner) ? (
+                        {currentRoom.players.length < 4 && (
+                          <button type="button" onClick={handleFillBots} style={{ padding: '9px 8px', borderRadius: 9, border: 'none', background: '#0284c7', color: '#fff', fontWeight: 800, fontSize: 11, cursor: 'pointer' }}>
+                            🤖 Đủ 4P máy
+                          </button>
+                        )}
                         <button onClick={handleDealRoom} style={{ flex: 1, padding: '9px', borderRadius: 9, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>
-                          🐉 Chia 13 Lá Tiến Lên ({currentRoom.players.length}/4)
+                          🐉 Chia 13 Lá ({currentRoom.players.length}/4)
                         </button>
                       ) : (
                         <>
@@ -1207,9 +1241,16 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
                         );
                       })}
                     </div>
-                    <button onClick={handleDealRoom} style={{ width: '100%', padding: '9px', borderRadius: 9, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>
-                      🃏 Chia Bài Cho Cả Bàn ({currentRoom.players.length}/4)
-                    </button>
+                    <div style={{ display: 'flex', gap: 5 }}>
+                      {currentRoom.players.length < 4 && (
+                        <button type="button" onClick={handleFillBots} style={{ padding: '9px 8px', borderRadius: 9, border: 'none', background: '#0284c7', color: '#fff', fontWeight: 800, fontSize: 11, cursor: 'pointer' }}>
+                          🤖 Đủ 4P máy
+                        </button>
+                      )}
+                      <button onClick={handleDealRoom} style={{ flex: 1, padding: '9px', borderRadius: 9, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>
+                        🃏 Chia Bài ({currentRoom.players.length}/4)
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>

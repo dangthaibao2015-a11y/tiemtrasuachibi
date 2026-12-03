@@ -21,15 +21,18 @@ const SHADOW_SIZE = {
   boss: 86,
 };
 
-function pickFish(rod, bait, weather) {
+function pickFish(rod, bait, weather, zone = 'freshwater') {
+  const zonePool = FISH_SPECIES.filter((f) => f.habitat === zone);
+  const basePool = zonePool.length > 0 ? zonePool : FISH_SPECIES;
   const rareRate = Math.min(0.9, 0.25 + (rod?.rareBonus || 0) + (bait?.rareBonus || 0) + (weather?.fishRareBonus || 0));
   const bossRate = Math.min(0.55, 0.04 + (rod?.bossBonus || 0) + (bait?.bossBonus || 0) + (weather?.fishBossBonus || 0));
   const roll = Math.random();
 
-  let pool = FISH_SPECIES.filter((f) => f.rarity === 'Thường');
-  if (roll < bossRate) pool = FISH_SPECIES.filter((f) => f.rarity === 'Boss');
-  else if (roll < bossRate + rareRate * 0.45) pool = FISH_SPECIES.filter((f) => f.rarity === 'Cực hiếm');
-  else if (roll < bossRate + rareRate) pool = FISH_SPECIES.filter((f) => f.rarity === 'Hiếm');
+  let pool = basePool.filter((f) => f.rarity === 'Thường');
+  if (roll < bossRate) pool = basePool.filter((f) => f.rarity === 'Boss');
+  else if (roll < bossRate + rareRate * 0.45) pool = basePool.filter((f) => f.rarity === 'Cực hiếm');
+  else if (roll < bossRate + rareRate) pool = basePool.filter((f) => f.rarity === 'Hiếm');
+  if (pool.length === 0) pool = basePool;
 
   const species = pool[Math.floor(Math.random() * pool.length)] || FISH_SPECIES[0];
   const weight = Number((species.minWeight + Math.random() * (species.maxWeight - species.minWeight)).toFixed(2));
@@ -54,6 +57,8 @@ function pickFish(rod, bait, weather) {
 
 export default function FishingView({ day, money, weather, avatar, aquarium = [], fishingState, onUpdateGame, onFinishDayOff }) {
   const fishing = { ...createInitialFishingState(), ...(fishingState || {}) };
+  const activeZone = fishing.zone === 'saltwater' ? 'saltwater' : 'freshwater';
+  const isSalt = activeZone === 'saltwater';
   const rodObj = FISHING_RODS.find((r) => r.id === fishing.equippedRod) || FISHING_RODS[0];
   const rodData = fishing.ownedRods?.[rodObj.id] || { durability: rodObj.maxDurability, maxDurability: rodObj.maxDurability };
   const baitObj = FISHING_BAITS.find((b) => b.id === fishing.equippedBait) || FISHING_BAITS[0];
@@ -170,7 +175,7 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
       };
     });
 
-    const fish = pickFish(rodObj, baitObj, weather);
+    const fish = pickFish(rodObj, baitObj, weather, activeZone);
     const targetX = 135 + Math.round(Math.random() * 95);
     const targetY = 98 + Math.round(Math.random() * 48);
     setBobberPos({ x: targetX, y: targetY });
@@ -461,6 +466,52 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
         </button>
       </div>
 
+      {/* CHUYỂN KHU VỰC CÂU KIỂU PLAY TOGETHER: NƯỚC NGỌT vs NƯỚC MẶN */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 8 }}>
+        <button
+          type="button"
+          disabled={isBusy}
+          onClick={() => {
+            sound.playTopping();
+            onUpdateGame((prev) => ({ ...prev, fishing: { ...createInitialFishingState(), ...(prev.fishing || {}), zone: 'freshwater' } }));
+            setStatusMsg('🌿 Đã sang khu Nước Ngọt (Cá Diếc, Cá Trê, Cá Rồng, Cá Sấu Đầm Lầy...)!');
+          }}
+          style={{
+            padding: '7px 8px',
+            borderRadius: 10,
+            border: !isSalt ? '2.5px solid #16a34a' : '1px solid #cbd5e1',
+            background: !isSalt ? '#dcfce7' : '#f8fafc',
+            color: !isSalt ? '#14532d' : '#475569',
+            fontWeight: 900,
+            fontSize: 11.5,
+            cursor: 'pointer',
+          }}
+        >
+          🌿 Hồ Nước Ngọt (Cá Sấu)
+        </button>
+        <button
+          type="button"
+          disabled={isBusy}
+          onClick={() => {
+            sound.playTopping();
+            onUpdateGame((prev) => ({ ...prev, fishing: { ...createInitialFishingState(), ...(prev.fishing || {}), zone: 'saltwater' } }));
+            setStatusMsg('🌊 Đã ra Vùng Nước Mặn (Cá Hề, Mực Ống, Cá Đuối, Cá Mập, Cá Voi...)!');
+          }}
+          style={{
+            padding: '7px 8px',
+            borderRadius: 10,
+            border: isSalt ? '2.5px solid #0284c7' : '1px solid #cbd5e1',
+            background: isSalt ? '#e0f2fe' : '#f8fafc',
+            color: isSalt ? '#0369a1' : '#475569',
+            fontWeight: 900,
+            fontSize: 11.5,
+            cursor: 'pointer',
+          }}
+        >
+          🌊 Vùng Nước Mặn (Biển)
+        </button>
+      </div>
+
       {/* SÂN KHẤU HỒ CÂU ĐỘNG 2D — CHIBI NGỒI GHẾ XẾP TRÊN BỜ ĐẤT + DÙ CHE + HÌNH CÁ CỤ THỂ */}
       <div
         style={{
@@ -481,8 +532,8 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
               <stop offset="100%" stopColor={isRainy ? '#64748b' : isSunny ? '#fef08a' : '#e0f2fe'} />
             </linearGradient>
             <linearGradient id="lakeGradV23" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={isRainy ? '#1e3a8a' : '#0ea5e9'} />
-              <stop offset="55%" stopColor={isRainy ? '#0f172a' : '#0284c7'} />
+              <stop offset="0%" stopColor={isRainy ? '#1e3a8a' : isSalt ? '#0284c7' : '#14b8a6'} />
+              <stop offset="55%" stopColor={isRainy ? '#0f172a' : isSalt ? '#0369a1' : '#0f766e'} />
               <stop offset="100%" stopColor="#082f49" />
             </linearGradient>
           </defs>
@@ -696,7 +747,14 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
         {stage === 'caught' && activeFish && (
           <div
             className="pop-in"
+            onClick={() => {
+              setStage('idle');
+              setActiveFish(null);
+              setStatusMsg('Bấm nút QUĂNG bên trái để tiếp tục câu cá nhé!');
+            }}
+            title="Bấm để ẩn & câu tiếp"
             style={{
+              cursor: 'pointer',
               position: 'absolute',
               top: 22,
               left: '50%',
@@ -711,6 +769,9 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
             }}
           >
             <FishSprite speciesId={activeFish.speciesId} size={64} />
+            <div style={{ fontSize: 9.5, fontWeight: 900, color: '#fff', background: activeFish.color, borderRadius: 99, padding: '1px 7px', display: 'inline-block', marginBottom: 2 }}>
+              {activeFish.rarity.toUpperCase()} · {activeFish.habitat === 'saltwater' ? 'NƯỚC MẶN' : 'NƯỚC NGỌT'}
+            </div>
             <div style={{ fontWeight: 900, fontSize: 12.5, color: '#0f172a' }}>
               {activeFish.name} {activeFish.isCrown ? '👑' : ''}
             </div>
@@ -938,7 +999,7 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
                 <FishSprite speciesId={sp.id} size={36} shadow={!rec} />
                 <div>
                   <div style={{ fontWeight: 800, fontSize: 11 }}>{rec ? sp.name : '???'} {rec?.crown ? '👑' : ''}</div>
-                  <div style={{ fontSize: 10, color: sp.color, fontWeight: 700 }}>{sp.rarity} {rec ? `· ${rec.maxWeight}kg` : ''}</div>
+                  <div style={{ fontSize: 9.5, color: sp.color, fontWeight: 700 }}>{sp.habitat === 'saltwater' ? '🌊 Mặn' : '🌿 Ngọt'} · {sp.rarity} {rec ? `· ${rec.maxWeight}kg` : ''}</div>
                 </div>
               </div>
             );
