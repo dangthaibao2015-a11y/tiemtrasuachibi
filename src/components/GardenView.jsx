@@ -380,7 +380,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
   const sortedSeeds = [...GARDEN_SEEDS].sort((a, b) => {
     const qa = Number(garden.seeds?.[a.id] || 0);
     const qb = Number(garden.seeds?.[b.id] || 0);
-    if (qa !== qb) return qa - qb;
+    if (qb !== qa) return qb - qa;
     return a.seedPrice - b.seedPrice;
   });
 
@@ -535,7 +535,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
               <div style={{ fontSize: 11, fontWeight: 800, color: '#166534', marginBottom: 5 }}>
                 🌱 Chọn hạt giống muốn trồng (Tổng hạt: {totalSeedsCount}):
               </div>
-              <div style={{ display: 'flex', gap: 5, overflowX: 'auto', paddingBottom: 3 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                 {sortedSeeds.map((s) => {
                   const qty = garden.seeds?.[s.id] || 0;
                   const active = selectedSeedId === s.id;
@@ -557,7 +557,6 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                         fontSize: 10.5,
                         fontWeight: 800,
                         cursor: 'pointer',
-                        flexShrink: 0,
                         display: 'flex',
                         alignItems: 'center',
                         gap: 4,
