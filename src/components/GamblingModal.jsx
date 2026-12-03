@@ -1187,14 +1187,16 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
 
                     <div style={{ display: 'flex', gap: 5 }}>
                       {(!currentRoom.meta?.tl || currentRoom.meta?.tl?.winner) ? (
-                        {currentRoom.players.length < 4 && (
-                          <button type="button" onClick={handleFillBots} style={{ padding: '9px 8px', borderRadius: 9, border: 'none', background: '#0284c7', color: '#fff', fontWeight: 800, fontSize: 11, cursor: 'pointer' }}>
-                            🤖 Đủ 4P máy
+                        <>
+                          {currentRoom.players.length < 4 && (
+                            <button type="button" onClick={handleFillBots} style={{ padding: '9px 8px', borderRadius: 9, border: 'none', background: '#0284c7', color: '#fff', fontWeight: 800, fontSize: 11, cursor: 'pointer' }}>
+                              🤖 Đủ 4P máy
+                            </button>
+                          )}
+                          <button onClick={handleDealRoom} style={{ flex: 1, padding: '9px', borderRadius: 9, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>
+                            🐉 Chia 13 Lá ({currentRoom.players.length}/4)
                           </button>
-                        )}
-                        <button onClick={handleDealRoom} style={{ flex: 1, padding: '9px', borderRadius: 9, border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>
-                          🐉 Chia 13 Lá ({currentRoom.players.length}/4)
-                        </button>
+                        </>
                       ) : (
                         <>
                           <button
