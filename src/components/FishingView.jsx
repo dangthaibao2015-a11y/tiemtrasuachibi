@@ -259,6 +259,9 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
     timersRef.current.push(biteTimer);
   };
 
+  const [nibbleDriftOffset, setNibbleDriftOffset] = useState({ dx: 0, dy: 0 });
+  const [thrashSnapAtSec, setThrashSnapAtSec] = useState(null);
+
   const handleCastLine = () => {
     if (stage === 'caught') {
       setStatusMsg('📌 Đang mở thẻ cá — bấm nút "Đóng" trên thẻ cá để quăng cần mới nhé!');
@@ -284,6 +287,8 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
 
     clearAllTimers();
     setIsFakeNibble(false);
+    setNibbleDriftOffset({ dx: 0, dy: 0 });
+    setThrashSnapAtSec(null);
     sound.playIce();
     hookedBitesRef.current = 0;
     setHookedBites(0);
@@ -316,6 +321,64 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
     timersRef.current.push(landTimer);
   };
 
+  // Khi cá nhấp/rỉa giả: cá di chuyển ra xa phao một chút rồi quay lại rỉa/nhấp tiếp tạo cảm giác hồi hộp
+  const scheduleNextBiteCycle = (fish, currentHookedCount) => {
+    clearAllTimers();
+    setIsFakeNibble(false);
+    setNibbleDriftOffset({ dx: 0, dy: 0 });
+    setStage('waiting');
+    setStatusMsg(
+      currentHookedCount > 0
+        ? '🌊 Cá ngậm mồi rồi lượn ra xa một xíu... Coi chừng nhấp giả, chờ [!] ăn thật hãy giật!'
+        : '🌊 Phao đã nổi trên mặt nước! Cá đang dò mồi, chờ [!] ăn thật hãy giật...'
+    );
+
+    const fakeCount = Math.floor(Math.random() * 4); // 0..3 lần nhấp giả ngẫu nhiên
+    let elapsed = 0;
+
+    for (let i = 1; i <= fakeCount; i++) {
+      // Cá nhấp nhẹ rồi hơi trôi/di chuyển ra xa một chút
+      elapsed += Math.round((480 + Math.random() * 680) * baitObj.speedFactor);
+      const driftX = -(18 + Math.round(Math.random() * 20));
+      const driftY = (Math.random() < 0.5 ? -1 : 1) * (5 + Math.round(Math.random() * 8));
+
+      const tStartFake = setTimeout(() => {
+        sound.playPourTick(45);
+        setIsFakeNibble(true);
+        setNibblePulse((n) => n + 1);
+        setNibbleDriftOffset({ dx: driftX, dy: driftY });
+        setStatusMsg('〰️ Cá nhấp nhẹ rồi di chuyển ra xa một xíu... Đừng giật hụt!');
+      }, elapsed);
+      timersRef.current.push(tStartFake);
+
+      // Cá lượn ngược lại gần phao chuẩn bị nhấp tiếp
+      elapsed += Math.round((420 + Math.random() * 420) * baitObj.speedFactor);
+      const tReturnFake = setTimeout(() => {
+        setIsFakeNibble(false);
+        setNibbleDriftOffset({ dx: -6, dy: 0 });
+        setStatusMsg('〰️ Cá lại bơi áp sát phao... Chờ nhịp ăn thật [!] nhé!');
+      }, elapsed);
+      timersRef.current.push(tReturnFake);
+    }
+
+    elapsed += Math.round((620 + Math.random() * 720) * baitObj.speedFactor);
+    const biteTimer = setTimeout(() => {
+      setIsFakeNibble(false);
+      setNibbleDriftOffset({ dx: 0, dy: 0 });
+      sound.playTingTing();
+      setStage('bite');
+      setStatusMsg('❗ CÁ CẮN MỒI RỒI! Bấm nút GIẬT ngay!');
+
+      const missTimer = setTimeout(() => {
+        sound.playFail();
+        setStage('escaped');
+        setStatusMsg(`💨 Chậm nhịp mất rồi! ${fish.name} nhả mồi bơi đi.`);
+      }, Math.max(1350, rodObj.biteWindowMs - currentHookedCount * 80));
+      timersRef.current.push(missTimer);
+    }, elapsed);
+    timersRef.current.push(biteTimer);
+  };
+
   const handleLeftButtonPress = () => {
     if (stage === 'caught') {
       setStatusMsg('📌 Hãy bấm nút "Đóng" trên bảng thông tin cá trước khi quăng cần mới!');
@@ -327,23 +390,14 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
     } else if (stage === 'waiting') {
       clearAllTimers();
       setIsFakeNibble(false);
+      setNibbleDriftOffset({ dx: 0, dy: 0 });
       sound.playFail();
       setStage('escaped');
-      setStatusMsg('😅 Trúng cú nhấp giả / giật sớm rồi! Cá giật mình chạy mất.');
+      setStatusMsg('😅 Giật trúng lúc cá chỉ nhấp giả / đang lượn ra rồi! Cá giật mình chạy mất.');
     } else if (stage === 'bite' && activeFish) {
       clearAllTimers();
       setIsFakeNibble(false);
-
-      // Tỉ lệ đứt dây tăng theo độ khó cá & số nhịp đã ghì (cá bự/Boss dễ đứt dây hơn nếu cần yếu)
-      const rodSnapResist = rodObj.id === 'golden' ? 0.04 : rodObj.id === 'carbon' ? 0.08 : 0.14;
-      const snapChance = Math.min(
-        0.34,
-        Math.max(0.03, (activeFish.difficulty - 1) * 0.065 + hookedBitesRef.current * 0.025 - rodSnapResist * 0.5)
-      );
-      if (Math.random() < snapChance) {
-        triggerLineSnap(activeFish, `${activeFish.name} giật phăng dây cước đứt ngang!`);
-        return;
-      }
+      setNibbleDriftOffset({ dx: 0, dy: 0 });
 
       const nextCount = hookedBitesRef.current + 1;
       hookedBitesRef.current = nextCount;
@@ -351,30 +405,38 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
       sound.playTopping();
 
       if (nextCount < (activeFish.requiredBites || 1)) {
-        setStatusMsg('⚡ Đã nhấp trúng! Chờ tiếp — coi chừng cá nhấp giả rồi mới ăn thật!');
+        setStatusMsg('⚡ Đã nhấp trúng! Cá khựng lại rồi sắp di chuyển nhấp tiếp — giữ bình tĩnh!');
         const tNext = setTimeout(() => {
           scheduleNextBiteCycle(activeFish, nextCount);
-        }, 380 + Math.floor(Math.random() * 280));
+        }, 380 + Math.floor(Math.random() * 260));
         timersRef.current.push(tNext);
       } else {
-        // Đủ nhịp -> kéo giằng co 2.0s và cá quẩy đuôi mạnh; vẫn có xác suất nhỏ đứt dây ở giây cuối!
+        // Bắt đầu kéo lên (2.0s): cá vẫy/quẩy đuôi mạnh và có thể ĐỨT DÂY ngay trong lúc đang kéo & cá đang vẫy!
         sound.playWin();
         setReelProgress(100);
         setReelTimeLeft(2.0);
         setStage('landing');
-        setStatusMsg(`🔥 Đã ghì chặt! Đang kéo lên — ${activeFish.name} quẩy đuôi cực mạnh!`);
+        setStatusMsg(`🔥 Đang kéo lên! ${activeFish.name} đang vẫy đuôi mạnh — coi chừng đứt dây!`);
 
-        const lateSnapChance = activeFish.difficulty >= 4 ? 0.12 : activeFish.difficulty === 3 ? 0.07 : 0.03;
-        const willSnapLate = Math.random() < lateSnapChance;
+        const rodResist = rodObj.id === 'golden' ? 0.05 : rodObj.id === 'carbon' ? 0.1 : 0.16;
+        const thrashSnapChance = Math.min(
+          0.42,
+          Math.max(0.08, (activeFish.difficulty - 1) * 0.085 + 0.08 - rodResist * 0.5)
+        );
+        const willSnapWhileThrashing = Math.random() < thrashSnapChance;
+        const snapDelayMs = willSnapWhileThrashing ? 550 + Math.floor(Math.random() * 1150) : null;
 
-        const tLandDone = setTimeout(() => {
-          if (willSnapLate) {
-            triggerLineSnap(activeFish, `Sắp tới bờ thì ${activeFish.name} quẩy đuôi mạnh làm đứt dây!`);
-          } else {
+        if (willSnapWhileThrashing && snapDelayMs !== null) {
+          const tSnap = setTimeout(() => {
+            triggerLineSnap(activeFish, `Đang kéo lên lúc ${activeFish.name} vẫy đuôi dữ dội thì đứt dây cước!`);
+          }, snapDelayMs);
+          timersRef.current.push(tSnap);
+        } else {
+          const tLandDone = setTimeout(() => {
             finalizeCaughtFish(activeFish);
-          }
-        }, 2000);
-        timersRef.current.push(tLandDone);
+          }, 2000);
+          timersRef.current.push(tLandDone);
+        }
       }
     }
   };
@@ -549,8 +611,11 @@ export default function FishingView({ username = '', shopName = 'Tiệm Trà S�
   const ambient1X = 45 + ((tick * 0.65) % 245);
   const ambient2X = 270 - ((tick * 0.45) % 235);
 
-  const targetFishX = stage === 'waiting' ? curBobX - 28 + Math.min(22, nibblePulse * 8) + Math.sin(tick * 0.2) * 4 : curBobX;
-  const targetFishY = curBobY + 6;
+  const targetFishX =
+    stage === 'waiting'
+      ? curBobX - 16 + nibbleDriftOffset.dx + Math.sin(tick * 0.22) * 4
+      : curBobX;
+  const targetFishY = curBobY + 6 + (stage === 'waiting' ? nibbleDriftOffset.dy : 0);
   const targetSize = activeFish ? SHADOW_SIZE[activeFish.shadow] || 44 : 44;
 
   const totalSnacksOwned = Object.values(fishing.snacks || {}).reduce((s, v) => s + Number(v || 0), 0);

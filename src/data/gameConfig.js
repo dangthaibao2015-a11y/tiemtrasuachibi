@@ -527,151 +527,108 @@ export const FISHING_BAITS = [
 ];
 
 export const FISH_SPECIES = [
-  // --- NƯỚC NGỌT (Hồ / Sông) ---
   { id: 'crucian', name: 'Cá Diếc', habitat: 'freshwater', icon: '🐟', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 18000, minWeight: 0.2, maxWeight: 0.8, difficulty: 1 },
   { id: 'tilapia', name: 'Cá Rô Phi', habitat: 'freshwater', icon: '🐠', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 24000, minWeight: 0.4, maxWeight: 1.4, difficulty: 1 },
   { id: 'shrimp_king', name: 'Tôm Càng Xanh', habitat: 'freshwater', icon: '🦐', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 34000, minWeight: 0.2, maxWeight: 0.7, difficulty: 1 },
+  { id: 'guppy_neon', name: 'Cá Bảy Màu', habitat: 'freshwater', icon: '🐟', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 20000, minWeight: 0.05, maxWeight: 0.2, difficulty: 1 },
+  { id: 'perch_river', name: 'Cá Rô Đồng', habitat: 'freshwater', icon: '🐟', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 22000, minWeight: 0.15, maxWeight: 0.6, difficulty: 1 },
+  { id: 'loach_pond', name: 'Cá Chạch Bùn', habitat: 'freshwater', icon: '🐟', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 25000, minWeight: 0.1, maxWeight: 0.4, difficulty: 1 },
+  { id: 'goby_stream', name: 'Cá Bống Suối', habitat: 'freshwater', icon: '🐟', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 27000, minWeight: 0.1, maxWeight: 0.5, difficulty: 1 },
+  { id: 'fresh_crab', name: 'Cua Đồng Càng To', habitat: 'freshwater', icon: '🦀', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 29000, minWeight: 0.15, maxWeight: 0.6, difficulty: 1 },
+  { id: 'river_snail', name: 'Ốc Nhồi Sông', habitat: 'freshwater', icon: '🦪', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 19000, minWeight: 0.08, maxWeight: 0.35, difficulty: 1 },
+  { id: 'bitterling_f', name: 'Cá Thia Thia', habitat: 'freshwater', icon: '🐠', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 21000, minWeight: 0.05, maxWeight: 0.25, difficulty: 1 },
+  { id: 'minnow_gold', name: 'Cá Tuế Đuôi Đỏ', habitat: 'freshwater', icon: '🐟', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 23000, minWeight: 0.1, maxWeight: 0.4, difficulty: 1 },
+  { id: 'rasbora_f', name: 'Cá Trâm Bầu', habitat: 'freshwater', icon: '🐠', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 25000, minWeight: 0.08, maxWeight: 0.35, difficulty: 1 },
+  { id: 'dace_silver', name: 'Cá Mương Bạc', habitat: 'freshwater', icon: '🐟', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 22000, minWeight: 0.12, maxWeight: 0.5, difficulty: 1 },
+  { id: 'prawns_rice', name: 'Tép Riu Đồng', habitat: 'freshwater', icon: '🦐', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 26000, minWeight: 0.05, maxWeight: 0.2, difficulty: 1 },
+  { id: 'killifish_f', name: 'Cá Sóc Đuôi Gai', habitat: 'freshwater', icon: '🐟', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 28000, minWeight: 0.08, maxWeight: 0.3, difficulty: 1 },
+  { id: 'tetra_glow', name: 'Cá Đèn Neon Sông', habitat: 'freshwater', icon: '🐠', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 30000, minWeight: 0.05, maxWeight: 0.2, difficulty: 1 },
+  { id: 'clams_river', name: 'Hến Sông Ngọt', habitat: 'freshwater', icon: '🦪', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 21000, minWeight: 0.06, maxWeight: 0.25, difficulty: 1 },
+  { id: 'crab_paddy', name: 'Cua Cáy Đồng', habitat: 'freshwater', icon: '🦀', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 27000, minWeight: 0.1, maxWeight: 0.45, difficulty: 1 },
   { id: 'catfish', name: 'Cá Trê Vàng', habitat: 'freshwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 58000, minWeight: 1.5, maxWeight: 4.5, difficulty: 2 },
   { id: 'carp', name: 'Cá Chép Vàng', habitat: 'freshwater', icon: '🎏', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 72000, minWeight: 1.2, maxWeight: 3.8, difficulty: 2 },
+  { id: 'snakehead', name: 'Cá Lóc Bông', habitat: 'freshwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 66000, minWeight: 1.0, maxWeight: 4.2, difficulty: 2 },
+  { id: 'tilapia_red', name: 'Cá Diêu Hồng', habitat: 'freshwater', icon: '🐠', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 62000, minWeight: 0.8, maxWeight: 2.8, difficulty: 2 },
+  { id: 'eel_swamp', name: 'Lươn Đồng Vàng', habitat: 'freshwater', icon: '🐍', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 82000, minWeight: 0.4, maxWeight: 1.6, difficulty: 2 },
+  { id: 'hemp_carp', name: 'Cá Trắm Cỏ', habitat: 'freshwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 78000, minWeight: 1.8, maxWeight: 6.0, difficulty: 2 },
+  { id: 'barb_gold', name: 'Cá Heo Nước Ngọt', habitat: 'freshwater', icon: '🐬', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 95000, minWeight: 1.5, maxWeight: 5.2, difficulty: 2 },
+  { id: 'gourami_giant', name: 'Cá Tai Tượng', habitat: 'freshwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 88000, minWeight: 1.4, maxWeight: 4.8, difficulty: 2 },
+  { id: 'catfish_glass', name: 'Cá Trê Thủy Tinh', habitat: 'freshwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 92000, minWeight: 0.9, maxWeight: 3.2, difficulty: 2 },
+  { id: 'pike_river', name: 'Cá Nhái Sông', habitat: 'freshwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 84000, minWeight: 1.1, maxWeight: 3.6, difficulty: 2 },
+  { id: 'chub_lake', name: 'Cá Mè Vinh', habitat: 'freshwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 74000, minWeight: 1.3, maxWeight: 4.0, difficulty: 2 },
+  { id: 'perch_spotted', name: 'Cá Lăng Đốm', habitat: 'freshwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 99000, minWeight: 1.6, maxWeight: 5.5, difficulty: 2 },
+  { id: 'puffer_fresh', name: 'Cá Nóc Nước Ngọt', habitat: 'freshwater', icon: '🐡', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 105000, minWeight: 0.6, maxWeight: 2.2, difficulty: 2 },
+  { id: 'crayfish_red', name: 'Tôm Hùm Đất Đỏ', habitat: 'freshwater', icon: '🦞', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 89000, minWeight: 0.3, maxWeight: 1.2, difficulty: 2 },
   { id: 'arowana', name: 'Cá Rồng Kim Long', habitat: 'freshwater', icon: '🐉', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 210000, minWeight: 3.5, maxWeight: 9.0, difficulty: 3 },
+  { id: 'koi_kohaku', name: 'Cá Koi Kohaku Đỏ Trắng', habitat: 'freshwater', icon: '🎏', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 230000, minWeight: 2.5, maxWeight: 8.5, difficulty: 3 },
+  { id: 'koi_ogon', name: 'Cá Koi Ogon Hoàng Kim', habitat: 'freshwater', icon: '🎏', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 245000, minWeight: 2.8, maxWeight: 9.5, difficulty: 3 },
+  { id: 'stingray_river', name: 'Cá Đuối Nước Ngọt', habitat: 'freshwater', icon: '🛸', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 250000, minWeight: 6.0, maxWeight: 22.0, difficulty: 3 },
+  { id: 'arapaima', name: 'Cá Hải Tượng Khổng Lồ', habitat: 'freshwater', icon: '🐟', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 275000, minWeight: 15.0, maxWeight: 55.0, difficulty: 3 },
+  { id: 'catfish_mekong', name: 'Cá Tra Dầu Mê Kông', habitat: 'freshwater', icon: '🐋', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 260000, minWeight: 18.0, maxWeight: 65.0, difficulty: 3 },
+  { id: 'sturgeon_f', name: 'Cá Tầm Sông Lớn', habitat: 'freshwater', icon: '🦈', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 240000, minWeight: 8.0, maxWeight: 28.0, difficulty: 3 },
+  { id: 'gar_alligator', name: 'Cá Sấu Hỏa Tiễn', habitat: 'freshwater', icon: '🐊', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 225000, minWeight: 7.0, maxWeight: 24.0, difficulty: 3 },
+  { id: 'dragon_jade', name: 'Cá Rồng Ngọc Bích', habitat: 'freshwater', icon: '🐉', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 285000, minWeight: 4.0, maxWeight: 10.5, difficulty: 3 },
+  { id: 'softshell_turtle', name: 'Ba Ba Mai Mềm', habitat: 'freshwater', icon: '🐢', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 220000, minWeight: 5.0, maxWeight: 18.0, difficulty: 3 },
   { id: 'crocodile', name: 'Cá Sấu Đầm Lầy', habitat: 'freshwater', icon: '🐊', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 540000, minWeight: 45.0, maxWeight: 140.0, difficulty: 4 },
-
-  // --- NƯỚC MẶN (Biển / Cảng) ---
+  { id: 'pink_dolphin_river', name: 'Cá Heo Hồng Sông', habitat: 'freshwater', icon: '🐬', shadow: 'boss', rarity: 'Boss', color: '#ec4899', basePrice: 680000, minWeight: 55.0, maxWeight: 150.0, difficulty: 4 },
+  { id: 'ancient_leviathan_f', name: 'Thủy Quái Đầm Lầy', habitat: 'freshwater', icon: '🐉', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 620000, minWeight: 60.0, maxWeight: 165.0, difficulty: 4 },
+  { id: 'golden_emperor_carp', name: 'Cá Chép Hoàng Đế', habitat: 'freshwater', icon: '🎏', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 590000, minWeight: 25.0, maxWeight: 80.0, difficulty: 4 },
+  { id: 'giant_river_kraken', name: 'Bạch Tuộc Sông Sâu', habitat: 'freshwater', icon: '🐙', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 560000, minWeight: 30.0, maxWeight: 95.0, difficulty: 4 },
+  { id: 'albino_croc', name: 'Cá Sấu Bạch Tạng', habitat: 'freshwater', icon: '🐊', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 750000, minWeight: 50.0, maxWeight: 160.0, difficulty: 4 },
   { id: 'clownfish', name: 'Cá Hề San Hô', habitat: 'saltwater', icon: '🐠', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 26000, minWeight: 0.1, maxWeight: 0.5, difficulty: 1 },
+  { id: 'shrimp_sea', name: 'Tôm Sú Biển', habitat: 'saltwater', icon: '🦐', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 35000, minWeight: 0.15, maxWeight: 0.6, difficulty: 1 },
+  { id: 'crab_sand', name: 'Cua Cát Bờ Biển', habitat: 'saltwater', icon: '🦀', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 32000, minWeight: 0.2, maxWeight: 0.8, difficulty: 1 },
+  { id: 'oyster_pearl', name: 'Hàu Biển Tươi', habitat: 'saltwater', icon: '🦪', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 38000, minWeight: 0.1, maxWeight: 0.4, difficulty: 1 },
+  { id: 'jellyfish_moon', name: 'Sứa Mặt Trăng', habitat: 'saltwater', icon: '🪼', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 31000, minWeight: 0.2, maxWeight: 0.9, difficulty: 1 },
+  { id: 'anchovy_sea', name: 'Cá Cơm Biển', habitat: 'saltwater', icon: '🐟', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 22000, minWeight: 0.05, maxWeight: 0.2, difficulty: 1 },
+  { id: 'sardine_silver', name: 'Cá Trích Bạc', habitat: 'saltwater', icon: '🐟', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 25000, minWeight: 0.1, maxWeight: 0.45, difficulty: 1 },
+  { id: 'damselfish_blue', name: 'Cá Thia Xanh Biển', habitat: 'saltwater', icon: '🐠', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 28000, minWeight: 0.08, maxWeight: 0.35, difficulty: 1 },
+  { id: 'seahorse_tiny', name: 'Cá Ngựa Mini', habitat: 'saltwater', icon: '🐠', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 36000, minWeight: 0.05, maxWeight: 0.2, difficulty: 1 },
+  { id: 'clam_surf', name: 'Nghêu Lụa Biển', habitat: 'saltwater', icon: '🦪', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 24000, minWeight: 0.1, maxWeight: 0.4, difficulty: 1 },
+  { id: 'shrimp_tiger', name: 'Tôm Hùm Đất Biển', habitat: 'saltwater', icon: '🦐', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 42000, minWeight: 0.2, maxWeight: 0.8, difficulty: 1 },
+  { id: 'jellyfish_pink', name: 'Sứa Hồng San Hô', habitat: 'saltwater', icon: '🪼', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 37000, minWeight: 0.2, maxWeight: 1.0, difficulty: 1 },
+  { id: 'crab_hermit', name: 'Cua Ẩn Sĩ Biển', habitat: 'saltwater', icon: '🦀', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 33000, minWeight: 0.15, maxWeight: 0.6, difficulty: 1 },
+  { id: 'butterfly_fish', name: 'Cá Bướm Vàng Biển', habitat: 'saltwater', icon: '🐠', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 39000, minWeight: 0.15, maxWeight: 0.65, difficulty: 1 },
+  { id: 'goblin_shrimp', name: 'Tôm Tích Biển', habitat: 'saltwater', icon: '🦐', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 45000, minWeight: 0.2, maxWeight: 0.9, difficulty: 1 },
+  { id: 'sea_urchin', name: 'Cầu Gai Biển', habitat: 'saltwater', icon: '🐡', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 35000, minWeight: 0.15, maxWeight: 0.7, difficulty: 1 },
+  { id: 'scallop_sea', name: 'Sò Điệp Biển', habitat: 'saltwater', icon: '🦪', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 34000, minWeight: 0.12, maxWeight: 0.5, difficulty: 1 },
+  { id: 'baby_squid', name: 'Mực Trứng Biển', habitat: 'saltwater', icon: '🦑', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 41000, minWeight: 0.15, maxWeight: 0.6, difficulty: 1 },
   { id: 'mackerel', name: 'Cá Thu Biển', habitat: 'saltwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 68000, minWeight: 1.5, maxWeight: 5.0, difficulty: 2 },
   { id: 'squid', name: 'Mực Ống Biển', habitat: 'saltwater', icon: '🦑', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 85000, minWeight: 0.8, maxWeight: 2.6, difficulty: 2 },
   { id: 'puffer', name: 'Cá Nóc Gai Biển', habitat: 'saltwater', icon: '🐡', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 98000, minWeight: 0.9, maxWeight: 3.0, difficulty: 2 },
+  { id: 'octopus_reef', name: 'Bạch Tuộc Rạn San Hô', habitat: 'saltwater', icon: '🐙', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 108000, minWeight: 1.2, maxWeight: 4.5, difficulty: 2 },
+  { id: 'crab_king_snow', name: 'Cua Tuyết Biển', habitat: 'saltwater', icon: '🦀', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 115000, minWeight: 1.5, maxWeight: 4.8, difficulty: 2 },
+  { id: 'cuttlefish_ink', name: 'Mực Nang Lớn', habitat: 'saltwater', icon: '🦑', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 92000, minWeight: 1.0, maxWeight: 3.5, difficulty: 2 },
+  { id: 'snapper_red', name: 'Cá Hồng Biển', habitat: 'saltwater', icon: '🐠', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 79000, minWeight: 1.2, maxWeight: 4.2, difficulty: 2 },
+  { id: 'grouper_brown', name: 'Cá Mú Nâu Biển', habitat: 'saltwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 96000, minWeight: 1.8, maxWeight: 6.0, difficulty: 2 },
+  { id: 'jellyfish_box', name: 'Sứa Hộp Phát Sáng', habitat: 'saltwater', icon: '🪼', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 88000, minWeight: 0.7, maxWeight: 2.5, difficulty: 2 },
+  { id: 'pearl_oyster_rare', name: 'Trai Ngọc Biển Sâu', habitat: 'saltwater', icon: '🦪', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 125000, minWeight: 0.5, maxWeight: 2.0, difficulty: 2 },
+  { id: 'lionfish_reef', name: 'Cá Sư Tử San Hô', habitat: 'saltwater', icon: '🐡', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 102000, minWeight: 0.8, maxWeight: 2.8, difficulty: 2 },
+  { id: 'barracuda_silver', name: 'Cá Nhồng Biển', habitat: 'saltwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 86000, minWeight: 1.5, maxWeight: 5.2, difficulty: 2 },
   { id: 'tuna', name: 'Cá Ngừ Đại Dương', habitat: 'saltwater', icon: '🐟', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 195000, minWeight: 8.0, maxWeight: 28.0, difficulty: 3 },
   { id: 'lobster', name: 'Tôm Hùm Alaska', habitat: 'saltwater', icon: '🦞', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 245000, minWeight: 2.0, maxWeight: 7.0, difficulty: 3 },
   { id: 'ray', name: 'Cá Đuối Ó Sao', habitat: 'saltwater', icon: '🛸', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 265000, minWeight: 12.0, maxWeight: 35.0, difficulty: 3 },
+  { id: 'dolphin_bottle', name: 'Cá Heo Mũi Chai', habitat: 'saltwater', icon: '🐬', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 290000, minWeight: 40.0, maxWeight: 110.0, difficulty: 3 },
+  { id: 'pink_dolphin', name: 'Cá Heo Hồng', habitat: 'saltwater', icon: '🐬', shadow: 'large', rarity: 'Cực hiếm', color: '#ec4899', basePrice: 360000, minWeight: 45.0, maxWeight: 130.0, difficulty: 3 },
+  { id: 'marlin_blue', name: 'Cá Cờ Xanh Đại Dương', habitat: 'saltwater', icon: '🐟', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 255000, minWeight: 18.0, maxWeight: 65.0, difficulty: 3 },
+  { id: 'giant_squid_deep', name: 'Mực Khổng Lồ Biển Sâu', habitat: 'saltwater', icon: '🦑', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 270000, minWeight: 14.0, maxWeight: 48.0, difficulty: 3 },
+  { id: 'giant_octopus_sea', name: 'Bạch Tuộc Đỏ Khổng Lồ', habitat: 'saltwater', icon: '🐙', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 265000, minWeight: 12.0, maxWeight: 42.0, difficulty: 3 },
+  { id: 'king_crab_alaska', name: 'Cua Hoàng Đế Alaska', habitat: 'saltwater', icon: '🦀', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 310000, minWeight: 4.5, maxWeight: 12.0, difficulty: 3 },
+  { id: 'sea_turtle_green', name: 'Rùa Biển Xanh', habitat: 'saltwater', icon: '🐢', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 235000, minWeight: 20.0, maxWeight: 75.0, difficulty: 3 },
+  { id: 'manta_ray_giant', name: 'Cá Đuối Manta', habitat: 'saltwater', icon: '🛸', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 295000, minWeight: 25.0, maxWeight: 85.0, difficulty: 3 },
+  { id: 'sunfish_ocean', name: 'Cá Mặt Trời Đại Dương', habitat: 'saltwater', icon: '🐡', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 240000, minWeight: 15.0, maxWeight: 50.0, difficulty: 3 },
   { id: 'shark', name: 'Cá Mập Trắng Mini', habitat: 'saltwater', icon: '🦈', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 490000, minWeight: 35.0, maxWeight: 95.0, difficulty: 4 },
   { id: 'whale', name: 'Cá Voi Xanh Chibi', habitat: 'saltwater', icon: '🐳', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 720000, minWeight: 80.0, maxWeight: 190.0, difficulty: 4 },
-];
-
-export const FISHING_UMBRELLAS = [
-  {
-    id: 'none',
-    name: 'Không dùng dù',
-    icon: '🚫',
-    price: 0,
-    drainReduction: 0,
-    elegance: 0,
-    desc: 'Ngồi câu trực tiếp dưới trời nắng/mưa.',
-  },
-  {
-    id: 'basic',
-    name: 'Dù Vỉa Hè Sọc Đỏ',
-    icon: '⛱️',
-    price: 150000,
-    drainReduction: 0.4,
-    elegance: 0,
-    desc: 'Giảm 40% tốc độ kiệt sức khi trời Nắng gắt hoặc Mưa rào.',
-  },
-  {
-    id: 'uv_pro',
-    name: 'Dù Chống UV Cao Cấp',
-    icon: '🏖️',
-    price: 380000,
-    drainReduction: 0.65,
-    elegance: 5,
-    desc: 'Giảm 65% tốc độ kiệt sức khi Nắng/Mưa & cộng +5 điểm Thanh lịch!',
-  },
-];
-
-export const FISHING_SNACKS = [
-  { id: 'water', name: 'Nước suối lạnh', icon: '💧', price: 10000, restore: 6, soundText: 'Ực ực... Mát quá!', desc: 'Rẻ, chống khát tạm thời (+6% thể lực).' },
-  { id: 'lemon_tea', name: 'Trà chanh giã tay', icon: '🍋', price: 25000, restore: 10, sunnyRestore: 12, soundText: 'Chua ngọt sảng khoái!', desc: '+10% thể lực (+12% khi trời Nắng gắt).' },
-  { id: 'rice_paper', name: 'Bánh tráng trộn', icon: '🌯', price: 25000, restore: 10, soundText: 'Măm măm... Cuốn thật!', desc: 'Món quốc dân nhâm nhi bờ hồ (+10% thể lực).' },
-  { id: 'sausage', name: 'Lạp xưởng nướng đá', icon: '🌭', price: 30000, restore: 12, soundText: 'Thơm lừng luôn!', desc: 'Hot trend thơm lừng (+12% thể lực).' },
-  { id: 'milktea_full', name: 'Trà sữa Full Topping', icon: '🧋', price: 35000, restore: 13, soundText: 'Đậm vị chủ quán!', desc: 'Uống vào tỉnh táo (+13% thể lực).' },
-  { id: 'fishball', name: 'Cá viên chiên mắm tỏi', icon: '🍢', price: 35000, restore: 13, soundText: 'Ngon nhức nách!', desc: 'Ăn vặt ngồi chill (+13% thể lực).' },
-  { id: 'fried_chicken', name: 'Gà rán giòn rụm', icon: '🍗', price: 45000, restore: 16, soundText: 'Giòn rụm no bụng!', desc: 'No bụng hồi sức tốt (+16% thể lực).' },
-  { id: 'spicy_noodle', name: 'Mì cay cấp độ 7', icon: '🍜', price: 55000, restore: 18, rainyRestore: 20, sunnyRestore: 12, soundText: 'Xuýt xoa... Đã quá!', desc: '+18% (+20% trời Mưa, +12% trời Nắng).' },
-];
-
-export const FISHING_STAMINA = {
-  MAX: 100,
-  MIN_FORCE_HOME: 20,
-  MAX_SNACKS_PER_SESSION: 3,
-  BASE_DRAIN_PER_SEC: {
-    cool: 0.27,
-    sunny: 0.55,
-    rainy: 0.40,
-  },
-};
-
-export function createInitialFishingState() {
-  return {
-    ownedRods: {
-      bamboo: { durability: 15, maxDurability: 15 },
-    },
-    equippedRod: 'bamboo',
-    baits: {
-      normal: 5,
-      good: 0,
-      super: 0,
-    },
-    equippedBait: 'normal',
-    zone: 'freshwater', // 'freshwater' | 'saltwater'
-    ownedUmbrellas: {
-      none: true,
-    },
-    equippedUmbrella: 'none',
-    snacks: {
-      water: 1,
-    },
-    bucket: [],
-    encyclopedia: {},
-  };
-}
-
-export const WEATHERS = [
-  {
-    id: 'sunny',
-    label: '☀️ Nắng gắt',
-    short: '☀️ Nắng',
-    desc: 'Khách khát nước kéo tới đông hơn! Cây vườn nhanh khô.',
-    spawnFactor: 0.82,
-    fishRareBonus: 0,
-    fishBossBonus: 0,
-    autoWater: false,
-  },
-  {
-    id: 'cool',
-    label: '🌤️ Mát mẻ',
-    short: '🌤️ Mát',
-    desc: 'Trời đẹp dễ chịu, bán hàng & trồng cây ổn định.',
-    spawnFactor: 1.0,
-    fishRareBonus: 0.03,
-    fishBossBonus: 0.01,
-    autoWater: false,
-  },
-  {
-    id: 'rainy',
-    label: '🌧️ Mưa rào',
-    short: '🌧️ Mưa',
-    desc: 'Vườn tự động tưới miễn phí & Hồ cá tăng mạnh tỉ lệ cá Hiếm/Boss!',
-    spawnFactor: 1.18,
-    fishRareBonus: 0.16,
-    fishBossBonus: 0.09,
-    autoWater: true,
-  },
-];
-
-export function getCurrentWeather(nowMs = Date.now()) {
-  // Đổi thời tiết chung toàn server mỗi 15 phút
-  const slot = Math.floor(nowMs / (15 * 60 * 1000));
-  return WEATHERS[slot % WEATHERS.length];
-}
-
-export const GARDEN_SEEDS = [
-  { id: 'cabbage', name: 'Cải Xanh', icon: '🥬', type: 'veg', seedPrice: 12000, growSec: 45, stallPrice: 28000, harvestQty: 2, cookToppingId: null, desc: 'Rau dễ trồng, bày sạp trước cửa bán lời nhẹ.' },
-  { id: 'tomato', name: 'Cà Chua Bi', icon: '🍅', type: 'veg', seedPrice: 18000, growSec: 65, stallPrice: 42000, harvestQty: 2, cookToppingId: null, desc: 'Rau củ hot trên sạp trước cửa.' },
-  { id: 'cucumber', name: 'Dưa Leo Sạch', icon: '🥒', type: 'veg', seedPrice: 22000, growSec: 80, stallPrice: 52000, harvestQty: 2, cookToppingId: null, desc: 'Tươi giòn, khách đi ngang rất thích mua.' },
-  { id: 'aloe_plant', name: 'Nha Đam Tươi', icon: '🪴', type: 'topping', seedPrice: 20000, growSec: 70, stallPrice: 45000, harvestQty: 2, cookToppingId: 'aloe', cookYield: 4, desc: 'Nấu thành +4 Nha đam topping miễn phí!' },
-  { id: 'red_bean_plant', name: 'Đậu Đỏ Quê', icon: '🫘', type: 'topping', seedPrice: 24000, growSec: 85, stallPrice: 50000, harvestQty: 2, cookToppingId: 'red_bean', cookYield: 4, desc: 'Nấu thành +4 Đậu đỏ topping miễn phí!' },
-  { id: 'taro_plant', name: 'Khoai Môn Dẻo', icon: '🍠', type: 'topping', seedPrice: 30000, growSec: 100, stallPrice: 65000, harvestQty: 2, cookToppingId: 'taro_ball', cookYield: 4, desc: 'Nấu thành +4 Khoai dẻo topping miễn phí!' },
-  { id: 'peach_tree', name: 'Đào Ngâm Tươi', icon: '🍑', type: 'topping', seedPrice: 36000, growSec: 120, stallPrice: 78000, harvestQty: 2, cookToppingId: 'peach', cookYield: 4, desc: 'Nấu thành +4 Đào miếng topping miễn phí!' },
+  { id: 'pink_dolphin_royal', name: 'Cá Heo Hồng Hoàng Gia', habitat: 'saltwater', icon: '🐬', shadow: 'boss', rarity: 'Boss', color: '#ec4899', basePrice: 780000, minWeight: 60.0, maxWeight: 165.0, difficulty: 4 },
+  { id: 'hammerhead_shark', name: 'Cá Mập Đầu Búa', habitat: 'saltwater', icon: '🦈', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 560000, minWeight: 40.0, maxWeight: 115.0, difficulty: 4 },
+  { id: 'whale_shark', name: 'Cá Nhám Voi Đại Dương', habitat: 'saltwater', icon: '🐋', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 820000, minWeight: 90.0, maxWeight: 220.0, difficulty: 4 },
+  { id: 'humpback_whale', name: 'Cá Voi Lưng Gù', habitat: 'saltwater', icon: '🐳', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 740000, minWeight: 75.0, maxWeight: 180.0, difficulty: 4 },
+  { id: 'orca_killer', name: 'Cá Kình Sát Thủ', habitat: 'saltwater', icon: '🐋', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 690000, minWeight: 65.0, maxWeight: 155.0, difficulty: 4 },
+  { id: 'megalodon_chibi', name: 'Cá Mập Megalodon Chibi', habitat: 'saltwater', icon: '🦈', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 890000, minWeight: 95.0, maxWeight: 240.0, difficulty: 4 },
+  { id: 'kraken_abyss', name: 'Thủy Quái Vực Thẳm', habitat: 'saltwater', icon: '🐙', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 850000, minWeight: 70.0, maxWeight: 195.0, difficulty: 4 },
+  { id: 'crystal_jelly_boss', name: 'Sứa Pha Lê Khổng Lồ', habitat: 'saltwater', icon: '🪼', shadow: 'boss', rarity: 'Boss', color: '#ec4899', basePrice: 640000, minWeight: 30.0, maxWeight: 88.0, difficulty: 4 },
+  { id: 'golden_dragon_sea', name: 'Hải Long Hoàng Kim', habitat: 'saltwater', icon: '🐉', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 920000, minWeight: 50.0, maxWeight: 140.0, difficulty: 4 },
+  { id: 'abyss_leopard_shark', name: 'Cá Mập Báo Đại Dương', habitat: 'saltwater', icon: '🦈', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 610000, minWeight: 38.0, maxWeight: 105.0, difficulty: 4 },
 ];
 
 export const GARDEN_CONSTANTS = {
