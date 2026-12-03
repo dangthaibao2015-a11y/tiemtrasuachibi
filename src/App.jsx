@@ -2,6 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import AdminModal from './components/AdminModal';
 import AquariumModal from './components/AquariumModal';
 import AuthModal from './components/AuthModal';
+import AvatarModal from './components/AvatarModal';
+import ChatModal from './components/ChatModal';
+import ChibiAvatar from './components/ChibiAvatar';
 import ChibiCustomer from './components/ChibiCustomer';
 import DaySummaryModal from './components/DaySummaryModal';
 import FishingView from './components/FishingView';
@@ -29,6 +32,7 @@ import {
   SCOLD_QUOTES,
   TIMEOUT_QUOTES,
   TOPPINGS,
+  createInitialAvatar,
   createInitialFishingState,
   createInitialGardenState,
   getCurrentWeather,
@@ -82,6 +86,7 @@ function loadSavedState() {
       garden: { ...createInitialGardenState(), ...(parsed.garden || {}) },
       aquarium: Array.isArray(parsed.aquarium) ? parsed.aquarium : [],
       likes: Number(parsed.likes || 0),
+      avatar: { ...createInitialAvatar('male'), ...(parsed.avatar || {}) },
     };
   } catch {
     return base;
@@ -107,6 +112,8 @@ export default function App() {
   const [showGarden, setShowGarden] = useState(false);
   const [showAquarium, setShowAquarium] = useState(false);
   const [showNeighbors, setShowNeighbors] = useState(false);
+  const [showAvatar, setShowAvatar] = useState(false);
+  const [showChat, setShowChat] = useState(false);
   const [weather, setWeather] = useState(() => getCurrentWeather());
   const [muted, setMuted] = useState(false);
 
@@ -952,12 +959,13 @@ export default function App() {
         garden: { ...createInitialGardenState(), ...(userObj.gameState.garden || {}) },
         aquarium: Array.isArray(userObj.gameState.aquarium) ? userObj.gameState.aquarium : [],
         likes: Number(userObj.gameState.likes || 0),
+        avatar: { ...createInitialAvatar('male'), ...(userObj.gameState.avatar || {}) },
       };
       setGame(merged);
       setNameInput(merged.shopName || '');
       setPhase(merged.shopName ? 'prep' : 'naming');
     }
-    setStatusBanner(`Đã đăng nhập tài khoản @${userObj.username} & đồng bộ Neon!`);
+    setStatusBanner(`Chào mừng @${userObj.username} quay lại quán trà sữa!`);
   };
 
   const handleLogout = () => {
@@ -1042,7 +1050,7 @@ export default function App() {
           <button
             onClick={() => setShowAuth(true)}
             style={{ ...statPill, border: 'none', cursor: 'pointer', background: '#fff', color: '#9a3412' }}
-            title="Tài khoản / Neon DB"
+            title="Tài khoản"
           >
             {username ? `@${username}` : '🔐 Login'}
           </button>
@@ -1078,6 +1086,12 @@ export default function App() {
             </button>
             <button onClick={() => setShowNeighbors(true)} style={{ ...subNavBtn, background: '#ffedd5', color: '#9a3412' }}>
               🏘️ Hàng Xóm
+            </button>
+            <button onClick={() => setShowChat(true)} style={{ ...subNavBtn, background: '#fef08a', color: '#713f12' }}>
+              💬 Chat
+            </button>
+            <button onClick={() => setShowAvatar(true)} style={{ ...subNavBtn, background: '#fce7f3', color: '#9d174d' }}>
+              👗 Đồ
             </button>
           </div>
         </div>
@@ -1148,7 +1162,7 @@ export default function App() {
       {username && phase === 'prep' && (
         <section className="pop-in" style={{ background: '#ffffff', border: '2px solid #fed7aa', borderRadius: 16, padding: 15 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-            <ChibiCustomer isBoss mood={game.hasSign ? 'happy' : 'shocked'} size={84} />
+            <div onClick={() => setShowAvatar(true)} style={{ cursor: 'pointer' }} title='Bấm đổi đồ/tóc'><ChibiAvatar avatar={game.avatar} size={84} /></div>
             <div style={{ flex: 1 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <h2 style={{ margin: 0, fontSize: 17 }}>{displayShopName} — Ngày {game.day}</h2>
@@ -1240,6 +1254,7 @@ export default function App() {
           day={game.day}
           money={game.money}
           weather={weather}
+          avatar={game.avatar}
           aquarium={game.aquarium || []}
           fishingState={game.fishing}
           onUpdateGame={setGame}
@@ -1674,10 +1689,28 @@ export default function App() {
       {showNeighbors && (
         <NeighborsModal
           currentUsername={username}
+          currentShopName={displayShopName}
+          myAvatar={game.avatar}
           money={game.money}
           iceStock={game.iceStock ?? 0}
           onApplySelfPatch={setGame}
           onClose={() => setShowNeighbors(false)}
+        />
+      )}
+
+      {showAvatar && (
+        <AvatarModal
+          avatar={game.avatar}
+          onSave={(newAv) => setGame((prev) => ({ ...prev, avatar: newAv }))}
+          onClose={() => setShowAvatar(false)}
+        />
+      )}
+
+      {showChat && (
+        <ChatModal
+          username={username}
+          shopName={displayShopName}
+          onClose={() => setShowChat(false)}
         />
       )}
 

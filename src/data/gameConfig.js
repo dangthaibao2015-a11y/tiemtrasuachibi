@@ -616,6 +616,129 @@ export const GARDEN_CONSTANTS = {
   DOG_FOOD_QTY: 5,
 };
 
+export const AVATAR_OPTIONS = {
+  genders: [
+    { id: 'male', label: '👦 Nam' },
+    { id: 'female', label: '👧 Nữ' },
+  ],
+  hairStyles: [
+    { id: 'short', label: 'Tóc ngắn', gender: 'male' },
+    { id: 'spiky', label: 'Tóc vuốt', gender: 'male' },
+    { id: 'parted', label: 'Mái 2 bên', gender: 'both' },
+    { id: 'bob', label: 'Tóc Bob', gender: 'female' },
+    { id: 'long', label: 'Tóc dài', gender: 'female' },
+    { id: 'pigtails', label: 'Buộc 2 bên', gender: 'female' },
+  ],
+  hairColors: ['#1e293b', '#451a03', '#b45309', '#dc2626', '#ec4899', '#7c3aed', '#0284c7'],
+  skinColors: ['#fde2c4', '#fce1c6', '#f3cfb3', '#e9c39b', '#fff0db'],
+  eyeStyles: [
+    { id: 'sparkle', label: 'Long lanh' },
+    { id: 'happy', label: 'Cười tít' },
+    { id: 'cool', label: 'Ngầu' },
+    { id: 'glasses', label: 'Đeo kính' },
+  ],
+  mouthStyles: [
+    { id: 'smile', label: 'Cười tươi' },
+    { id: 'cat', label: 'Miệng mèo :3' },
+    { id: 'open', label: 'Vui vẻ :D' },
+    { id: 'calm', label: 'Điềm tĩnh' },
+  ],
+  outfits: [
+    { id: 'apron', label: 'Tạp dề quán', color: '#f97316' },
+    { id: 'hoodie', label: 'Hoodie năng động', color: '#3b82f6' },
+    { id: 'dress', label: 'Váy Chibi', color: '#ec4899' },
+    { id: 'farmer', label: 'Áo bà ba vườn', color: '#16a34a' },
+    { id: 'royal', label: 'Vest Chủ Tịch', color: '#7c3aed' },
+  ],
+  hats: [
+    { id: 'none', label: 'Không nón' },
+    { id: 'cap', label: 'Nón lưỡi trai' },
+    { id: 'straw', label: 'Nón lá nông dân' },
+    { id: 'cat_ears', label: 'Tai mèo' },
+    { id: 'crown', label: 'Vương miện' },
+  ],
+};
+
+export function createInitialAvatar(gender = 'male') {
+  return {
+    gender,
+    hairStyle: gender === 'female' ? 'long' : 'short',
+    hairColor: '#1e293b',
+    skinColor: '#fde2c4',
+    eyeStyle: 'sparkle',
+    mouthStyle: 'smile',
+    outfit: gender === 'female' ? 'dress' : 'apron',
+    hat: 'cap',
+  };
+}
+
+export const KITCHEN_RECIPES = [
+  {
+    id: 'cook_aloe',
+    name: 'Nha Đam Đường Phèn',
+    icon: '🥒',
+    ingredients: { aloe_plant: 1 },
+    cookSec: 15,
+    outputType: 'topping',
+    toppingId: 'aloe',
+    outputQty: 5,
+    desc: '1 Nha Đam Tươi → +5 Nha đam topping (0đ)',
+  },
+  {
+    id: 'cook_red_bean',
+    name: 'Đậu Đỏ Ninh Mềm',
+    icon: '🫘',
+    ingredients: { red_bean_plant: 1 },
+    cookSec: 20,
+    outputType: 'topping',
+    toppingId: 'red_bean',
+    outputQty: 5,
+    desc: '1 Đậu Đỏ Quê → +5 Đậu đỏ topping (0đ)',
+  },
+  {
+    id: 'cook_taro',
+    name: 'Khoai Dẻo Handmade',
+    icon: '🍠',
+    ingredients: { taro_plant: 1 },
+    cookSec: 25,
+    outputType: 'topping',
+    toppingId: 'taro_ball',
+    outputQty: 5,
+    desc: '1 Khoai Môn → +5 Khoai dẻo topping (0đ)',
+  },
+  {
+    id: 'cook_peach',
+    name: 'Đào Miếng Ngâm Tươi',
+    icon: '🍑',
+    ingredients: { peach_tree: 1 },
+    cookSec: 25,
+    outputType: 'topping',
+    toppingId: 'peach',
+    outputQty: 5,
+    desc: '1 Đào Ngâm Tươi → +5 Đào miếng topping (0đ)',
+  },
+  {
+    id: 'cook_veggie_box',
+    name: 'Hộp Salad Rau Sạch',
+    icon: '🥗',
+    ingredients: { cabbage: 1, tomato: 1 },
+    cookSec: 18,
+    outputType: 'stall_item',
+    stallPrice: 95000,
+    desc: '1 Cải Xanh + 1 Cà Chua → Bày Sạp bán 95.000đ!',
+  },
+  {
+    id: 'cook_dog_food',
+    name: 'Cơm Trộn Boss Corgi',
+    icon: '🦴',
+    ingredients: { cabbage: 1 },
+    cookSec: 12,
+    outputType: 'dog_food',
+    outputQty: 2,
+    desc: '1 Cải Xanh → +2 thức ăn cho Boss Corgi',
+  },
+];
+
 export function createInitialGardenState() {
   return {
     pots: Array.from({ length: 6 }, (_, i) => ({
@@ -635,6 +758,11 @@ export function createInitialGardenState() {
     stall: [], // [{ uid, seedId, name, icon, price }]
     hasDog: false,
     dogFood: 0,
+    kitchenSlots: [
+      { id: 0, unlocked: true, recipeId: null, startedAt: 0, doneAt: 0 },
+      { id: 1, unlocked: true, recipeId: null, startedAt: 0, doneAt: 0 },
+      { id: 2, unlocked: false, recipeId: null, startedAt: 0, doneAt: 0 },
+    ],
   };
 }
 
@@ -685,5 +813,6 @@ export function createInitialGameState() {
     garden: createInitialGardenState(),
     aquarium: [],
     likes: 0,
+    avatar: createInitialAvatar('male'),
   };
 }

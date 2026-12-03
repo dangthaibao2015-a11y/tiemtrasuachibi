@@ -43,7 +43,7 @@ export default function LeaderboardModal({ currentUsername, currentShop, neonRea
           <div>
             <h2 style={{ margin: 0, fontSize: 18, color: '#7c2d12' }}>🏆 Bảng Xếp Hạng Quán Trà Sữa</h2>
             <div style={{ fontSize: 11.5, color: '#9a3412', marginTop: 2 }}>
-              {neonReady ? 'Dữ liệu trực tiếp từ Neon PostgreSQL' : 'Bảng xếp hạng mẫu (kết nối Neon để đua top thật)'}
+              Xếp hạng các tiệm trà sữa giàu nhất xóm
             </div>
           </div>
           <button onClick={onClose} style={closeBtn}>Đóng ✕</button>

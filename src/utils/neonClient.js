@@ -142,3 +142,15 @@ export async function syncNeighbors(username, payload = null) {
   }
   return data;
 }
+
+export async function syncChat(channel = 'global', payload = null) {
+  const url = payload ? '/api/chat' : `/api/chat?channel=${encodeURIComponent(channel)}`;
+  const res = await fetch(url, {
+    method: payload ? 'POST' : 'GET',
+    headers: payload ? { 'Content-Type': 'application/json' } : undefined,
+    body: payload ? JSON.stringify({ ...payload, channel }) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Lỗi chat');
+  return Array.isArray(data.messages) ? data.messages : [];
+}

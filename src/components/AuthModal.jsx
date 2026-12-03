@@ -61,7 +61,7 @@ export default function AuthModal({
               {forceLogin ? '🔐 Đăng Nhập Quán (Bắt Buộc)' : '👤 Tài Khoản & Đổi Mật Khẩu'}
             </h2>
             <div style={{ fontSize: 11.5, color: neonReady ? '#15803d' : '#b45309', fontWeight: 700, marginTop: 2 }}>
-              {neonReady ? '🟢 Đã kết nối Neon PostgreSQL' : '🟡 Đang kiểm tra / chờ kết nối Neon'}
+              Quản lý tài khoản & đồng bộ tiến độ chơi
               {currentUser ? ` · @${currentUser}` : ''}
             </div>
           </div>

@@ -1682,7 +1682,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
           <div style={tableFelt}>
             {!neonReady && (
               <div style={{ fontSize: 11, color: '#fef08a', background: '#052e16', padding: '6px 8px', borderRadius: 8, marginBottom: 8 }}>
-                ⚠️ Chế độ phòng 4 người đồng bộ qua Neon PostgreSQL (`DATABASE_URL`).
+                ⚠️ Đang kết nối máy chủ phòng chơi 4 người...
               </div>
             )}
 
