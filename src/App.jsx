@@ -234,6 +234,7 @@ export default function App() {
 
   const isApplyingRemoteRef = useRef(false);
   const localSyncedAtRef = useRef(Number(game.syncedAt || 0));
+  const lastPushedJsonRef = useRef('');
 
   useEffect(() => {
     const curSync = Number(game.syncedAt || 0);
@@ -246,7 +247,7 @@ export default function App() {
       return;
     }
 
-    const stampedAt = Date.now();
+    const stampedAt = Math.max(Date.now(), localSyncedAtRef.current + 1);
     const stampedGame = { ...game, syncedAt: stampedAt };
     localSyncedAtRef.current = stampedAt;
 
@@ -257,11 +258,15 @@ export default function App() {
     }
 
     if (username && neonReady) {
-      syncSaveToNeon(username, stampedGame);
+      const payloadComparable = JSON.stringify({ ...stampedGame, syncedAt: 0 });
+      if (payloadComparable !== lastPushedJsonRef.current) {
+        lastPushedJsonRef.current = payloadComparable;
+        syncSaveToNeon(username, stampedGame);
+      }
     }
   }, [game, neonReady, username]);
 
-  // Kéo dữ liệu mới nhất từ Neon về để đồng bộ hai chiều giữa điện thoại và máy tính
+  // Đồng bộ dữ liệu từ Neon DB (nguồn chuẩn nhất giữa PC và điện thoại)
   useEffect(() => {
     if (!username || !neonReady) return;
     let cancelled = false;
@@ -273,11 +278,14 @@ export default function App() {
         const data = await res.json();
         if (cancelled || !data?.ok || !data.gameState) return;
         const remoteTs = Number(data.updatedAt || data.gameState.syncedAt || 0);
-        if (remoteTs > localSyncedAtRef.current + 400) {
-          const merged = normalizeGameState(data.gameState, createInitialGameState());
+        const merged = normalizeGameState(data.gameState, createInitialGameState());
+        const remoteComparable = JSON.stringify({ ...merged, syncedAt: 0 });
+
+        if (remoteTs > localSyncedAtRef.current && remoteComparable !== lastPushedJsonRef.current) {
           merged.syncedAt = remoteTs;
           isApplyingRemoteRef.current = true;
           localSyncedAtRef.current = remoteTs;
+          lastPushedJsonRef.current = remoteComparable;
           setGame(merged);
           if (merged.shopName) {
             setNameInput(merged.shopName);
@@ -289,7 +297,7 @@ export default function App() {
     };
 
     pullLatestFromNeon();
-    const iv = setInterval(pullLatestFromNeon, 5000);
+    const iv = setInterval(pullLatestFromNeon, 2500);
     const onFocus = () => pullLatestFromNeon();
     const onVis = () => {
       if (document.visibilityState === 'visible') pullLatestFromNeon();
