@@ -144,6 +144,6 @@ export default function AquariumModal({ shopName, aquarium = [], likes = 0, onTa
 }
 
 const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 60 };
-const modalStyle = { width: '100%', maxWidth: 600, maxHeight: '88vh', overflowY: 'auto', background: '#f0f9ff', border: '3px solid #38bdf8', borderRadius: 16, padding: 19, boxShadow: '0 20px 45px rgba(0,0,0,0.3)' };
+const modalStyle = { width: '100%', maxWidth: 760, maxHeight: '88vh', overflowY: 'auto', background: '#f0f9ff', border: '3px solid #38bdf8', borderRadius: 16, padding: 20, boxShadow: '0 20px 45px rgba(0,0,0,0.3)' };
 const closeBtn = { padding: '5px 10px', borderRadius: 8, border: '1px solid #7dd3fc', background: '#e0f2fe', color: '#0369a1', fontWeight: 700, cursor: 'pointer' };
 const rowStyle = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, background: '#fff', border: '1px solid #bae6fd', borderRadius: 9, padding: '6px 9px' };

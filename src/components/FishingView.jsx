@@ -16,10 +16,10 @@ import ChibiAvatar from './ChibiAvatar';
 import FishSprite from './FishSprite';
 
 const SHADOW_SIZE = {
-  small: 38,
-  medium: 52,
-  large: 68,
-  boss: 86,
+  small: 48,
+  medium: 66,
+  large: 86,
+  boss: 108,
 };
 
 function pickFish(rod, bait, weather, zone = 'freshwater') {
@@ -755,7 +755,7 @@ export default function FishingView({
         style={{
           position: 'relative',
           width: '100%',
-          height: isDesktop ? 340 : 245,
+          height: isDesktop ? 440 : 250,
           borderRadius: 14,
           overflow: 'hidden',
           border: '2.5px solid #0369a1',
@@ -1118,7 +1118,7 @@ export default function FishingView({
             <div
               style={{
                 width: '100%',
-                maxWidth: isDesktop ? 370 : 250,
+                maxWidth: isDesktop ? 440 : 260,
                 background: 'rgba(255, 255, 255, 0.98)',
                 border: `3px solid ${activeFish.color}`,
                 borderRadius: isDesktop ? 16 : 13,
@@ -1278,7 +1278,7 @@ export default function FishingView({
       </div>
 
       {subTab === 'shop' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 7, maxHeight: isDesktop ? 460 : 280, overflowY: 'auto' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 7, maxHeight: isDesktop ? 520 : 280, overflowY: 'auto' }}>
           <div style={{ fontSize: 11.5, fontWeight: 800, color: '#0369a1' }}>⛱️ Dù Che Nắng / Mưa (giảm kiệt sức):</div>
           {FISHING_UMBRELLAS.map((u) => {
             const owned = u.id === 'none' || Boolean(fishing.ownedUmbrellas?.[u.id]);
@@ -1382,7 +1382,7 @@ export default function FishingView({
           {(fishing.bucket || []).length === 0 ? (
             <div style={{ textAlign: 'center', padding: 12, fontSize: 12, color: '#64748b' }}>Giỏ cá đang trống!</div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: isDesktop ? 400 : 230, overflowY: 'auto' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: isDesktop ? 460 : 230, overflowY: 'auto' }}>
               {(fishing.bucket || []).map((f) => (
                 <div key={f.uid} style={itemRow}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
@@ -1405,7 +1405,7 @@ export default function FishingView({
       )}
 
       {subTab === 'book' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5, maxHeight: isDesktop ? 400 : 230, overflowY: 'auto' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5, maxHeight: isDesktop ? 460 : 230, overflowY: 'auto' }}>
           {FISH_SPECIES.map((sp) => {
             const rec = fishing.encyclopedia?.[sp.id];
             return (

@@ -1273,7 +1273,7 @@ export default function GamblingModal({ username, shopName, money, neonReady, on
 }
 
 const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 60 };
-const modalStyle = { width: '100%', maxWidth: 960, maxHeight: '92vh', overflowY: 'auto', background: '#064e3b', border: '3px solid #facc15', borderRadius: 18, padding: 18, color: '#fff', boxShadow: '0 20px 50px rgba(0,0,0,0.45)' };
+const modalStyle = { width: '100%', maxWidth: 980, maxHeight: '92vh', overflowY: 'auto', background: '#064e3b', border: '3px solid #facc15', borderRadius: 18, padding: 20, color: '#fff', boxShadow: '0 20px 50px rgba(0,0,0,0.45)' };
 const tableFelt = { background: '#065f46', border: '2px solid #10b981', borderRadius: 12, padding: 14 };
 const plateCircleStyle = { position: 'relative', width: 164, height: 164, borderRadius: '50%', background: 'radial-gradient(circle, #f8fafc 0%, #cbd5e1 85%, #94a3b8 100%)', border: '4px solid #475569', boxShadow: 'inset 0 4px 10px rgba(15,23,42,0.22)' };
 const cardStyle = { width: 46, height: 64, borderRadius: 8, background: '#fff', border: '2px solid #cbd5e1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: '4px 6px', boxShadow: '0 3px 6px rgba(0,0,0,0.25)' };

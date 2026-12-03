@@ -511,7 +511,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                         border: isReady ? '2.5px solid #fde047' : '2px solid #451a03',
                         borderRadius: 12,
                         padding: '6px 4px',
-                        minHeight: 88,
+                        minHeight: 112,
                         display: 'flex',
                         flexDirection: 'column',
                         alignItems: 'center',
@@ -603,7 +603,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
 
         {/* TAB 2: XEM KHO NÔNG SẢN & VẬT TƯ */}
         {subTab === 'storage' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 330, overflowY: 'auto' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 420, overflowY: 'auto' }}>
             <div style={{ background: '#fff', border: '1.5px solid #bae6fd', borderRadius: 10, padding: 8 }}>
               <div style={{ fontWeight: 900, fontSize: 12.5, color: '#0369a1', marginBottom: 6 }}>
                 🧺 Nông sản đã thu hoạch ({harvestedCount}):
@@ -716,7 +716,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
 
         {/* TAB 4: SHOP HẠT GIỐNG, PHÂN BÓN & CHÓ (CÓ THÔNG BÁO RÕ RÀNG KHI MUA) */}
         {subTab === 'shop' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 300, overflowY: 'auto' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 420, overflowY: 'auto' }}>
             <div style={rowStyle}>
               <div>
                 <div style={{ fontWeight: 800, fontSize: 12 }}>🪴 Mua Thêm Ổ Trồng <span style={{ color: '#15803d' }}>({(garden.pots || []).length}/12 ổ)</span></div>
@@ -897,7 +897,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
 }
 
 const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 60 };
-const modalStyle = { width: '100%', maxWidth: 500, maxHeight: '92vh', overflowY: 'auto', background: '#f0fdf4', border: '3px solid #22c55e', borderRadius: 16, padding: 13, boxShadow: '0 20px 45px rgba(0,0,0,0.3)' };
+const modalStyle = { width: '100%', maxWidth: 860, maxHeight: '92vh', overflowY: 'auto', background: '#f0fdf4', border: '3px solid #22c55e', borderRadius: 18, padding: 20, boxShadow: '0 24px 55px rgba(0,0,0,0.35)' };
 const closeBtn = { padding: '5px 10px', borderRadius: 8, border: '1px solid #86efac', background: '#dcfce7', color: '#166534', fontWeight: 700, cursor: 'pointer' };
 const tabBtn = { padding: '7px 2px', borderRadius: 9, border: 'none', fontWeight: 800, fontSize: 10.5, cursor: 'pointer' };
 const rowStyle = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, background: '#fff', border: '1px solid #bbf7d0', borderRadius: 10, padding: '7px 9px' };

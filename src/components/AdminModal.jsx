@@ -312,7 +312,7 @@ function smallBtn(bg) {
 }
 
 const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 66 };
-const modalStyle = { width: '100%', maxWidth: 610, maxHeight: '92vh', overflowY: 'auto', background: '#fff7ed', border: '3px solid #fb923c', borderRadius: 16, padding: 18, boxShadow: '0 20px 50px rgba(0,0,0,0.4)' };
+const modalStyle = { width: '100%', maxWidth: 820, maxHeight: '92vh', overflowY: 'auto', background: '#fff7ed', border: '3px solid #fb923c', borderRadius: 16, padding: 20, boxShadow: '0 20px 50px rgba(0,0,0,0.4)' };
 const closeBtn = { padding: '5px 10px', borderRadius: 8, border: '1px solid #fdba74', background: '#ffedd5', color: '#9a3412', fontWeight: 700, cursor: 'pointer' };
 const boxStyle = { background: '#ffffff', border: '1.5px solid #fed7aa', borderRadius: 11, padding: 9, marginBottom: 8 };
 const inputStyle = { padding: '6px 8px', borderRadius: 8, border: '1.5px solid #fdba74', fontSize: 11.5, fontWeight: 700, color: '#431407', outline: 'none' };

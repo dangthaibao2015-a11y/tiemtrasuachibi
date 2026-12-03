@@ -200,7 +200,7 @@ export default function AuthModal({
 }
 
 const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.78)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 62 };
-const modalStyle = { width: '100%', maxWidth: 540, background: '#fff7ed', border: '3px solid #fb923c', borderRadius: 16, padding: 20, boxShadow: '0 20px 45px rgba(0,0,0,0.35)' };
+const modalStyle = { width: '100%', maxWidth: 640, background: '#fff7ed', border: '3px solid #fb923c', borderRadius: 16, padding: 22, boxShadow: '0 20px 45px rgba(0,0,0,0.35)' };
 const closeBtn = { padding: '5px 10px', borderRadius: 8, border: '1px solid #fdba74', background: '#ffedd5', color: '#9a3412', fontWeight: 700, cursor: 'pointer' };
 const tabBtn = { padding: '8px 4px', borderRadius: 9, border: 'none', fontWeight: 800, fontSize: 11.5, cursor: 'pointer' };
 const inputStyle = { width: '100%', padding: '10px 12px', borderRadius: 9, border: '1.5px solid #fdba74', fontSize: 13.5, fontWeight: 700, color: '#431407', background: '#fff', outline: 'none' };
