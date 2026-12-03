@@ -148,6 +148,15 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
 
   const hookedBitesRef = useRef(0);
 
+  const handleCloseCaughtModal = () => {
+    clearAllTimers();
+    setStage('idle');
+    setActiveFish(null);
+    setHookedBites(0);
+    hookedBitesRef.current = 0;
+    setStatusMsg('Đã đóng bảng cá! Bấm nút QUĂNG bên trái để quăng cần mới nhé.');
+  };
+
   const finalizeCaughtFish = (fish) => {
     sound.playWin();
     setStage('caught');
@@ -785,76 +794,6 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
           </div>
         </div>
 
-        {/* BẢNG THÔNG TIN CÁ CÂU LÊN CÓ NÚT ĐÓNG RÕ RÀNG */}
-        {stage === 'caught' && activeFish && (
-          <div
-            className="pop-in"
-            style={{
-              position: 'absolute',
-              inset: 0,
-              background: 'rgba(15, 23, 42, 0.52)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 8,
-              padding: 10,
-            }}
-          >
-            <div
-              style={{
-                width: '100%',
-                maxWidth: 255,
-                background: '#ffffff',
-                border: `3px solid ${activeFish.color}`,
-                borderRadius: 14,
-                padding: '10px 12px',
-                textAlign: 'center',
-                boxShadow: '0 12px 28px rgba(0,0,0,0.4)',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                <span style={{ fontSize: 9.5, fontWeight: 900, color: '#fff', background: activeFish.color, borderRadius: 99, padding: '2px 8px' }}>
-                  {activeFish.rarity.toUpperCase()} · {activeFish.habitat === 'saltwater' ? 'NƯỚC MẶN' : 'NƯỚC NGỌT'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStage('idle');
-                    setActiveFish(null);
-                    setHookedBites(0);
-                    hookedBitesRef.current = 0;
-                    setStatusMsg('Đã đóng bảng cá! Bấm nút QUĂNG bên trái để quăng cần tiếp nhé.');
-                  }}
-                  style={{
-                    padding: '2px 8px',
-                    borderRadius: 7,
-                    border: 'none',
-                    background: '#ef4444',
-                    color: '#fff',
-                    fontSize: 10.5,
-                    fontWeight: 900,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Đóng ✕
-                </button>
-              </div>
-
-              <FishSprite speciesId={activeFish.speciesId} size={66} />
-
-              <div style={{ fontWeight: 900, fontSize: 13.5, color: '#0f172a', marginTop: 2 }}>
-                {activeFish.name} {activeFish.isCrown ? '👑 (Kỷ lục)' : ''}
-              </div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: '#334155', marginTop: 2 }}>
-                ⚖️ Cân nặng: <strong>{activeFish.weight}kg</strong> · 💰 Giá trị: <strong style={{ color: '#15803d' }}>{formatVND(activeFish.sellPrice)}</strong>
-              </div>
-              <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>
-                🎯 Độ khó: {activeFish.requiredBites} nhịp cắn
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Trạng thái kéo lên 2.0s khi cá quẩy đuôi mạnh */}
         {isLanding && activeFish && (
           <div style={{ position: 'absolute', top: 8, right: 10, background: 'rgba(15,23,42,0.82)', border: '1.5px solid #fde047', borderRadius: 10, padding: '5px 9px', textAlign: 'right' }}>
@@ -1122,6 +1061,99 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
               </div>
             );
           })}
+        </div>
+      )}
+      {/* POPUP BẢNG THÔNG TIN CÁ CÂU LÊN (CÓ NÚT ĐÓNG RÕ RÀNG, KHÔNG TỰ QUĂNG CẦN KHI ĐÓNG) */}
+      {stage === 'caught' && activeFish && (
+        <div
+          className="pop-in"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.72)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 80,
+            padding: 14,
+          }}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: 320,
+              background: '#ffffff',
+              border: `3.5px solid ${activeFish.color}`,
+              borderRadius: 16,
+              padding: '14px 16px',
+              textAlign: 'center',
+              boxShadow: '0 18px 42px rgba(0,0,0,0.45)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <span
+                style={{
+                  fontSize: 10.5,
+                  fontWeight: 900,
+                  color: '#fff',
+                  background: activeFish.color,
+                  borderRadius: 99,
+                  padding: '3px 9px',
+                }}
+              >
+                {activeFish.rarity.toUpperCase()} · {activeFish.habitat === 'saltwater' ? 'NƯỚC MẶN' : 'NƯỚC NGỌT'}
+              </span>
+              <button
+                type="button"
+                onClick={handleCloseCaughtModal}
+                style={{
+                  padding: '5px 11px',
+                  borderRadius: 8,
+                  border: 'none',
+                  background: '#ef4444',
+                  color: '#fff',
+                  fontSize: 12,
+                  fontWeight: 900,
+                  cursor: 'pointer',
+                }}
+              >
+                Đóng ✕
+              </button>
+            </div>
+
+            <div style={{ background: '#f8fafc', borderRadius: 12, padding: '8px 6px', border: '1px solid #e2e8f0', marginBottom: 8 }}>
+              <FishSprite speciesId={activeFish.speciesId} size={84} />
+            </div>
+
+            <div style={{ fontWeight: 900, fontSize: 16, color: '#0f172a' }}>
+              {activeFish.name} {activeFish.isCrown ? '👑 Kỷ Lục' : ''}
+            </div>
+
+            <div style={{ marginTop: 6, fontSize: 12.5, fontWeight: 700, color: '#334155', display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <div>⚖️ Cân nặng: <strong>{activeFish.weight} kg</strong></div>
+              <div>💰 Giá trị: <strong style={{ color: '#15803d' }}>{formatVND(activeFish.sellPrice)}</strong></div>
+              <div>🎯 Độ khó: <strong>{activeFish.requiredBites} nhịp cắn</strong></div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCloseCaughtModal}
+              style={{
+                marginTop: 12,
+                width: '100%',
+                padding: '9px 12px',
+                borderRadius: 10,
+                border: 'none',
+                background: '#0284c7',
+                color: '#fff',
+                fontWeight: 900,
+                fontSize: 13,
+                cursor: 'pointer',
+              }}
+            >
+              Đóng bảng cá
+            </button>
+          </div>
         </div>
       )}
     </section>
