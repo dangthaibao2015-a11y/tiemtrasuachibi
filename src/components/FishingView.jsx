@@ -82,6 +82,14 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
   const [snacksEaten, setSnacksEaten] = useState(0);
   const [eatBubble, setEatBubble] = useState('');
 
+  const [isDesktop, setIsDesktop] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 820 : false));
+
+  useEffect(() => {
+    const onResize = () => setIsDesktop(window.innerWidth >= 820);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
   const [tick, setTick] = useState(0);
   const [bobberPos, setBobberPos] = useState({ x: 162, y: 132 });
   const timersRef = useRef([]);
@@ -492,7 +500,7 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
   const totalSnacksOwned = Object.values(fishing.snacks || {}).reduce((s, v) => s + Number(v || 0), 0);
 
   return (
-    <section className="pop-in" style={{ background: '#ffffff', border: '2px solid #38bdf8', borderRadius: 16, padding: 11 }}>
+    <section className="pop-in" style={{ background: '#ffffff', border: '2.5px solid #38bdf8', borderRadius: 18, padding: isDesktop ? 18 : 11 }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
         <div>
@@ -561,7 +569,7 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
         style={{
           position: 'relative',
           width: '100%',
-          height: 245,
+          height: isDesktop ? 340 : 245,
           borderRadius: 14,
           overflow: 'hidden',
           border: '2.5px solid #0369a1',
@@ -569,7 +577,7 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
           background: isRainy ? '#334155' : '#7dd3fc',
         }}
       >
-        <svg viewBox="0 0 380 245" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" style={{ display: 'block' }}>
+        <svg viewBox="0 0 380 245" width="100%" height="100%" preserveAspectRatio="none" style={{ display: 'block' }}>
           <defs>
             <linearGradient id="skyGradV23" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={isRainy ? '#334155' : isSunny ? '#38bdf8' : '#7dd3fc'} />
@@ -760,8 +768,8 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
           </div>
         )}
 
-        {/* CHIBI NGỒI GHẾ XẾP NHÌN TỪ ĐẰNG SAU LƯNG (góc nhìn thứ 3 hướng ra hồ) */}
-        <div style={{ position: 'absolute', right: '18%', bottom: 2, pointerEvents: 'none' }}>
+        {/* CHIBI NGỒI GHẾ XẾP NHÌN TỪ ĐẰNG SAU LƯNG (neo sát mép bờ đất ở mọi độ rộng màn hình) */}
+        <div style={{ position: 'absolute', left: '72%', bottom: 6, transform: 'translateX(-50%)', pointerEvents: 'none', zIndex: 4 }}>
           {eatBubble && (
             <div className="pop-in" style={{ position: 'absolute', top: -24, right: 0, whiteSpace: 'nowrap', background: '#fff', border: '2px solid #f97316', borderRadius: 10, padding: '2px 7px', fontSize: 10.5, fontWeight: 900, color: '#9a3412', boxShadow: '0 3px 8px rgba(0,0,0,0.2)' }}>
               {eatBubble}
@@ -769,7 +777,7 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
           )}
           <ChibiAvatar
             avatar={avatar}
-            size={84}
+            size={isDesktop ? 114 : 84}
             pose="back_sitting"
             reeling={isLanding || stage === 'reeling'}
             sweating={stamina < 40}
@@ -830,8 +838,8 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
             position: 'absolute',
             left: 12,
             bottom: 12,
-            width: 78,
-            height: 78,
+            width: isDesktop ? 98 : 78,
+            height: isDesktop ? 98 : 78,
             borderRadius: '50%',
             border: '3.5px solid #fff',
             background:
@@ -921,7 +929,7 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
       </div>
 
       {subTab === 'shop' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 7, maxHeight: 270, overflowY: 'auto' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 7, maxHeight: isDesktop ? 380 : 270, overflowY: 'auto' }}>
           <div style={{ fontSize: 11.5, fontWeight: 800, color: '#0369a1' }}>⛱️ Dù Che Nắng / Mưa (giảm kiệt sức):</div>
           {FISHING_UMBRELLAS.map((u) => {
             const owned = u.id === 'none' || Boolean(fishing.ownedUmbrellas?.[u.id]);
@@ -1026,7 +1034,7 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
           {(fishing.bucket || []).length === 0 ? (
             <div style={{ textAlign: 'center', padding: 12, fontSize: 12, color: '#64748b' }}>Giỏ cá đang trống!</div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 220, overflowY: 'auto' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: isDesktop ? 320 : 220, overflowY: 'auto' }}>
               {(fishing.bucket || []).map((f) => (
                 <div key={f.uid} style={itemRow}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
@@ -1048,7 +1056,7 @@ export default function FishingView({ day, money, weather, avatar, aquarium = []
       )}
 
       {subTab === 'book' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5, maxHeight: 220, overflowY: 'auto' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5, maxHeight: isDesktop ? 320 : 220, overflowY: 'auto' }}>
           {FISH_SPECIES.map((sp) => {
             const rec = fishing.encyclopedia?.[sp.id];
             return (
