@@ -631,6 +631,16 @@ export const FISH_SPECIES = [
   { id: 'abyss_leopard_shark', name: 'Cá Mập Báo Đại Dương', habitat: 'saltwater', icon: '🦈', shadow: 'boss', rarity: 'Boss', color: '#f59e0b', basePrice: 610000, minWeight: 38.0, maxWeight: 105.0, difficulty: 4 },
 ];
 
+export const GARDEN_SEEDS = [
+  { id: 'cabbage', name: 'Cải Xanh', icon: '🥬', type: 'veg', seedPrice: 12000, growSec: 45, stallPrice: 28000, harvestQty: 2, cookToppingId: null, desc: 'Rau dễ trồng, bày sạp trước cửa bán lời nhẹ.' },
+  { id: 'tomato', name: 'Cà Chua Bi', icon: '🍅', type: 'veg', seedPrice: 18000, growSec: 65, stallPrice: 42000, harvestQty: 2, cookToppingId: null, desc: 'Rau củ hot trên sạp trước cửa.' },
+  { id: 'cucumber', name: 'Dưa Leo Sạch', icon: '🥒', type: 'veg', seedPrice: 22000, growSec: 80, stallPrice: 52000, harvestQty: 2, cookToppingId: null, desc: 'Tươi giòn, khách đi ngang rất thích mua.' },
+  { id: 'aloe_plant', name: 'Nha Đam Tươi', icon: '🪴', type: 'topping', seedPrice: 20000, growSec: 70, stallPrice: 45000, harvestQty: 2, cookToppingId: 'aloe', cookYield: 4, desc: 'Nấu thành +4 Nha đam topping miễn phí!' },
+  { id: 'red_bean_plant', name: 'Đậu Đỏ Quê', icon: '🫘', type: 'topping', seedPrice: 24000, growSec: 85, stallPrice: 50000, harvestQty: 2, cookToppingId: 'red_bean', cookYield: 4, desc: 'Nấu thành +4 Đậu đỏ topping miễn phí!' },
+  { id: 'taro_plant', name: 'Khoai Môn Dẻo', icon: '🍠', type: 'topping', seedPrice: 30000, growSec: 100, stallPrice: 65000, harvestQty: 2, cookToppingId: 'taro_ball', cookYield: 4, desc: 'Nấu thành +4 Khoai dẻo topping miễn phí!' },
+  { id: 'peach_tree', name: 'Đào Ngâm Tươi', icon: '🍑', type: 'topping', seedPrice: 36000, growSec: 120, stallPrice: 78000, harvestQty: 2, cookToppingId: 'peach', cookYield: 4, desc: 'Nấu thành +4 Đào miếng topping miễn phí!' },
+];
+
 export const GARDEN_CONSTANTS = {
   MAX_POTS: 6,
   MAX_STALL_SLOTS: 6,
