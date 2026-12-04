@@ -784,6 +784,7 @@ export function calculateElegance(avatar, fishingState = null) {
 export const LIVESTOCK_ANIMALS = [
   {
     id: 'chicken',
+    icon: '🐔',
     name: 'Gà Ta Thả Vườn',
     favoriteFoodId: 'rice',
     favoriteFoodLabel: '🌾 Lúa Nếp',
@@ -796,6 +797,7 @@ export const LIVESTOCK_ANIMALS = [
   },
   {
     id: 'rabbit',
+    icon: '🐇',
     name: 'Thỏ Trắng Mũm Mĩm',
     favoriteFoodId: 'cucumber',
     favoriteFoodLabel: '🥒 Dưa Leo Sạch',
@@ -808,6 +810,7 @@ export const LIVESTOCK_ANIMALS = [
   },
   {
     id: 'pig',
+    icon: '🐷',
     name: 'Heo Con Ỉn Ỉn',
     favoriteFoodId: 'cabbage',
     favoriteFoodLabel: '🥬 Cải Xanh',
@@ -820,6 +823,7 @@ export const LIVESTOCK_ANIMALS = [
   },
   {
     id: 'goat',
+    icon: '🐐',
     name: 'Dê Núi Nhanh Nhẹn',
     favoriteFoodId: 'tomato',
     favoriteFoodLabel: '🍅 Cà Chua Bi',
@@ -829,6 +833,32 @@ export const LIVESTOCK_ANIMALS = [
     productName: 'Thịt Dê Tươi',
     productIcon: '🥩',
     desc: 'Thích ăn 🍅 Cà Chua Bi — cho Thịt Dê Tươi để chế biến hoặc tặng hàng xóm.',
+  },
+  {
+    id: 'cow',
+    icon: '🐄',
+    name: 'Bò Sữa Thong Dong',
+    favoriteFoodId: 'aloe_plant',
+    favoriteFoodLabel: '🪴 Nha Đam Tươi',
+    growSec: 55,
+    buyPrice: 220000,
+    productId: 'milk_fresh',
+    productName: 'Sữa Tươi Trang Trại',
+    productIcon: '🥛',
+    desc: 'Thích ăn 🪴 Nha Đam Tươi — cho Sữa Tươi Trang Trại để nấu món hoặc tặng hàng xóm.',
+  },
+  {
+    id: 'sheep',
+    icon: '🐑',
+    name: 'Cừu Lông Xù',
+    favoriteFoodId: 'red_bean_plant',
+    favoriteFoodLabel: '🫘 Đậu Đỏ Quê',
+    growSec: 48,
+    buyPrice: 195000,
+    productId: 'lamb_chop',
+    productName: 'Thịt Cừu Non',
+    productIcon: '🍖',
+    desc: 'Thích ăn 🫘 Đậu Đỏ Quê — cho Thịt Cừu Non để chế biến hoặc tặng hàng xóm.',
   },
 ];
 
@@ -893,7 +923,7 @@ export const KITCHEN_RECIPES = [
     name: 'Món Ngon Chăn Nuôi',
     icon: '🍳',
     mealKey: 'steamed_egg_pork',
-    productIds: ['egg_fresh', 'rabbit_meat', 'pork_belly', 'goat_meat'],
+    productIds: ['egg_fresh', 'rabbit_meat', 'pork_belly', 'goat_meat', 'milk_fresh', 'lamb_chop'],
     cookSec: 14,
     desc: '1 Sản phẩm chăn nuôi → +1 Món Ngon (+24% thể lực hoặc tặng hàng xóm)',
   },

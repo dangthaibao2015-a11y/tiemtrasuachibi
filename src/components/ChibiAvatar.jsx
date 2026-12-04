@@ -37,6 +37,130 @@ export default function ChibiAvatar({
       : 'rotate(4 60 90)'
     : undefined;
 
+  if (pose === 'back_angled_30') {
+    const leanAngled = reeling ? 'translate(0 3) rotate(-4 60 92)' : 'rotate(2 60 92)';
+    return (
+      <svg
+        viewBox="0 0 120 136"
+        width={size}
+        height={Math.round(size * 1.13)}
+        style={{ display: 'block' }}
+        role="img"
+        aria-label="Nhân vật Chibi ngồi nhìn từ phía sau xéo 30 độ"
+      >
+        {/* Bóng đổ trên bờ/cầu */}
+        <ellipse cx="62" cy="127" rx="31" ry="6.5" fill="rgba(15,23,42,0.24)" />
+
+        <g transform={leanAngled}>
+          {/* Cánh tay phải vươn ra trước-phải cầm cần câu */}
+          <path d="M78 90 Q98 86 106 76" fill="none" stroke={shirtColor} strokeWidth="10" strokeLinecap="round" />
+          <circle cx="106" cy="76" r="5" fill={skin} stroke="#431407" strokeWidth="2" />
+
+          {/* Tay trái vịn nhẹ bên hông */}
+          <path d="M40 92 Q28 96 26 105" fill="none" stroke={shirtColor} strokeWidth="9.5" strokeLinecap="round" />
+
+          {/* Lưng áo / Full Bộ xéo nhẹ 30 độ */}
+          {isPrincess || isRoyal ? (
+            <g>
+              <path d="M36 82 L84 82 L96 116 Q60 122 24 116 Z" fill={shirtColor} stroke="#431407" strokeWidth="2.8" strokeLinejoin="round" />
+              <path d="M30 110 Q60 117 90 110" fill="none" stroke={accentColor} strokeWidth="3.2" strokeDasharray="6 4" />
+              <polygon points="48,94 58,99 48,104" fill={accentColor} stroke="#431407" strokeWidth="1.5" />
+              <polygon points="68,94 58,99 68,104" fill={accentColor} stroke="#431407" strokeWidth="1.5" />
+              <circle cx="58" cy="99" r="3.6" fill={accentColor} stroke="#431407" strokeWidth="1.4" />
+            </g>
+          ) : isAoDai ? (
+            <path d="M38 82 L82 82 L86 118 L34 118 Z" fill={shirtColor} stroke="#431407" strokeWidth="2.8" strokeLinejoin="round" />
+          ) : (
+            <g>
+              <path d="M34 106 C36 80, 84 80, 86 106 Z" fill={shirtColor} stroke="#431407" strokeWidth="2.8" strokeLinejoin="round" />
+              {av.top === 'hoodie_cool' && !hasFullSet && (
+                <path d="M42 82 Q60 96 78 82" fill={accentColor} stroke="#431407" strokeWidth="2" />
+              )}
+              {av.top === 'apron_shop' && !hasFullSet && (
+                <path d="M40 98 Q60 103 80 98" fill="none" stroke="#fff7ed" strokeWidth="3" strokeLinecap="round" />
+              )}
+            </g>
+          )}
+
+          {/* Cánh thiên thần */}
+          {av.hat === 'angel_wings' && (
+            <g opacity="0.96">
+              <path d="M44 86 C16 66, 6 90, 24 102 C18 108, 34 109, 46 98 Z" fill="#ffffff" stroke="#93c5fd" strokeWidth="2.2" />
+              <path d="M74 86 C104 66, 114 90, 96 102 C102 108, 86 109, 72 98 Z" fill="#ffffff" stroke="#93c5fd" strokeWidth="2.2" />
+            </g>
+          )}
+
+          {/* Cổ & má/tai nhìn xéo 30 độ về phía trước-phải */}
+          <rect x="54" y="75" width="12" height="10" rx="4" fill={skin} />
+          <circle cx="28" cy="54" r="5.5" fill={skin} stroke="#431407" strokeWidth="2.2" />
+          <circle cx="91" cy="55" r="5.5" fill={skin} stroke="#431407" strokeWidth="2.2" />
+
+          {/* Đầu & tóc nhìn từ sau xéo 30 độ */}
+          {av.hairStyle === 'pigtails' && (
+            <g>
+              <circle cx="20" cy="62" r="13" fill={hair} stroke="#431407" strokeWidth="2.5" />
+              <circle cx="100" cy="62" r="13" fill={hair} stroke="#431407" strokeWidth="2.5" />
+            </g>
+          )}
+          <circle cx="60" cy="50" r="32" fill={hair} stroke="#431407" strokeWidth="3" />
+          {/* Phần gò má bên phải hơi lộ ra ở góc nhìn xéo 30 độ */}
+          <path d="M78 44 C90 46, 92 64, 80 71 C74 65, 74 52, 78 44 Z" fill={skin} stroke="#431407" strokeWidth="2.2" />
+          {av.hairStyle === 'long' && (
+            <path d="M28 52 C24 80, 28 102, 40 108 L78 108 C90 102, 94 80, 90 52 Z" fill={hair} stroke="#431407" strokeWidth="2.6" />
+          )}
+          {av.hairStyle === 'bob' && (
+            <path d="M29 52 C27 72, 32 82, 42 86 L76 86 C86 82, 91 72, 89 52 Z" fill={hair} stroke="#431407" strokeWidth="2.6" />
+          )}
+          {av.hairStyle === 'spiky' && (
+            <path d="M32 34 L42 14 L54 26 L62 10 L72 26 L84 16 L88 36 Z" fill={hair} stroke="#431407" strokeWidth="2.4" strokeLinejoin="round" />
+          )}
+
+          {/* Mắt & má hồng liếc nhẹ 30 độ về phía mặt hồ */}
+          <ellipse cx="82" cy="54" rx="3.4" ry="4.4" fill="#1e1b4b" />
+          <circle cx="83.1" cy="52.4" r="1.3" fill="#ffffff" />
+          <ellipse cx="79" cy="63" rx="3.8" ry="2.2" fill="#fb7185" opacity="0.55" />
+
+          {/* Nón */}
+          {av.hat === 'cap' && (
+            <g>
+              <path d="M34 36 C36 14, 84 14, 86 36 Z" fill={shirtColor} stroke="#431407" strokeWidth="2.5" />
+              <rect x="56" y="31" width="22" height="5" rx="2" fill="#e2e8f0" stroke="#431407" strokeWidth="1.5" />
+            </g>
+          )}
+          {av.hat === 'straw' && (
+            <g>
+              <polygon points="60,8 20,32 100,32" fill="#fde047" stroke="#92400e" strokeWidth="2.5" strokeLinejoin="round" />
+              <line x1="34" y1="26" x2="86" y2="26" stroke="#dc2626" strokeWidth="3" />
+            </g>
+          )}
+          {av.hat === 'cat_ears' && (
+            <g>
+              <polygon points="34,28 42,8 52,23" fill={hair} stroke="#431407" strokeWidth="2.3" strokeLinejoin="round" />
+              <polygon points="86,28 78,8 68,23" fill={hair} stroke="#431407" strokeWidth="2.3" strokeLinejoin="round" />
+            </g>
+          )}
+          {av.hat === 'crown' && (
+            <polygon points="42,22 46,8 54,16 60,5 66,16 74,8 78,22" fill="#facc15" stroke="#92400e" strokeWidth="2.2" strokeLinejoin="round" />
+          )}
+
+          {sweating && (
+            <path d="M88 38 Q93 46 88 51 Q83 46 88 38 Z" fill="#38bdf8" stroke="#0284c7" strokeWidth="1.4" />
+          )}
+        </g>
+
+        {/* Ghế xếp nhìn hơi xéo 30 độ từ sau */}
+        <g>
+          <line x1="36" y1="104" x2="84" y2="128" stroke="#475569" strokeWidth="3.6" strokeLinecap="round" />
+          <line x1="84" y1="104" x2="36" y2="128" stroke="#475569" strokeWidth="3.6" strokeLinecap="round" />
+          <line x1="36" y1="86" x2="36" y2="125" stroke="#334155" strokeWidth="3.6" strokeLinecap="round" />
+          <line x1="84" y1="86" x2="84" y2="125" stroke="#334155" strokeWidth="3.6" strokeLinecap="round" />
+          <rect x="34" y="88" width="52" height="22" rx="5" fill="#2563eb" stroke="#0f172a" strokeWidth="2.2" />
+          <line x1="42" y1="95" x2="78" y2="95" stroke="#60a5fa" strokeWidth="2" strokeLinecap="round" />
+        </g>
+      </svg>
+    );
+  }
+
   if (pose === 'side_left_sitting') {
     const leanSide = reeling ? 'rotate(-8 60 95)' : 'rotate(2 60 95)';
     return (

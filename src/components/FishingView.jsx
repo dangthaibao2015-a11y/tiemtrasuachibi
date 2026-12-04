@@ -534,12 +534,12 @@ export default function FishingView({
   const curBobX = bobberPos.x + struggleX;
   const curBobY = bobberPos.y + struggleY;
 
-  const rodBaseX = 66;
-  const rodBaseY = 192;
-  const rodMidX = isLanding ? 104 : 96;
-  const rodMidY = isLanding ? 144 : 150;
-  const rodTipX = isLanding ? 146 + Math.sin(tick * 1.4) * 6 : stage === 'casting' ? 162 : 134;
-  const rodTipY = isLanding ? 124 + Math.sin(tick * 1.5) * 9 : 104;
+  const rodBaseX = 116;
+  const rodBaseY = 186;
+  const rodMidX = isLanding ? 156 : 148;
+  const rodMidY = isLanding ? 138 : 144;
+  const rodTipX = isLanding ? 196 + Math.sin(tick * 1.4) * 6 : stage === 'casting' ? 210 : 182;
+  const rodTipY = isLanding ? 118 + Math.sin(tick * 1.5) * 9 : 98;
   const rodColor = rodObj.id === 'golden' ? '#facc15' : rodObj.id === 'carbon' ? '#1e293b' : '#b45309';
 
   const ambient1X = 45 + ((tick * 0.65) % 245);
@@ -675,37 +675,31 @@ export default function FishingView({
             />
           ))}
 
-          {/* Bục cầu gỗ ấm áp nhô ra mặt hồ */}
+          {/* Bờ cỏ & bục gỗ thấp sát mặt đất để ghế chạm đất chắc chắn */}
           <g>
-            <rect x="24" y="182" width="12" height="63" rx="2" fill="#78350f" stroke="#451a03" strokeWidth="2" />
-            <rect x="96" y="182" width="12" height="63" rx="2" fill="#78350f" stroke="#451a03" strokeWidth="2" />
-            <rect x="0" y="168" width="126" height="14" rx="4" fill="#b45309" stroke="#451a03" strokeWidth="2.2" />
-            <line x1="22" y1="169" x2="22" y2="181" stroke="#451a03" strokeWidth="1.8" />
-            <line x1="46" y1="169" x2="46" y2="181" stroke="#451a03" strokeWidth="1.8" />
-            <line x1="70" y1="169" x2="70" y2="181" stroke="#451a03" strokeWidth="1.8" />
-            <line x1="94" y1="169" x2="94" y2="181" stroke="#451a03" strokeWidth="1.8" />
-            <line x1="114" y1="169" x2="114" y2="181" stroke="#451a03" strokeWidth="1.8" />
+            <path d="M0 206 Q95 202 162 222 Q184 232 198 245 L0 245 Z" fill="#22c55e" stroke="#15803d" strokeWidth="2" />
+            <rect x="34" y="204" width="118" height="12" rx="4" fill="#b45309" stroke="#451a03" strokeWidth="2" />
           </g>
 
           {umbrellaObj.id !== 'none' && (
             <g opacity="0.95">
-              <line x1="24" y1="168" x2="32" y2="104" stroke="#475569" strokeWidth="3.6" strokeLinecap="round" />
+              <line x1="48" y1="205" x2="54" y2="112" stroke="#475569" strokeWidth="3.6" strokeLinecap="round" />
               {umbrellaObj.id === 'basic' ? (
                 <g>
-                  <path d="M-12 118 Q34 78 82 116 Z" fill="#ef4444" stroke="#7f1d1d" strokeWidth="2.2" />
-                  <path d="M12 116 Q34 84 54 116 Z" fill="#ffffff" />
+                  <path d="M6 126 Q54 84 104 124 Z" fill="#ef4444" stroke="#7f1d1d" strokeWidth="2.2" />
+                  <path d="M32 124 Q54 90 74 124 Z" fill="#ffffff" />
                 </g>
               ) : (
                 <g>
-                  <path d="M-18 116 Q34 72 88 114 Z" fill="#38bdf8" stroke="#0369a1" strokeWidth="2.4" />
-                  <path d="M8 114 Q34 78 62 114 Z" fill="#fef08a" opacity="0.88" />
-                  <circle cx="34" cy="88" r="4" fill="#facc15" />
+                  <path d="M0 124 Q54 78 110 122 Z" fill="#38bdf8" stroke="#0369a1" strokeWidth="2.4" />
+                  <path d="M28 122 Q54 84 82 122 Z" fill="#fef08a" opacity="0.88" />
+                  <circle cx="54" cy="95" r="4" fill="#facc15" />
                 </g>
               )}
             </g>
           )}
 
-          {/* Cần câu trên cầu gỗ vươn ra hồ */}
+          {/* Cần câu cầm trên tay nhân vật vươn ra hồ */}
           <g>
             <path d={`M${rodBaseX} ${rodBaseY} Q${rodMidX} ${rodMidY} ${rodTipX} ${rodTipY}`} fill="none" stroke={rodColor} strokeWidth="4.4" strokeLinecap="round" />
             <line x1={rodBaseX - 6} y1={rodBaseY + 6} x2={rodBaseX + 9} y2={rodBaseY - 7} stroke="#78350f" strokeWidth="6.8" strokeLinecap="round" />
@@ -784,12 +778,12 @@ export default function FishingView({
           </div>
         )}
 
-        {/* NHÂN VẬT NGỒI CẦU GỖ CẦM CẦN CÂU */}
+        {/* NHÂN VẬT NGỒI GHẾ TRÊN BỜ CẦU, GÓC NHÌN TỪ SAU XÉO 30 ĐỘ */}
         <div
           style={{
             position: 'absolute',
-            left: isDesktop ? '15%' : '16%',
-            bottom: isDesktop ? 56 : 38,
+            left: isDesktop ? '22%' : '23%',
+            bottom: 6,
             transform: 'translateX(-50%)',
             display: 'flex',
             flexDirection: 'column',
@@ -822,8 +816,8 @@ export default function FishingView({
           )}
           <ChibiAvatar
             avatar={avatar}
-            size={isDesktop ? 116 : 82}
-            pose="side_left_sitting"
+            size={isDesktop ? 104 : 76}
+            pose="back_angled_30"
             reeling={isLanding}
             sweating={stamina < 40}
           />

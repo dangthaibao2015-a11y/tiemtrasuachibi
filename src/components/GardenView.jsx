@@ -57,11 +57,12 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
     ? garden.kitchenSlots
     : createInitialGardenState().kitchenSlots;
 
-  const [subTab, setSubTab] = useState('farm'); // 'farm' | 'livestock' | 'kitchen' | 'meals' | 'shop'
+  const [subTab, setSubTab] = useState('farm'); // 'farm' | 'livestock' | 'kitchen' | 'meals' | 'shop' | 'stall'
   const [tool, setTool] = useState('plant'); // 'plant' | 'harvest' | 'water' | 'fertilizer'
   const [selectedSeedId, setSelectedSeedId] = useState('cabbage');
   const [isSwiping, setIsSwiping] = useState(false);
   const [activeStoveId, setActiveStoveId] = useState(null);
+  const [seedBuyQty, setSeedBuyQty] = useState(1);
   const [nowMs, setNowMs] = useState(Date.now());
   const [toast, setToast] = useState({ type: 'info', text: 'Chọn hạt giống bên dưới rồi bấm vào ô đất trống để trồng, hoặc kéo lướt để gặt!' });
 
@@ -476,13 +477,14 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
           {toast.text}
         </div>
 
-        {/* 5 TAB: Vườn | Chuồng | Bếp | Món Ăn | Shop */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4, marginBottom: 9 }}>
+        {/* 6 TAB: Vườn | Chuồng | Bếp | Món Ăn | Shop | Sạp */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 4, marginBottom: 9 }}>
           <button onClick={() => setSubTab('farm')} style={{ ...tabBtn, background: subTab === 'farm' ? '#16a34a' : '#dcfce7', color: subTab === 'farm' ? '#fff' : '#166534' }}>🌱 Vườn</button>
           <button onClick={() => setSubTab('livestock')} style={{ ...tabBtn, background: subTab === 'livestock' ? '#d97706' : '#fef3c7', color: subTab === 'livestock' ? '#fff' : '#78350f' }}>🐾 Chuồng</button>
           <button onClick={() => setSubTab('kitchen')} style={{ ...tabBtn, background: subTab === 'kitchen' ? '#ea580c' : '#ffedd5', color: subTab === 'kitchen' ? '#fff' : '#9a3412' }}>🍳 Bếp</button>
           <button onClick={() => setSubTab('meals')} style={{ ...tabBtn, background: subTab === 'meals' ? '#0284c7' : '#e0f2fe', color: subTab === 'meals' ? '#fff' : '#0369a1' }}>🍣 Món</button>
           <button onClick={() => setSubTab('shop')} style={{ ...tabBtn, background: subTab === 'shop' ? '#16a34a' : '#dcfce7', color: subTab === 'shop' ? '#fff' : '#166534' }}>🛒 Shop</button>
+          <button onClick={() => setSubTab('stall')} style={{ ...tabBtn, background: subTab === 'stall' ? '#15803d' : '#dcfce7', color: subTab === 'stall' ? '#fff' : '#14532d' }}>🏪 Sạp ({(garden.stall || []).length})</button>
         </div>
 
         {/* TAB 1: VƯỜN NÔNG TRẠI (LUÔN HIỆN KHAY CHỌN HẠT GIỐNG + 3 GIAI ĐOẠN + KÉO GẶT) */}
@@ -720,7 +722,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                 <span style={{ fontSize: 14 }}>🧂 🍯 🫖 🥣</span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 7 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 7 }}>
                 {kitchenSlots.map((slot) => {
                   const rec = KITCHEN_RECIPES.find((r) => r.id === slot.recipeId);
                   const rem = rec ? Math.max(0, Math.ceil((slot.doneAt - nowMs) / 1000)) : 0;
@@ -794,7 +796,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                       </>
                     ) : (
                       <>
-                        <div style={{ fontSize: 28 }}>{anim.name.split(' ')[0]}</div>
+                        <div style={{ fontSize: 30 }}>{anim.icon}</div>
                         <div style={{ fontSize: 10.5, fontWeight: 800, color: '#451a03' }}>{anim.name}</div>
                         <div style={{ fontSize: 9.5, color: '#92400e' }}>Thích: {anim.favoriteFoodLabel}</div>
                         {ready ? (
@@ -1025,7 +1027,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
               <div key={anim.id} style={rowStyle}>
                 <div>
                   <div style={{ fontWeight: 800, fontSize: 12 }}>
-                    🐾 {anim.name} <span style={{ color: '#d97706' }}>(Thích: {anim.favoriteFoodLabel})</span>
+                    {anim.icon} {anim.name} <span style={{ color: '#d97706' }}>(Thích: {anim.favoriteFoodLabel})</span>
                   </div>
                   <div style={{ fontSize: 10.5, color: '#475569' }}>{anim.desc}</div>
                 </div>
@@ -1069,36 +1071,61 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
               </div>
             ))}
 
-            {GARDEN_SEEDS.map((s) => (
-              <div key={s.id} style={rowStyle}>
-                <div>
-                  <div style={{ fontWeight: 800, fontSize: 12 }}>
-                    {s.icon} {s.name} ({s.growSec}s) <span style={{ color: '#15803d' }}>(Có: x{garden.seeds?.[s.id] || 0})</span>
+            {GARDEN_SEEDS.map((s) => {
+              const totalCost = s.seedPrice * seedBuyQty;
+              return (
+                <div key={s.id} style={rowStyle}>
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: 12 }}>
+                      {s.icon} {s.name} ({s.growSec}s) <span style={{ color: '#15803d' }}>(Có: x{garden.seeds?.[s.id] || 0})</span>
+                    </div>
+                    <div style={{ fontSize: 10.5, color: '#475569' }}>{s.desc} · {formatVND(s.seedPrice)}/hạt</div>
                   </div>
-                  <div style={{ fontSize: 10.5, color: '#475569' }}>{s.desc}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                    <button
+                      type="button"
+                      onClick={() => setSeedBuyQty((q) => Math.max(1, q - 1))}
+                      style={{ width: 24, height: 26, borderRadius: 6, border: '1px solid #86efac', background: '#dcfce7', color: '#166534', fontWeight: 900, fontSize: 13, cursor: 'pointer', lineHeight: 1 }}
+                      title="Giảm số lượng"
+                    >
+                      −
+                    </button>
+                    <span style={{ minWidth: 22, textAlign: 'center', fontWeight: 900, fontSize: 12, color: '#14532d' }}>
+                      {seedBuyQty}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSeedBuyQty((q) => Math.min(20, q + 1))}
+                      style={{ width: 24, height: 26, borderRadius: 6, border: '1px solid #86efac', background: '#dcfce7', color: '#166534', fontWeight: 900, fontSize: 13, cursor: 'pointer', lineHeight: 1 }}
+                      title="Tăng số lượng"
+                    >
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (money < totalCost) {
+                          sound.playFail();
+                          showToast(`❌ Không đủ ${formatVND(totalCost)} để mua ${seedBuyQty} hạt ${s.name}!`, 'error');
+                          return;
+                        }
+                        sound.playTingTing();
+                        onUpdateGame((prev) => {
+                          const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+                          return { ...prev, money: prev.money - totalCost, garden: { ...g, seeds: { ...g.seeds, [s.id]: (g.seeds?.[s.id] || 0) + seedBuyQty } } };
+                        });
+                        setSelectedSeedId(s.id);
+                        setTool('plant');
+                        showToast(`✅ Đã mua +${seedBuyQty} hạt ${s.icon} ${s.name} (-${formatVND(totalCost)})!`, 'success');
+                      }}
+                      style={buyBtn}
+                    >
+                      Mua ({formatVND(totalCost)})
+                    </button>
+                  </div>
                 </div>
-                <button
-                  onClick={() => {
-                    if (money < s.seedPrice) {
-                      sound.playFail();
-                      showToast(`❌ Không đủ ${formatVND(s.seedPrice)} để mua hạt ${s.name}!`, 'error');
-                      return;
-                    }
-                    sound.playTingTing();
-                    onUpdateGame((prev) => {
-                      const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
-                      return { ...prev, money: prev.money - s.seedPrice, garden: { ...g, seeds: { ...g.seeds, [s.id]: (g.seeds?.[s.id] || 0) + 2 } } };
-                    });
-                    setSelectedSeedId(s.id);
-                    setTool('plant');
-                    showToast(`✅ Đã mua +2 hạt ${s.icon} ${s.name} (-${formatVND(s.seedPrice)})!`, 'success');
-                  }}
-                  style={buyBtn}
-                >
-                  +2 hạt ({formatVND(s.seedPrice)})
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
