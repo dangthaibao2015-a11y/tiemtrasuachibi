@@ -399,9 +399,9 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
 
   const handlePutOnStall = (seed) => {
     if ((garden.harvested?.[seed.id] || 0) <= 0) return;
-    if ((garden.stall || []).length >= GARDEN_CONSTANTS.MAX_STALL_SLOTS) {
+    if ((garden.stall || []).length >= (garden.maxStallSlots || 6)) {
       sound.playFail();
-      showToast(`❌ Sạp trước cửa đã đầy (${GARDEN_CONSTANTS.MAX_STALL_SLOTS}/${GARDEN_CONSTANTS.MAX_STALL_SLOTS} ô)!`, 'error');
+      showToast(`❌ Sạp trước cửa đã đầy (${(garden.maxStallSlots || 6)}/${(garden.maxStallSlots || 6)} ô)!`, 'error');
       return;
     }
     sound.playTopping();
@@ -451,6 +451,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
   return (
     <div style={overlayStyle} onPointerUp={() => setIsSwiping(false)} onTouchEnd={() => setIsSwiping(false)}>
       <div style={modalStyle} className="pop-in">
+        {(() => { const currentDayNum = Math.max(1, Math.floor((nowMs - (garden.pots?.[0]?.plantedAt || nowMs - 86400000)) / 86400000) + 1); void currentDayNum; return null; })()}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 17.5, color: '#166534' }}>🪴 Nông Trại & Nhà Bếp</h2>
@@ -777,98 +778,294 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
           </div>
         )}
 
-        {/* TAB CHĂN NUÔI VẬT NUÔI (ĂN ĐÚNG MÓN THÍCH) */}
-        {subTab === 'livestock' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 420, overflowY: 'auto' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 7 }}>
-              {(livestock.pens || []).map((pen) => {
-                const anim = LIVESTOCK_ANIMALS.find((a) => a.id === pen.animalId);
-                const rem = anim && !pen.productReady ? Math.max(0, Math.ceil((pen.readyAt - nowMs) / 1000)) : 0;
-                const ready = Boolean(anim && (pen.productReady || rem <= 0));
-                const canFeedFav = anim && !ready && Number(garden.seeds?.[anim.favoriteFoodId] || 0) > 0;
-                return (
-                  <div key={pen.id} style={{ background: '#fffbeb', border: '2px solid #f59e0b', borderRadius: 12, padding: 8, textAlign: 'center', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 112 }}>
-                    <div style={{ fontSize: 10, fontWeight: 900, color: '#92400e' }}>Chuồng #{pen.id + 1}</div>
-                    {!anim ? (
-                      <>
-                        <div style={{ fontSize: 24 }}>🐾</div>
-                        <div style={{ fontSize: 10, color: '#78350f' }}>Trống — Mua thú ở Shop</div>
-                      </>
-                    ) : (
-                      <>
-                        <div style={{ fontSize: 30 }}>{anim.icon}</div>
-                        <div style={{ fontSize: 10.5, fontWeight: 800, color: '#451a03' }}>{anim.name}</div>
-                        <div style={{ fontSize: 9.5, color: '#92400e' }}>Thích: {anim.favoriteFoodLabel}</div>
-                        {ready ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              sound.playWin();
-                              onUpdateGame((prev) => {
-                                const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
-                                const lv = { ...createInitialLivestockState(), ...(g.livestock || {}) };
-                                return {
-                                  ...prev,
-                                  garden: {
-                                    ...g,
-                                    livestock: {
-                                      ...lv,
-                                      products: { ...(lv.products || {}), [anim.productId]: Number(lv.products?.[anim.productId] || 0) + 1 },
-                                      pens: lv.pens.map((p) => (p.id === pen.id ? { ...p, productReady: false, fedAt: 0, readyAt: 0 } : p)),
-                                    },
-                                  },
-                                };
-                              });
-                              showToast(`🥚 Thu được +1 ${anim.productIcon} ${anim.productName} từ Chuồng #${pen.id + 1}!`, 'success');
-                            }}
-                            style={{ marginTop: 4, padding: '4px', borderRadius: 6, border: 'none', background: '#16a34a', color: '#fff', fontSize: 10, fontWeight: 900, cursor: 'pointer' }}
-                          >
-                            Thu {anim.productIcon}
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={!canFeedFav}
-                            onClick={() => {
-                              sound.playTopping();
-                              const now = Date.now();
-                              onUpdateGame((prev) => {
-                                const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
-                                const lv = { ...createInitialLivestockState(), ...(g.livestock || {}) };
-                                if (Number(g.seeds?.[anim.favoriteFoodId] || 0) <= 0) return prev;
-                                return {
-                                  ...prev,
-                                  garden: {
-                                    ...g,
-                                    seeds: { ...g.seeds, [anim.favoriteFoodId]: Math.max(0, Number(g.seeds[anim.favoriteFoodId] || 0) - 1) },
-                                    livestock: {
-                                      ...lv,
-                                      pens: lv.pens.map((p) => (p.id === pen.id ? { ...p, fedAt: now, readyAt: now + anim.growSec * 1000, productReady: false } : p)),
-                                    },
-                                  },
-                                };
-                              });
-                              showToast(`😋 Đã cho ${anim.name} ăn đúng món thích (${anim.favoriteFoodLabel})!`, 'success');
-                            }}
-                            style={{ marginTop: 4, padding: '4px', borderRadius: 6, border: 'none', background: canFeedFav ? '#d97706' : '#cbd5e1', color: '#fff', fontSize: 10, fontWeight: 800, cursor: 'pointer' }}
-                          >
-                            {canFeedFav ? `Cho ăn (${rem > 0 ? `${rem}s` : 'Đói'})` : `Cần ${anim.favoriteFoodLabel}`}
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+        {/* TAB CHĂN NUÔI VẬT NUÔI: NHIỀU Ô CHUỒNG, MỖI Ô 4 CON, 3 TRẠNG THÁI */}
+        {subTab === 'livestock' && (() => {
+          const dayKey = Math.floor(nowMs / 60000); // 1 chu kỳ ngày = 60s (hoặc theo ngày) để lấy trứng tối đa 1 lần/ngày
+          const enclosures = Array.isArray(livestock.enclosures) && livestock.enclosures.length > 0
+            ? livestock.enclosures
+            : createInitialLivestockState().enclosures;
 
-            <div style={rowStyle}>
-              <div style={{ fontSize: 11.5, fontWeight: 800, color: '#78350f' }}>
-                🧺 Sản phẩm chăn nuôi: {LIVESTOCK_ANIMALS.map((a) => `${a.productIcon} ${a.productName}: x${livestock.products?.[a.productId] || 0}`).join(' · ')}
+          const getAnimalStage = (slot, anim) => {
+            if (!anim) return 0;
+            if (slot.eggAvailable || (slot.readyAt > 0 && nowMs >= slot.readyAt)) return 3; // 3. Sẵn sàng thu
+            if (!slot.fedAt || !slot.readyAt) return 1; // 1. Mới thả / nhỏ
+            const total = Math.max(1000, slot.readyAt - slot.fedAt);
+            const pct = Math.max(0, Math.min(100, ((nowMs - slot.fedAt) / total) * 100));
+            return pct < 45 ? 1 : 2; // 1. Nhỏ -> 2. Đang lớn
+          };
+
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, background: '#fffbeb', border: '1.5px solid #f59e0b', borderRadius: 10, padding: '6px 9px', fontSize: 11, fontWeight: 800, color: '#78350f' }}>
+                <span>🐾 Số ô chuồng: <strong>{enclosures.length}</strong> (mỗi ô 4 chỗ = <strong>{enclosures.length * 4} con</strong>) · 3 trạng thái: 1.Nhỏ → 2.Đang lớn → 3.Thu hoạch</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const penCost = 180000;
+                    if (money < penCost) {
+                      sound.playFail();
+                      showToast(`❌ Cần ${formatVND(penCost)} để mua thêm 1 ô chuồng (4 chỗ)!`, 'error');
+                      return;
+                    }
+                    sound.playWin();
+                    onUpdateGame((prev) => {
+                      const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+                      const lv = { ...createInitialLivestockState(), ...(g.livestock || {}) };
+                      const curEnc = Array.isArray(lv.enclosures) ? lv.enclosures : [];
+                      const nextEnc = [
+                        ...curEnc,
+                        {
+                          id: curEnc.length,
+                          slots: [0, 1, 2, 3].map((sIdx) => ({ slotId: sIdx, animalId: null, fedAt: 0, readyAt: 0, mode: 'meat', lastEggDay: 0, eggAvailable: false })),
+                        },
+                      ];
+                      return {
+                        ...prev,
+                        money: prev.money - penCost,
+                        garden: { ...g, livestock: { ...lv, enclosures: nextEnc } },
+                      };
+                    });
+                    showToast('🏡 Đã mua thêm +1 ô chuồng (4 chỗ nuôi) (-180.000đ)!', 'success');
+                  }}
+                  style={{ padding: '4px 8px', borderRadius: 7, border: 'none', background: '#d97706', color: '#fff', fontSize: 10.5, fontWeight: 900, cursor: 'pointer' }}
+                >
+                  + Mua ô chuồng (180k)
+                </button>
+              </div>
+
+              {enclosures.map((enc) => (
+                <div key={enc.id} style={{ background: '#fef3c7', border: '2px solid #d97706', borderRadius: 12, padding: 8 }}>
+                  <div style={{ fontSize: 11.5, fontWeight: 900, color: '#78350f', marginBottom: 6 }}>
+                    🏡 Ô Chuồng #{enc.id + 1} (4 ô con)
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 7 }}>
+                    {(enc.slots || []).map((slot) => {
+                      const anim = LIVESTOCK_ANIMALS.find((a) => a.id === slot.animalId);
+                      const isChicken = anim?.id === 'chicken';
+                      const stageNum = getAnimalStage(slot, anim);
+                      const remSec = anim && slot.readyAt > 0 && !slot.eggAvailable ? Math.max(0, Math.ceil((slot.readyAt - nowMs) / 1000)) : 0;
+                      const isReady = Boolean(anim && (slot.eggAvailable || remSec <= 0));
+                      const canFeed = anim && !isReady && Number(garden.seeds?.[anim.favoriteFoodId] || 0) > 0;
+                      const alreadyTookEggToday = isChicken && slot.mode === 'egg' && Number(slot.lastEggDay || 0) === dayKey;
+
+                      return (
+                        <div
+                          key={slot.slotId}
+                          style={{
+                            background: isReady ? '#dcfce7' : '#fffbeb',
+                            border: isReady ? '2px solid #16a34a' : '1.5px solid #f59e0b',
+                            borderRadius: 10,
+                            padding: 7,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'space-between',
+                            minHeight: 114,
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9.5, fontWeight: 800, color: '#92400e' }}>
+                            <span>Chỗ #{slot.slotId + 1}</span>
+                            <span>{anim ? `TT ${stageNum}/3` : 'Trống'}</span>
+                          </div>
+
+                          {!anim ? (
+                            <div style={{ textAlign: 'center', padding: '8px 0', fontSize: 10.5, color: '#78350f' }}>
+                              <div>🐾 Ô trống</div>
+                              <div style={{ fontSize: 9.5 }}>Vào Shop mua con vật</div>
+                            </div>
+                          ) : (
+                            <>
+                              <div style={{ textAlign: 'center' }}>
+                                <span style={{ fontSize: stageNum === 1 ? 20 : stageNum === 2 ? 25 : 30, display: 'inline-block' }}>
+                                  {anim.icon}
+                                </span>
+                                <div style={{ fontSize: 10.5, fontWeight: 900, color: '#451a03' }}>
+                                  {anim.name} {isChicken ? (slot.mode === 'meat' ? '(Lấy thịt)' : '(Lấy trứng)') : '(Lấy thịt)'}
+                                </div>
+                                <div style={{ fontSize: 9.5, color: '#78350f' }}>
+                                  Thích: {anim.favoriteFoodLabel} · {isReady ? '✅ Sẵn sàng' : `${remSec}s`}
+                                </div>
+                              </div>
+
+                              <div style={{ display: 'flex', gap: 4, marginTop: 5, flexWrap: 'wrap' }}>
+                                {isChicken && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const nextMode = slot.mode === 'meat' ? 'egg' : 'meat';
+                                      const days = nextMode === 'meat' ? anim.meatGrowDays : anim.eggGrowDays;
+                                      const now = Date.now();
+                                      onUpdateGame((prev) => {
+                                        const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+                                        const lv = { ...createInitialLivestockState(), ...(g.livestock || {}) };
+                                        return {
+                                          ...prev,
+                                          garden: {
+                                            ...g,
+                                            livestock: {
+                                              ...lv,
+                                              enclosures: lv.enclosures.map((eItem) =>
+                                                eItem.id !== enc.id
+                                                  ? eItem
+                                                  : {
+                                                      ...eItem,
+                                                      slots: eItem.slots.map((sItem) =>
+                                                        sItem.slotId !== slot.slotId
+                                                          ? sItem
+                                                          : {
+                                                              ...sItem,
+                                                              mode: nextMode,
+                                                              readyAt: now + days * 60000,
+                                                              eggAvailable: false,
+                                                            }
+                                                      ),
+                                                    }
+                                              ),
+                                            },
+                                          },
+                                        };
+                                      });
+                                      showToast(`🐔 Đổi Gà sang chế độ ${nextMode === 'meat' ? 'Lấy thịt (10 ngày → 10 thịt, mất gà)' : 'Lấy trứng (10 ngày → 1 trứng/ngày)'}!`, 'info');
+                                    }}
+                                    style={{ flex: 1, padding: '3px 4px', borderRadius: 6, border: '1px solid #d97706', background: '#fef3c7', color: '#78350f', fontSize: 9, fontWeight: 800, cursor: 'pointer' }}
+                                  >
+                                    {slot.mode === 'meat' ? '→ Lấy trứng' : '→ Lấy thịt'}
+                                  </button>
+                                )}
+
+                                {isReady ? (
+                                  <button
+                                    type="button"
+                                    disabled={alreadyTookEggToday}
+                                    onClick={() => {
+                                      if (alreadyTookEggToday) {
+                                        sound.playFail();
+                                        showToast('🥚 Hôm nay đã lấy trứng của con gà này rồi (1 lần/ngày)!', 'error');
+                                        return;
+                                      }
+                                      sound.playWin();
+                                      onUpdateGame((prev) => {
+                                        const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+                                        const lv = { ...createInitialLivestockState(), ...(g.livestock || {}) };
+                                        const nextProds = { ...(lv.products || {}) };
+                                        const now = Date.now();
+
+                                        const nextEnc = lv.enclosures.map((eItem) => {
+                                          if (eItem.id !== enc.id) return eItem;
+                                          return {
+                                            ...eItem,
+                                            slots: eItem.slots.map((sItem) => {
+                                              if (sItem.slotId !== slot.slotId) return sItem;
+                                              if (isChicken && sItem.mode === 'egg') {
+                                                nextProds[anim.productId] = Number(nextProds[anim.productId] || 0) + 1;
+                                                return {
+                                                  ...sItem,
+                                                  lastEggDay: dayKey,
+                                                  eggAvailable: false,
+                                                  fedAt: now,
+                                                  readyAt: now + 60000,
+                                                };
+                                              }
+                                              // Lấy thịt: được 10 thịt và mất con vật đó
+                                              const mKey = anim.meatId || anim.productId;
+                                              const mGain = Number(anim.meatYield || 10);
+                                              nextProds[mKey] = Number(nextProds[mKey] || 0) + mGain;
+                                              return {
+                                                ...sItem,
+                                                animalId: null,
+                                                fedAt: 0,
+                                                readyAt: 0,
+                                                mode: 'meat',
+                                                eggAvailable: false,
+                                              };
+                                            }),
+                                          };
+                                        });
+
+                                        return {
+                                          ...prev,
+                                          garden: { ...g, livestock: { ...lv, products: nextProds, enclosures: nextEnc } },
+                                        };
+                                      });
+
+                                      if (isChicken && slot.mode === 'egg') {
+                                        showToast(`🥚 Đã thu +1 ${anim.productName} (1 lần/ngày)!`, 'success');
+                                      } else {
+                                        showToast(`🍖 Đã lấy +${anim.meatYield || 10} ${anim.meatName}! Con vật đã thu hoạch xong, nuôi con mới nhé.`, 'success');
+                                      }
+                                    }}
+                                    style={{ flex: 1, padding: '4px', borderRadius: 6, border: 'none', background: '#16a34a', color: '#fff', fontSize: 9.5, fontWeight: 900, cursor: 'pointer' }}
+                                  >
+                                    {isChicken && slot.mode === 'egg' ? 'Thu trứng (+1)' : `Lấy thịt (+${anim.meatYield || 10})`}
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={!canFeed}
+                                    onClick={() => {
+                                      sound.playTopping();
+                                      const now = Date.now();
+                                      const days = isChicken
+                                        ? slot.mode === 'meat'
+                                          ? anim.meatGrowDays
+                                          : anim.eggGrowDays
+                                        : anim.meatGrowDays || 5;
+                                      onUpdateGame((prev) => {
+                                        const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+                                        const lv = { ...createInitialLivestockState(), ...(g.livestock || {}) };
+                                        if (Number(g.seeds?.[anim.favoriteFoodId] || 0) <= 0) return prev;
+                                        return {
+                                          ...prev,
+                                          garden: {
+                                            ...g,
+                                            seeds: { ...g.seeds, [anim.favoriteFoodId]: Math.max(0, Number(g.seeds[anim.favoriteFoodId] || 0) - 1) },
+                                            livestock: {
+                                              ...lv,
+                                              enclosures: lv.enclosures.map((eItem) =>
+                                                eItem.id !== enc.id
+                                                  ? eItem
+                                                  : {
+                                                      ...eItem,
+                                                      slots: eItem.slots.map((sItem) =>
+                                                        sItem.slotId !== slot.slotId
+                                                          ? sItem
+                                                          : {
+                                                              ...sItem,
+                                                              fedAt: now,
+                                                              readyAt: now + days * 60000,
+                                                              eggAvailable: false,
+                                                            }
+                                                      ),
+                                                    }
+                                              ),
+                                            },
+                                          },
+                                        };
+                                      });
+                                      showToast(`😋 Đã cho ${anim.name} ăn ${anim.favoriteFoodLabel} (nuôi ${days} ngày)!`, 'success');
+                                    }}
+                                    style={{ flex: 1, padding: '4px', borderRadius: 6, border: 'none', background: canFeed ? '#d97706' : '#cbd5e1', color: '#fff', fontSize: 9.5, fontWeight: 800, cursor: 'pointer' }}
+                                  >
+                                    {canFeed ? `Cho ăn (${remSec}s)` : `Cần ${anim.favoriteFoodLabel}`}
+                                  </button>
+                                )}
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+
+              <div style={rowStyle}>
+                <div style={{ fontSize: 11.5, fontWeight: 800, color: '#78350f' }}>
+                  🧺 Kho sản phẩm chuồng: 🥚 Trứng: x{livestock.products?.egg_fresh || 0} · 🍗 Thịt Gà: x{livestock.products?.chicken_meat || 0} · 🍖 Thịt Thỏ: x{livestock.products?.rabbit_meat || 0} · 🥓 Ba Rọi: x{livestock.products?.pork_belly || 0} · 🥩 Thịt Dê: x{livestock.products?.goat_meat || 0} · 🥛 Sữa Bò: x{livestock.products?.milk_fresh || 0} · 🥩 Thịt Bò: x{livestock.products?.beef_steak || 0} · 🍖 Thịt Cừu: x{livestock.products?.lamb_chop || 0}
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* TAB MÓN ĂN CHẾ BIẾN (ĂN HỒI THỂ LỰC HOẶC TẶNG HÀNG XÓM) */}
         {subTab === 'meals' && (
@@ -1043,21 +1240,42 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                     onUpdateGame((prev) => {
                       const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
                       const lv = { ...createInitialLivestockState(), ...(g.livestock || {}) };
-                      const emptyIdx = (lv.pens || []).findIndex((p) => !p.animalId);
-                      if (emptyIdx === -1) return prev;
-                      placed = true;
-                      const nextPens = lv.pens.map((p, idx) =>
-                        idx === emptyIdx ? { ...p, animalId: anim.id, fedAt: 0, readyAt: 0, productReady: false } : p
-                      );
+                      const encs = Array.isArray(lv.enclosures) ? lv.enclosures : createInitialLivestockState().enclosures;
+                      let doneSlot = false;
+                      const nextEncs = encs.map((enc) => {
+                        if (doneSlot) return enc;
+                        const sIdx = (enc.slots || []).findIndex((s) => !s.animalId);
+                        if (sIdx === -1) return enc;
+                        doneSlot = true;
+                        placed = true;
+                        const initDays = anim.id === 'chicken' ? anim.eggGrowDays : anim.meatGrowDays || 5;
+                        const now = Date.now();
+                        return {
+                          ...enc,
+                          slots: enc.slots.map((s, i) =>
+                            i === sIdx
+                              ? {
+                                  ...s,
+                                  animalId: anim.id,
+                                  mode: anim.id === 'chicken' ? 'egg' : 'meat',
+                                  fedAt: now,
+                                  readyAt: now + initDays * 60000,
+                                  eggAvailable: false,
+                                }
+                              : s
+                          ),
+                        };
+                      });
+                      if (!placed) return prev;
                       return {
                         ...prev,
                         money: prev.money - anim.buyPrice,
-                        garden: { ...g, livestock: { ...lv, pens: nextPens } },
+                        garden: { ...g, livestock: { ...lv, enclosures: nextEncs } },
                       };
                     });
                     if (!placed) {
                       sound.playFail();
-                      showToast('❌ Tất cả chuồng nuôi đã có thú rồi!', 'error');
+                      showToast('❌ Tất cả chỗ nuôi (4 con/ô chuồng) đã đầy — hãy mua thêm ô chuồng!', 'error');
                       return;
                     }
                     sound.playWin();
@@ -1132,8 +1350,35 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
         {/* TAB 5: SẠP TRƯỚC CỬA (KHÁCH ĐI NGANG TỰ MUA + NÚT THU VỀ) */}
         {subTab === 'stall' && (
           <div>
-            <div style={{ fontSize: 11.5, color: '#166534', marginBottom: 6 }}>
-              🛍️ Khách đi ngang (NPC) sẽ tự động ghé mua đồ trên Sạp mỗi 15–25 giây (kể cả khi bạn đóng bảng Vườn ra bán trà sữa), hoặc hàng xóm qua thăm mua trực tiếp!
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 11.5, color: '#166534', marginBottom: 6 }}>
+              <span>🛍️ Sạp ({(garden.stall || []).length}/{garden.maxStallSlots || 6} ô) — Khách đi ngang tự mua mỗi 15–25s!</span>
+              <button
+                type="button"
+                disabled={(garden.maxStallSlots || 6) >= 12}
+                onClick={() => {
+                  const sCost = 100000;
+                  if (money < sCost) {
+                    sound.playFail();
+                    showToast(`❌ Cần ${formatVND(sCost)} để mua thêm +1 ô sạp!`, 'error');
+                    return;
+                  }
+                  sound.playWin();
+                  onUpdateGame((prev) => {
+                    const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+                    const curMax = Number(g.maxStallSlots || 6);
+                    if (curMax >= 12) return prev;
+                    return {
+                      ...prev,
+                      money: prev.money - sCost,
+                      garden: { ...g, maxStallSlots: curMax + 1 },
+                    };
+                  });
+                  showToast('🏪 Đã mua thêm +1 ô sạp bày bán (-100.000đ)!', 'success');
+                }}
+                style={{ padding: '4px 8px', borderRadius: 7, border: 'none', background: '#15803d', color: '#fff', fontSize: 10.5, fontWeight: 900, cursor: 'pointer' }}
+              >
+                + Mua ô sạp (100k)
+              </button>
             </div>
             <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 8 }}>
               {GARDEN_SEEDS.filter((s) => (garden.harvested?.[s.id] || 0) > 0).map((s) => (
@@ -1167,7 +1412,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
 }
 
 const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 60 };
-const modalStyle = { width: '100%', maxWidth: 860, maxHeight: '92vh', overflowY: 'auto', background: '#f0fdf4', border: '3px solid #22c55e', borderRadius: 18, padding: 20, boxShadow: '0 24px 55px rgba(0,0,0,0.35)' };
+const modalStyle = { width: '100%', maxWidth: 880, height: '86vh', maxHeight: '86vh', overflowY: 'auto', background: '#f0fdf4', border: '3px solid #22c55e', borderRadius: 18, padding: 18, boxShadow: '0 24px 55px rgba(0,0,0,0.35)' };
 const closeBtn = { padding: '5px 10px', borderRadius: 8, border: '1px solid #86efac', background: '#dcfce7', color: '#166534', fontWeight: 700, cursor: 'pointer' };
 const tabBtn = { padding: '7px 2px', borderRadius: 9, border: 'none', fontWeight: 800, fontSize: 10.5, cursor: 'pointer' };
 const rowStyle = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, background: '#fff', border: '1px solid #bbf7d0', borderRadius: 10, padding: '7px 9px' };
