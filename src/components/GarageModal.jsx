@@ -8,7 +8,7 @@ export const GARAGE_VEHICLES_V2 = [
     type: 'Tay ga',
     price: 120000,
     speedBonus: 'Di chuyển nhanh +10%',
-    icon: '🛵'
+    icon: '🛵',
   },
   {
     slot: 2,
@@ -17,7 +17,7 @@ export const GARAGE_VEHICLES_V2 = [
     type: 'Xe tải',
     price: 260000,
     speedBonus: 'Tăng sức chứa kho +30',
-    icon: '🚐'
+    icon: '🚐',
   },
   {
     slot: 3,
@@ -26,7 +26,7 @@ export const GARAGE_VEHICLES_V2 = [
     type: 'Bán tải',
     price: 380000,
     speedBonus: 'Câu cá thêm +15% giá trị',
-    icon: '🛻'
+    icon: '🛻',
   },
   {
     slot: 4,
@@ -35,7 +35,7 @@ export const GARAGE_VEHICLES_V2 = [
     type: 'Ô tô',
     price: 550000,
     speedBonus: 'Thu hút khách quen +15%',
-    icon: '🚗'
+    icon: '🚗',
   },
   {
     slot: 5,
@@ -44,7 +44,7 @@ export const GARAGE_VEHICLES_V2 = [
     type: 'Thể thao',
     price: 850000,
     speedBonus: 'Chuyển khu vực siêu tốc',
-    icon: '🏎️'
+    icon: '🏎️',
   },
   {
     slot: 6,
@@ -53,7 +53,7 @@ export const GARAGE_VEHICLES_V2 = [
     type: 'SUV',
     price: 1200000,
     speedBonus: 'Tiết kiệm chi phí ca +10%',
-    icon: '🚙'
+    icon: '🚙',
   },
   {
     slot: 7,
@@ -62,7 +62,7 @@ export const GARAGE_VEHICLES_V2 = [
     type: 'Lưu động',
     price: 1800000,
     speedBonus: 'Tăng doanh thu tự bán +20%',
-    icon: '🚚'
+    icon: '🚚',
   },
   {
     slot: 8,
@@ -71,28 +71,62 @@ export const GARAGE_VEHICLES_V2 = [
     type: 'Siêu xe',
     price: 2500000,
     speedBonus: 'Danh tiếng quán tối đa',
-    icon: '🚘'
-  }
+    icon: '🚘',
+  },
 ];
 
 export function GarageModal({
-  isOpen,
+  isOpen = true,
   onClose,
   money = 0,
-  ownedVehicleIds = [],
-  activeVehicleId = null,
-  onBuyVehicle,
-  onSelectVehicle,
-  vehicles = GARAGE_VEHICLES_V2
+  garageState = {},
+  onUpdateGame,
+  vehicles = GARAGE_VEHICLES_V2,
 }) {
   const [selectedSlot, setSelectedSlot] = useState(1);
 
-  if (!isOpen) return null;
+  if (isOpen === false) return null;
+
+  const ownedIds = Array.isArray(garageState.ownedIds)
+    ? garageState.ownedIds
+    : garageState.ownedVehicleIds || [];
+  const activeId = garageState.activeId ?? garageState.activeVehicleId ?? null;
 
   const currentVehicle =
     vehicles.find((v) => v.slot === selectedSlot) || vehicles[0];
-  const isOwned = ownedVehicleIds.includes(currentVehicle.id);
-  const isEquipped = activeVehicleId === currentVehicle.id;
+  const isOwned = ownedIds.includes(currentVehicle.id);
+  const isEquipped = activeId === currentVehicle.id;
+
+  const handleBuy = (veh) => {
+    if (money < veh.price || ownedIds.includes(veh.id)) return;
+    if (typeof onUpdateGame === 'function') {
+      onUpdateGame((prev) => {
+        const g = prev.garage || {};
+        const prevOwned = Array.isArray(g.ownedIds) ? g.ownedIds : [];
+        return {
+          ...prev,
+          money: prev.money - veh.price,
+          garage: {
+            ...g,
+            ownedIds: [...prevOwned, veh.id],
+            activeId: g.activeId ?? veh.id,
+          },
+        };
+      });
+    }
+  };
+
+  const handleSelect = (vehId) => {
+    if (typeof onUpdateGame === 'function') {
+      onUpdateGame((prev) => ({
+        ...prev,
+        garage: {
+          ...(prev.garage || {}),
+          activeId: vehId,
+        },
+      }));
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
@@ -100,7 +134,7 @@ export function GarageModal({
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
             <h2 className="text-xl font-extrabold text-slate-800">
-              GARAGE 8 Ô XE (BẢN MỚI NHẤT) • TIỆM TRÀ SỮA CHIBI
+              GARAGE 8 Ô XE • TIỆM TRÀ SỮA CHIBI
             </h2>
             <p className="text-xs text-slate-500">
               Chọn 1 trong 8 ô để xem thông tin, mua xe hoặc đổi xe đang lái
@@ -122,8 +156,8 @@ export function GarageModal({
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {vehicles.map((veh) => {
-            const owned = ownedVehicleIds.includes(veh.id);
-            const equipped = activeVehicleId === veh.id;
+            const owned = ownedIds.includes(veh.id);
+            const equipped = activeId === veh.id;
             const activeTab = selectedSlot === veh.slot;
 
             return (
@@ -188,7 +222,7 @@ export function GarageModal({
               <button
                 type="button"
                 disabled={money < currentVehicle.price}
-                onClick={() => onBuyVehicle?.(currentVehicle)}
+                onClick={() => handleBuy(currentVehicle)}
                 className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white text-xs font-bold shadow transition"
               >
                 Mua xe này
@@ -196,7 +230,7 @@ export function GarageModal({
             ) : !isEquipped ? (
               <button
                 type="button"
-                onClick={() => onSelectVehicle?.(currentVehicle.id)}
+                onClick={() => handleSelect(currentVehicle.id)}
                 className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition"
               >
                 Chọn xe này
