@@ -775,7 +775,6 @@ export default function FishingView({
             <FishSprite speciesId={activeFish.speciesId} size={targetSize} shadow />
           </div>
         )}
-        )}
 
         {/* NHÂN VẬT NGỒI BỜ TRÁI CẦM CẦN CÂU HƯỚNG SANG PHẢI */}
         <div
