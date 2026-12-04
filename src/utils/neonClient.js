@@ -154,5 +154,3 @@ export async function syncChat(channel = 'global', payload = null) {
   if (!res.ok) throw new Error(data.error || 'Lỗi chat');
   return Array.isArray(data.messages) ? data.messages : [];
 }
-
-}
