@@ -85,6 +85,7 @@ function normalizeGameState(rawState, baseState) {
     upgrades: { ...base.upgrades, ...(s.upgrades || {}) },
     fishing: { ...createInitialFishingState(), ...(s.fishing || {}) },
     garden: { ...createInitialGardenState(), ...(s.garden || {}) },
+    garage: { ...(s.garage || {}) },
     aquarium: Array.isArray(s.aquarium) ? s.aquarium : [],
     likes: Number(s.likes || 0),
     avatar: { ...createInitialAvatar('male'), ...(s.avatar || {}) },
@@ -1228,7 +1229,7 @@ export default function App() {
             {weather.label}
           </span>
           <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-            <button onClick={() => setShowGarage(true)} style={{ ...hdrBtn, background: '#0284c7', color: '#fff' }}>🏎️ Gara</button>
+            <button onClick={() => setShowGarage(true)} style={{ ...subNavBtn, background: '#0284c7', color: '#fff' }}>🏎️ Gara</button>
             <button onClick={() => setShowGarden(true)} style={{ ...subNavBtn, background: '#dcfce7', color: '#166534' }}>
               🪴 Vườn & Sạp
             </button>
@@ -1812,11 +1813,11 @@ export default function App() {
 
       {showGarage && (
         <GarageModal
-          money={state.money}
-          avatar={state.avatar}
-          fishingState={state.fishing}
-          garageState={state.garage}
-          onUpdateGame={setState}
+          money={game.money}
+          avatar={game.avatar}
+          fishingState={game.fishing}
+          garageState={game.garage}
+          onUpdateGame={setGame}
           onClose={() => setShowGarage(false)}
         />
       )}
