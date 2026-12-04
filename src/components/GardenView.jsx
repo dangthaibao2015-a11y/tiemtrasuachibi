@@ -124,12 +124,16 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
     });
   }, [garden.pots, onUpdateGame, weather?.autoWater]);
 
-  const applyToolToPot = (pot) => {
+  const applyToolToPot = (pot, fromSwipe = false) => {
     const seed = GARDEN_SEEDS.find((s) => s.id === pot.seedId);
     const isReady = Boolean(seed && pot.readyAt <= Date.now());
+    const hasAnyRipeInGarden = (garden.pots || []).some((p) => {
+      const sObj = GARDEN_SEEDS.find((x) => x.id === p.seedId);
+      return Boolean(sObj && p.readyAt <= Date.now());
+    });
 
-    // 1. Nếu cây đã chín -> gặt ngay (kể cả đang chọn gieo hạt hay liềm)
-    if (isReady && (tool === 'harvest' || tool === 'plant')) {
+    // 1. Nếu cây đã chín -> gặt ngay (kể cả đang kéo lướt gặt hay chọn gieo hạt/liềm)
+    if (isReady && (tool === 'harvest' || tool === 'plant' || fromSwipe)) {
       const gain = Math.max(0, seed.harvestQty - (pot.stolenCount || 0));
       onUpdateGame((prev) => {
         const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
@@ -173,8 +177,8 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
       return;
     }
 
-    // 2. Nếu ô đất trống -> trồng hạt đang chọn (cho phép bấm trực tiếp ô trống để trồng luôn)
-    if (!seed && (tool === 'plant' || tool === 'harvest')) {
+    // 2. Nếu ô đất trống -> chỉ gieo hạt khi bấm trực tiếp (không gieo khi đang kéo lướt gặt rau chín)
+    if (!seed && !fromSwipe && !(hasAnyRipeInGarden && tool === 'harvest') && (tool === 'plant' || tool === 'harvest')) {
       const pick = GARDEN_SEEDS.find((s) => s.id === selectedSeedId);
       if (!pick) return;
       if ((garden.seeds?.[pick.id] || 0) <= 0) {
@@ -259,7 +263,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
     const potAttr = el?.closest?.('[data-pot-id]')?.getAttribute('data-pot-id');
     if (potAttr !== null && potAttr !== undefined) {
       const pot = (garden.pots || []).find((p) => p.id === Number(potAttr));
-      if (pot) applyToolToPot(pot);
+      if (pot) applyToolToPot(pot, true);
     }
   };
 
@@ -564,10 +568,10 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                       data-pot-id={pot.id}
                       onPointerDown={() => {
                         setIsSwiping(true);
-                        applyToolToPot(pot);
+                        applyToolToPot(pot, false);
                       }}
                       onPointerEnter={() => {
-                        if (isSwiping) applyToolToPot(pot);
+                        if (isSwiping) applyToolToPot(pot, true);
                       }}
                       style={{
                         background: pot.watered ? '#78350f' : '#b45309',

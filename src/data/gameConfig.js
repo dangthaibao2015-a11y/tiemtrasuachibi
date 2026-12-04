@@ -694,6 +694,10 @@ export const FASHION_CATALOG = {
     { id: 'cardigan_mint', name: 'Áo Cardigan Bạc Hà', icon: '🍃', color: '#10b981', accent: '#d1fae5', price: 225000, elegance: 14, desc: 'Áo khoác xanh ngọc nhẹ nhàng, tươi mát.' },
     { id: 'varsity_gold', name: 'Áo Varsity Chibi Gold', icon: '🏆', color: '#1e1b4b', accent: '#facc15', price: 320000, elegance: 19, desc: 'Áo bóng chày viền vàng cực chất.' },
     { id: 'lace_blouse', name: 'Áo Kiểu Ren Tiểu Thư', icon: '🎀', color: '#fdf2f8', accent: '#f472b6', price: 295000, elegance: 18, desc: 'Áo trắng cổ nơ hồng điệu đà, xinh xắn.' },
+    { id: 'plaid_shirt', name: 'Áo Sơ Mi Kẻ Caro', icon: '🧣', color: '#dc2626', accent: '#fef2f2', price: 155000, elegance: 11, desc: 'Sơ mi caro trẻ trung, có hàng cúc nổi bật.' },
+    { id: 'biker_leather', name: 'Áo Da Biker Đen', icon: '🖤', color: '#18181b', accent: '#e4e4e7', price: 340000, elegance: 21, desc: 'Áo khoác da bóng có khóa kéo & ve áo ngầu.' },
+    { id: 'polo_golf', name: 'Áo Polo Thể Thao', icon: '⛳', color: '#0284c7', accent: '#f8fafc', price: 195000, elegance: 13, desc: 'Cổ bẻ lịch sự, viền tay nổi bật.' },
+    { id: 'brocade_vest', name: 'Áo Gấm Họa Tiết', icon: '🏮', color: '#991b1b', accent: '#facc15', price: 410000, elegance: 24, desc: 'Vải gấm ánh vàng sang trọng, có nếp gấp rõ.' },
   ],
   bottoms: [
     { id: 'shorts_basic', name: 'Quần short thường', icon: '🩳', color: '#475569', price: 0, elegance: 1, free: true },
@@ -703,6 +707,9 @@ export const FASHION_CATALOG = {
     { id: 'skirt_tulle', name: 'Chân Váy Voan Xòe', icon: '🩰', color: '#f9a8d4', isSkirt: true, price: 210000, elegance: 13, desc: 'Váy voan xòe mềm mại, nữ tính.' },
     { id: 'cargo_olive', name: 'Quần Cargo Túi Hộp', icon: '🪖', color: '#4d7c0f', price: 195000, elegance: 12, desc: 'Quần hộp phong cách dã ngoại & câu cá.' },
     { id: 'culottes_cream', name: 'Quần Ống Rộng Kem', icon: '🤍', color: '#fef3c7', price: 215000, elegance: 13, desc: 'Dáng rộng thanh thoát, dễ phối áo.' },
+    { id: 'ripped_jeans', name: 'Quần Jeans Rách Bụi', icon: '👖', color: '#2563eb', price: 175000, elegance: 11, desc: 'Quần jean cá tính có đường rách gối & nếp gấp.' },
+    { id: 'tennis_skirt', name: 'Chân Váy Tennis Xếp Ly', icon: '🎾', color: '#f8fafc', isSkirt: true, price: 185000, elegance: 12, desc: 'Chân váy xếp ly sắc nét, năng động.' },
+    { id: 'silk_midi_skirt', name: 'Chân Váy Lụa Rủ', icon: '✨', color: '#fb7185', isSkirt: true, price: 260000, elegance: 16, desc: 'Tà váy lụa đổ bóng nhẹ, thướt tha.' },
   ],
   shoes: [
     { id: 'sandals_basic', name: 'Dép tổ ong / Thường', icon: '🩴', color: '#94a3b8', price: 0, elegance: 1, free: true },
@@ -711,6 +718,8 @@ export const FASHION_CATALOG = {
     { id: 'oxford_shine', name: 'Giày Tây bóng loáng', icon: '👞', color: '#1e1b4b', price: 185000, elegance: 12 },
     { id: 'boots_chelsea', name: 'Boots Da Cổ Thấp', icon: '🥾', color: '#78350f', price: 230000, elegance: 14, desc: 'Boots da cá tính, tôn dáng nhân vật.' },
     { id: 'mary_jane_gold', name: 'Giày Mary Jane Ánh Kim', icon: '✨', color: '#eab308', price: 260000, elegance: 16, desc: 'Giày dây ngang lấp lánh nổi bật.' },
+    { id: 'combat_boots', name: 'Boots Chiến Binh Đen', icon: '🥾', color: '#09090b', price: 275000, elegance: 17, desc: 'Boots cổ cao đế dày, hợp đi mô-tô & dạo phố.' },
+    { id: 'crystal_loafers', name: 'Giày Lười Ánh Bạc', icon: '👞', color: '#cbd5e1', price: 310000, elegance: 19, desc: 'Đế trắng bóng loáng, phối đồ nào cũng sáng.' },
   ],
   hats: [
     { id: 'none', name: 'Không đội nón', icon: '🚫', price: 0, elegance: 0, free: true },
@@ -723,6 +732,9 @@ export const FASHION_CATALOG = {
     { id: 'bunny_ears', name: 'Bờm Tai Thỏ Pastel', icon: '🐰', price: 165000, elegance: 11, desc: 'Tai thỏ đáng yêu, hợp nhuộm tóc pastel.' },
     { id: 'beret_paris', name: 'Mũ Beret Thanh Lịch', icon: '🎨', price: 175000, elegance: 12, desc: 'Mũ nồi chuẩn gu nghệ sĩ.' },
     { id: 'halo_light', name: 'Vòng Hào Quang Vàng', icon: '😇', price: 520000, elegance: 25, desc: 'Vòng sáng phát sáng trên đầu cực nổi.' },
+    { id: 'fullface_helmet', name: 'Nón Fullface Đua Xe', icon: '🪖', price: 240000, elegance: 15, desc: 'Nón bảo hiểm thể thao có kính chắn gió.' },
+    { id: 'aviator_glasses', name: 'Kính Phi Công Viền Vàng', icon: '🕶️', price: 160000, elegance: 11, desc: 'Kính mát gọng vàng sành điệu.' },
+    { id: 'dragon_wings', name: 'Cánh Rồng Bóng Đêm', icon: '🦇', price: 780000, elegance: 32, desc: 'Đôi cánh huyền bí sau lưng cực ngầu.' },
   ],
   fullSets: [
     { id: 'none', name: 'Phối đồ rời (không mặc bộ)', icon: '🧩', color: '', price: 0, elegance: 0, free: true },
@@ -732,6 +744,9 @@ export const FASHION_CATALOG = {
     { id: 'royal_star', name: 'Set Hoàng Gia Siêu Sao', icon: '✨', color: '#7c3aed', accent: '#fde047', price: 1200000, elegance: 80, desc: 'Đỉnh cao thời trang xóm trà sữa, tỏa hào quang!' },
     { id: 'sakura_kimono', name: 'Kimono Hoa Anh Đào', icon: '🌸', color: '#f43f5e', accent: '#fbcfe8', price: 820000, elegance: 58, desc: 'Kimono thêu hoa anh đào rực rỡ, đẹp mê ly.' },
     { id: 'cyber_neon_suit', name: 'Đồ Dạo Phố Neon', icon: '⚡', color: '#0ea5e9', accent: '#facc15', price: 890000, elegance: 64, desc: 'Set xanh ngọc phối vàng chanh hiện đại.' },
+    { id: 'f1_racer_suit', name: 'Bộ Đồ Đua Xe F1', icon: '🏎️', color: '#b91c1c', accent: '#f8fafc', price: 960000, elegance: 68, desc: 'Bộ đồ tay đua nổi bật với sọc trắng & huy hiệu.' },
+    { id: 'royal_tuxedo', name: 'Tuxedo Hoàng Tử Trắng', icon: '🤍', color: '#f8fafc', accent: '#eab308', price: 1100000, elegance: 76, desc: 'Vest trắng viền vàng sang trọng, lịch lãm.' },
+    { id: 'swan_gown', name: 'Đầm Dạ Hội Thiên Nga', icon: '🦢', color: '#e0e7ff', accent: '#facc15', price: 1350000, elegance: 88, desc: 'Đầm xòe bồng bềnh lấp lánh như công chúa.' },
   ],
 };
 
@@ -785,7 +800,188 @@ export function createInitialAvatar(gender = 'male') {
   };
 }
 
-export function calculateElegance(avatar, fishingState = null) {
+export const VEHICLES_CATALOG = [
+  // XE ĐẠP (3 loại: cùi -> thường -> siêu xe đạp carbon 280 triệu)
+  {
+    id: 'bike_old_thong_nhat',
+    category: 'bicycle',
+    tierLabel: 'Cùi',
+    name: 'Xe Đạp Cà Tàng',
+    icon: '🚲',
+    color: '#94a3b8',
+    price: 35000,
+    elegance: 2,
+    desc: 'Xe đạp cũ khung sắt, đạp nhẹ cho đỡ tốn sức.',
+  },
+  {
+    id: 'bike_touring',
+    category: 'bicycle',
+    tierLabel: 'Bình thường',
+    name: 'Xe Đạp Thể Thao',
+    icon: '🚴',
+    color: '#0284c7',
+    price: 180000,
+    elegance: 8,
+    desc: 'Xe đạp địa hình/dạo phố gọn nhẹ, thanh lịch.',
+  },
+  {
+    id: 'bike_carbon_280m',
+    category: 'bicycle',
+    tierLabel: 'VIP',
+    name: 'Xe Đạp Carbon 280 Tr',
+    icon: '⚡',
+    color: '#18181b',
+    price: 280000000,
+    elegance: 75,
+    desc: 'Siêu xe đạp siêu nhẹ carbon 280 triệu — nhìn là biết dân chơi!',
+  },
+
+  // XE MÁY & MÔ-TÔ (5 loại: có Cub, Tay ga, Côn tay, Brelay/Harley, Ducati)
+  {
+    id: 'moto_cub_old',
+    category: 'motorcycle',
+    tierLabel: 'Cùi',
+    name: 'Xe Cub 50cc Cũ',
+    icon: '🛵',
+    color: '#4d7c0f',
+    price: 120000,
+    elegance: 5,
+    desc: 'Xe số đời cũ nổ máy tạch tạch, mộc mạc vỉa hè.',
+  },
+  {
+    id: 'moto_scooter',
+    category: 'motorcycle',
+    tierLabel: 'Bình thường',
+    name: 'Xe Tay Ga Quốc Dân',
+    icon: '🛵',
+    color: '#ec4899',
+    price: 450000,
+    elegance: 16,
+    desc: 'Xe tay ga gọn gàng, chạy phố êm ái.',
+  },
+  {
+    id: 'moto_underbone',
+    category: 'motorcycle',
+    tierLabel: 'Khá',
+    name: 'Xe Côn Tay Thể Thao',
+    icon: '🏍️',
+    color: '#2563eb',
+    price: 750000,
+    elegance: 24,
+    desc: 'Xe côn tay tem thể thao, vọt nhanh cá tính.',
+  },
+  {
+    id: 'moto_brelay_harley',
+    category: 'motorcycle',
+    tierLabel: 'VIP',
+    name: 'Mô-tô Brelay / Harley',
+    icon: '🏍️',
+    color: '#0f172a',
+    price: 3500000,
+    elegance: 60,
+    desc: 'Mô-tô cruiser Brelay/Harley hầm hố, tiếng pô uy lực!',
+  },
+  {
+    id: 'moto_ducati_v4',
+    category: 'motorcycle',
+    tierLabel: 'Siêu VIP',
+    name: 'Siêu Mô-tô Ducati V4',
+    icon: '🏁',
+    color: '#dc2626',
+    price: 6800000,
+    elegance: 92,
+    desc: 'Sportbike đỏ rực phong cách đường đua, cực kỳ nổi bật.',
+  },
+
+  // XE HƠI & SIÊU XE (7 loại: từ xe cỏ tới siêu xe & hypercar)
+  {
+    id: 'car_old_hatchback',
+    category: 'car',
+    tierLabel: 'Cùi',
+    name: 'Xe Cỏ Cũ Kỹ',
+    icon: '🚗',
+    color: '#64748b',
+    price: 1500000,
+    elegance: 32,
+    desc: 'Chiếc xe hơi cỡ nhỏ đời cũ, che mưa nắng ổn áp.',
+  },
+  {
+    id: 'car_sedan_mid',
+    category: 'car',
+    tierLabel: 'Bình thường',
+    name: 'Sedan Dạo Phố',
+    icon: '🚙',
+    color: '#0ea5e9',
+    price: 3200000,
+    elegance: 55,
+    desc: 'Xe sedan kiểu dáng cân đối, chạy êm ái.',
+  },
+  {
+    id: 'car_suv_luxury',
+    category: 'car',
+    tierLabel: 'Khá',
+    name: 'SUV Hạng Sang',
+    icon: '🚘',
+    color: '#1e293b',
+    price: 6500000,
+    elegance: 88,
+    desc: 'Gầm cao sang trọng, không gian rộng rãi.',
+  },
+  {
+    id: 'car_porsche_gt',
+    category: 'car',
+    tierLabel: 'VIP',
+    name: 'Xe Thể Thao Porsche',
+    icon: '🏎️',
+    color: '#eab308',
+    price: 12000000,
+    elegance: 130,
+    desc: 'Xe thể thao mui/form thể thao đậm chất tốc độ.',
+  },
+  {
+    id: 'car_lambo_super',
+    category: 'car',
+    tierLabel: 'Siêu Xe',
+    name: 'Siêu Xe Lamborghini',
+    icon: '🏎️',
+    color: '#f97316',
+    price: 25000000,
+    elegance: 195,
+    desc: 'Siêu xe góc cạnh rực rỡ, thu hút mọi ánh nhìn.',
+  },
+  {
+    id: 'car_rolls_royce',
+    category: 'car',
+    tierLabel: 'Siêu Xe Sang',
+    name: 'Siêu Xe Sang Rolls-Royce',
+    icon: '👑',
+    color: '#1e1b4b',
+    price: 38000000,
+    elegance: 260,
+    desc: 'Đỉnh cao xe sang lịch lãm, đẳng cấp đại gia.',
+  },
+  {
+    id: 'car_hypercar_chiron',
+    category: 'car',
+    tierLabel: 'Hypercar',
+    name: 'Hypercar Bugatti',
+    icon: '💎',
+    color: '#1d4ed8',
+    price: 65000000,
+    elegance: 360,
+    desc: 'Siêu phẩm tốc độ tối thượng, cộng điểm Thanh lịch khổng lồ!',
+  },
+];
+
+export function createInitialGarageState() {
+  return {
+    ownedIds: ['bike_old_thong_nhat'],
+    displaySlots: ['bike_old_thong_nhat', null, null, null, null, null, null, null], // 8 ô trưng bày trong Gara
+    featuredId: 'bike_old_thong_nhat',
+  };
+}
+
+export function calculateElegance(avatar, fishingState = null, garageState = null) {
   const av = { ...createInitialAvatar('male'), ...(avatar || {}) };
   let score = BASE_ELEGANCE; // 20đ cơ bản
 
@@ -804,6 +1000,12 @@ export function calculateElegance(avatar, fishingState = null) {
 
   if (fishingState?.ownedUmbrellas?.uv_pro) {
     score += 5;
+  }
+  if (garageState && Array.isArray(garageState.ownedIds)) {
+    garageState.ownedIds.forEach((vid) => {
+      const vObj = VEHICLES_CATALOG.find((x) => x.id === vid);
+      if (vObj) score += Number(vObj.elegance || 0);
+    });
   }
   return score;
 }
@@ -1125,6 +1327,7 @@ export function createInitialGameState() {
     fishing: createInitialFishingState(),
     garden: createInitialGardenState(),
     livestock: createInitialLivestockState(),
+    garage: createInitialGarageState(),
     aquarium: [],
     likes: 0,
     avatar: createInitialAvatar('male'),

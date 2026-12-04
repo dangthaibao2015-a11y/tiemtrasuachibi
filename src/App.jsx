@@ -8,6 +8,7 @@ import ChibiAvatar from './components/ChibiAvatar';
 import ChibiCustomer from './components/ChibiCustomer';
 import DaySummaryModal from './components/DaySummaryModal';
 import FishingView from './components/FishingView';
+import GarageModal from './components/GarageModal';
 import GardenView from './components/GardenView';
 import NeighborsModal from './components/NeighborsModal';
 import GamblingModal from './components/GamblingModal';
@@ -117,6 +118,7 @@ export default function App() {
   const [showPriceModal, setShowPriceModal] = useState(false);
   const [showGambling, setShowGambling] = useState(false);
   const [showReviews, setShowReviews] = useState(false);
+  const [showGarage, setShowGarage] = useState(false);
   const [showGarden, setShowGarden] = useState(false);
   const [showAquarium, setShowAquarium] = useState(false);
   const [showNeighbors, setShowNeighbors] = useState(false);
@@ -1226,6 +1228,7 @@ export default function App() {
             {weather.label}
           </span>
           <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+            <button onClick={() => setShowGarage(true)} style={{ ...hdrBtn, background: '#0284c7', color: '#fff' }}>🏎️ Gara</button>
             <button onClick={() => setShowGarden(true)} style={{ ...subNavBtn, background: '#dcfce7', color: '#166534' }}>
               🪴 Vườn & Sạp
             </button>
@@ -1804,6 +1807,17 @@ export default function App() {
           reviews={game.recentReviews || []}
           onReplyReview={handleReplyReview}
           onClose={() => setShowReviews(false)}
+        />
+      )}
+
+      {showGarage && (
+        <GarageModal
+          money={state.money}
+          avatar={state.avatar}
+          fishingState={state.fishing}
+          garageState={state.garage}
+          onUpdateGame={setState}
+          onClose={() => setShowGarage(false)}
         />
       )}
 

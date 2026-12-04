@@ -455,8 +455,10 @@ export default function ChibiAvatar({
           </g>
         ) : (
           <g>
-            {/* Áo */}
+            {/* Áo có cổ, nếp gấp & đổ bóng */}
             <path d="M35 104 C37 82, 83 82, 85 104 Z" fill={shirtColor} stroke="#431407" strokeWidth="2.8" strokeLinejoin="round" />
+            <path d="M38 103 C46 96, 74 96, 82 103" fill="none" stroke="rgba(15,23,42,0.22)" strokeWidth="2" strokeLinecap="round" />
+            <path d="M46 84 L52 94 L60 88 L68 94 L74 84" fill="none" stroke={accentColor} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
             {/* Quần / Chân váy */}
             {!isSitting && (
               botObj.isSkirt ? (
