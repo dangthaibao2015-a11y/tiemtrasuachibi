@@ -675,29 +675,37 @@ export default function FishingView({
             />
           ))}
 
-          {/* Bờ đất ngồi câu bên trái thoải dần ra hồ bên phải */}
-          <path d="M0 176 Q78 178 124 206 Q152 224 166 245 L0 245 Z" fill="#854d0e" stroke="#451a03" strokeWidth="2.4" />
-          <path d="M0 172 Q76 174 120 201 Q136 211 146 222 Q86 214 0 218 Z" fill="#4ade80" />
+          {/* Bục cầu gỗ ấm áp nhô ra mặt hồ */}
+          <g>
+            <rect x="24" y="182" width="12" height="63" rx="2" fill="#78350f" stroke="#451a03" strokeWidth="2" />
+            <rect x="96" y="182" width="12" height="63" rx="2" fill="#78350f" stroke="#451a03" strokeWidth="2" />
+            <rect x="0" y="168" width="126" height="14" rx="4" fill="#b45309" stroke="#451a03" strokeWidth="2.2" />
+            <line x1="22" y1="169" x2="22" y2="181" stroke="#451a03" strokeWidth="1.8" />
+            <line x1="46" y1="169" x2="46" y2="181" stroke="#451a03" strokeWidth="1.8" />
+            <line x1="70" y1="169" x2="70" y2="181" stroke="#451a03" strokeWidth="1.8" />
+            <line x1="94" y1="169" x2="94" y2="181" stroke="#451a03" strokeWidth="1.8" />
+            <line x1="114" y1="169" x2="114" y2="181" stroke="#451a03" strokeWidth="1.8" />
+          </g>
 
           {umbrellaObj.id !== 'none' && (
-            <g opacity="0.93">
-              <line x1="28" y1="208" x2="36" y2="116" stroke="#475569" strokeWidth="3.8" strokeLinecap="round" />
+            <g opacity="0.95">
+              <line x1="24" y1="168" x2="32" y2="104" stroke="#475569" strokeWidth="3.6" strokeLinecap="round" />
               {umbrellaObj.id === 'basic' ? (
                 <g>
-                  <path d="M-8 130 Q38 88 86 128 Z" fill="#ef4444" stroke="#7f1d1d" strokeWidth="2.2" />
-                  <path d="M16 128 Q38 94 58 128 Z" fill="#ffffff" />
+                  <path d="M-12 118 Q34 78 82 116 Z" fill="#ef4444" stroke="#7f1d1d" strokeWidth="2.2" />
+                  <path d="M12 116 Q34 84 54 116 Z" fill="#ffffff" />
                 </g>
               ) : (
                 <g>
-                  <path d="M-14 128 Q38 82 92 126 Z" fill="#38bdf8" stroke="#0369a1" strokeWidth="2.4" />
-                  <path d="M12 126 Q38 88 66 126 Z" fill="#fef08a" opacity="0.88" />
-                  <circle cx="38" cy="99" r="4" fill="#facc15" />
+                  <path d="M-18 116 Q34 72 88 114 Z" fill="#38bdf8" stroke="#0369a1" strokeWidth="2.4" />
+                  <path d="M8 114 Q34 78 62 114 Z" fill="#fef08a" opacity="0.88" />
+                  <circle cx="34" cy="88" r="4" fill="#facc15" />
                 </g>
               )}
             </g>
           )}
 
-          {/* Cần câu nằm gọn trong tay nhân vật bên trái vươn sang phải */}
+          {/* Cần câu trên cầu gỗ vươn ra hồ */}
           <g>
             <path d={`M${rodBaseX} ${rodBaseY} Q${rodMidX} ${rodMidY} ${rodTipX} ${rodTipY}`} fill="none" stroke={rodColor} strokeWidth="4.4" strokeLinecap="round" />
             <line x1={rodBaseX - 6} y1={rodBaseY + 6} x2={rodBaseX + 9} y2={rodBaseY - 7} stroke="#78350f" strokeWidth="6.8" strokeLinecap="round" />
@@ -776,12 +784,12 @@ export default function FishingView({
           </div>
         )}
 
-        {/* NHÂN VẬT NGỒI BỜ TRÁI CẦM CẦN CÂU HƯỚNG SANG PHẢI */}
+        {/* NHÂN VẬT NGỒI CẦU GỖ CẦM CẦN CÂU */}
         <div
           style={{
             position: 'absolute',
-            left: isDesktop ? '14%' : '15%',
-            bottom: isDesktop ? 18 : 10,
+            left: isDesktop ? '15%' : '16%',
+            bottom: isDesktop ? 56 : 38,
             transform: 'translateX(-50%)',
             display: 'flex',
             flexDirection: 'column',
