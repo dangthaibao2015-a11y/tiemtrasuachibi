@@ -675,10 +675,10 @@ export default function FishingView({
             />
           ))}
 
-          {/* Bờ cỏ & bục gỗ thấp sát mặt đất để ghế chạm đất chắc chắn */}
+          {/* Bờ đất & thảm cỏ sát mặt đất để ghế ngồi vững */}
           <g>
-            <path d="M0 206 Q95 202 162 222 Q184 232 198 245 L0 245 Z" fill="#22c55e" stroke="#15803d" strokeWidth="2" />
-            <rect x="34" y="204" width="118" height="12" rx="4" fill="#b45309" stroke="#451a03" strokeWidth="2" />
+            <path d="M0 204 Q96 200 162 222 Q184 232 198 245 L0 245 Z" fill="#854d0e" stroke="#451a03" strokeWidth="2.2" />
+            <path d="M0 200 Q94 196 156 216 Q172 223 182 230 Q92 220 0 222 Z" fill="#4ade80" />
           </g>
 
           {umbrellaObj.id !== 'none' && (
@@ -817,7 +817,7 @@ export default function FishingView({
           <ChibiAvatar
             avatar={avatar}
             size={isDesktop ? 104 : 76}
-            pose="back_angled_30"
+            pose="back_sitting"
             reeling={isLanding}
             sweating={stamina < 40}
           />
