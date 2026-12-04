@@ -90,6 +90,7 @@ export default function AquariumModal({ shopName, aquarium = [], likes = 0, onTa
                     left: `${xPct}%`,
                     top: `${yPct}%`,
                     transform: 'translate(-50%, -50%)',
+                    textAlign: 'center',
                     zIndex: 2,
                     pointerEvents: 'none',
                   }}
@@ -99,8 +100,8 @@ export default function AquariumModal({ shopName, aquarium = [], likes = 0, onTa
                       <span
                         style={{
                           position: 'absolute',
-                          top: -6,
-                          left: goingRight ? '55%' : '45%',
+                          top: -5,
+                          left: goingRight ? '54%' : '46%',
                           transform: 'translate(-50%, -50%)',
                           fontSize: 12,
                           lineHeight: 1,
@@ -111,11 +112,7 @@ export default function AquariumModal({ shopName, aquarium = [], likes = 0, onTa
                         👑
                       </span>
                     )}
-                    <FishSprite
-                      speciesId={f.speciesId}
-                      size={f.shadow === 'boss' ? 66 : f.shadow === 'large' ? 56 : 46}
-                      flip={!goingRight}
-                    />
+                    <FishSprite speciesId={f.speciesId} size={f.shadow === 'boss' ? 66 : f.shadow === 'large' ? 56 : 46} flip={!goingRight} />
                   </div>
                 </div>
               );

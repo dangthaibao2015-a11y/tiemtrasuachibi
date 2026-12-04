@@ -23,7 +23,7 @@ const NPC_ROOMMATES = [
 ];
 
 // Đồng bộ phiên toàn sới: 5s đặt -> 3s lắc -> 5s khui (hết 5s không tự khui thì tự mở) = 13s / phiên
-const ROUND_BET_SEC = 5;
+const ROUND_BET_SEC = 10;
 const ROUND_SHAKE_SEC = 3;
 const ROUND_REVEAL_SEC = 5;
 const ROUND_TOTAL_SEC = ROUND_BET_SEC + ROUND_SHAKE_SEC + ROUND_REVEAL_SEC;

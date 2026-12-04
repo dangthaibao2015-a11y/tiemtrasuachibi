@@ -37,6 +37,90 @@ export default function ChibiAvatar({
       : 'rotate(4 60 90)'
     : undefined;
 
+  if (pose === 'side_left_sitting') {
+    const leanSide = reeling ? 'rotate(-8 60 95)' : 'rotate(2 60 95)';
+    return (
+      <svg
+        viewBox="0 0 120 136"
+        width={size}
+        height={Math.round(size * 1.13)}
+        style={{ display: 'block' }}
+        role="img"
+        aria-label="Nhân vật Chibi ngồi bờ trái cầm cần câu"
+      >
+        <ellipse cx="58" cy="128" rx="30" ry="6" fill="rgba(15,23,42,0.22)" />
+
+        {/* Ghế xếp nhìn nghiêng từ bên trái hướng sang phải */}
+        <g>
+          <line x1="34" y1="100" x2="72" y2="128" stroke="#475569" strokeWidth="3.5" strokeLinecap="round" />
+          <line x1="72" y1="100" x2="34" y2="128" stroke="#475569" strokeWidth="3.5" strokeLinecap="round" />
+          <line x1="35" y1="74" x2="35" y2="103" stroke="#334155" strokeWidth="3.5" strokeLinecap="round" />
+          <rect x="29" y="76" width="11" height="25" rx="3" fill="#1e3a8a" stroke="#0f172a" strokeWidth="2" />
+          <rect x="31" y="99" width="44" height="7" rx="3" fill="#2563eb" stroke="#0f172a" strokeWidth="2" />
+        </g>
+
+        <g transform={leanSide}>
+          {/* Tóc sau */}
+          {av.hairStyle === 'long' && (
+            <path d="M28 48 C22 76, 26 98, 38 106 L58 106 L58 50 Z" fill={hair} stroke="#431407" strokeWidth="2.5" />
+          )}
+          {av.hairStyle === 'bob' && (
+            <path d="M29 50 C25 70, 30 82, 42 86 L58 86 L58 50 Z" fill={hair} stroke="#431407" strokeWidth="2.5" />
+          )}
+          {av.hairStyle === 'pigtails' && (
+            <circle cx="24" cy="58" r="12" fill={hair} stroke="#431407" strokeWidth="2.4" />
+          )}
+
+          {/* Chân ngồi gập gối hướng sang phải */}
+          <path d="M58 100 L84 102 L88 123" fill="none" stroke={bottomColor} strokeWidth="9.5" strokeLinecap="round" strokeLinejoin="round" />
+          <ellipse cx="92" cy="125" rx="9" ry="4.8" fill={shoeColor} stroke="#0f172a" strokeWidth="2.1" />
+
+          {/* Thân áo nhìn nghiêng */}
+          <path d="M40 103 C41 81, 74 81, 76 103 Z" fill={shirtColor} stroke="#431407" strokeWidth="2.7" strokeLinejoin="round" />
+
+          {/* Cánh tay trước cầm chặt cán cần câu đưa ra phía trước (bên phải) */}
+          <path d="M56 89 L84 89" fill="none" stroke={shirtColor} strokeWidth="9.5" strokeLinecap="round" />
+          <circle cx="87" cy="89" r="5.5" fill={skin} stroke="#431407" strokeWidth="2.1" />
+
+          {/* Đầu & mặt nghiêng nhìn sang phải ra mặt hồ */}
+          <circle cx="56" cy="48" r="31" fill={hair} stroke="#431407" strokeWidth="2.9" />
+          <circle cx="62" cy="54" r="26" fill={skin} stroke="#431407" strokeWidth="2.9" />
+          <circle cx="38" cy="55" r="5.5" fill={skin} stroke="#431407" strokeWidth="2.2" />
+
+          {/* Mái tóc nghiêng */}
+          <path d="M31 48 C35 22, 82 22, 87 47 C76 38, 64 42, 54 36 C45 42, 37 39, 31 48 Z" fill={hair} stroke="#431407" strokeWidth="2.3" strokeLinejoin="round" />
+
+          {/* Nón */}
+          {av.hat === 'cap' && (
+            <g>
+              <path d="M36 30 C40 13, 76 13, 80 30 Z" fill={shirtColor} stroke="#431407" strokeWidth="2.3" />
+              <line x1="56" y1="30" x2="94" y2="30" stroke="#431407" strokeWidth="3.2" strokeLinecap="round" />
+            </g>
+          )}
+          {av.hat === 'straw' && (
+            <g>
+              <polygon points="58,8 22,28 94,28" fill="#fde047" stroke="#92400e" strokeWidth="2.4" strokeLinejoin="round" />
+              <line x1="36" y1="23" x2="80" y2="23" stroke="#dc2626" strokeWidth="2.6" />
+            </g>
+          )}
+          {av.hat === 'crown' && (
+            <polygon points="42,22 46,8 54,16 60,5 66,16 74,8 78,22" fill="#facc15" stroke="#92400e" strokeWidth="2.2" strokeLinejoin="round" />
+          )}
+
+          {/* Mắt & má hồng nhìn sang phải */}
+          <circle cx="74" cy="53" r="4.1" fill="#1e1b4b" />
+          <circle cx="75.3" cy="51.6" r="1.5" fill="#ffffff" />
+          <ellipse cx="70" cy="62" rx="4.5" ry="2.6" fill="#fb7185" opacity="0.55" />
+          <path d="M74 67 Q79 71 83 67" fill="none" stroke="#431407" strokeWidth="2.3" strokeLinecap="round" />
+
+          {sweating && (
+            <path d="M36 37 Q31 45 36 50 Q41 45 36 37 Z" fill="#38bdf8" stroke="#0284c7" strokeWidth="1.4" />
+          )}
+        </g>
+      </svg>
+    );
+  }
+
   if (pose === 'back_sitting') {
     const leanBack = reeling ? 'translate(0 3) scale(1.03)' : undefined;
     return (
@@ -330,29 +414,39 @@ export default function ChibiAvatar({
         <ellipse cx="40" cy="64" rx="5.2" ry="3" fill="#fb7185" opacity="0.55" />
         <ellipse cx="80" cy="64" rx="5.2" ry="3" fill="#fb7185" opacity="0.55" />
 
-        {/* Mắt */}
+        {/* Mắt Anime Chibi nhiều lớp + catchlight + lông mi */}
         {av.hat === 'sunglasses_hat' || av.eyeStyle === 'cool' ? (
           <>
-            <rect x="38" y="49" width="18" height="10" rx="3" fill="#0f172a" />
-            <rect x="64" y="49" width="18" height="10" rx="3" fill="#0f172a" />
-            <line x1="56" y1="53" x2="64" y2="53" stroke="#0f172a" strokeWidth="2.5" />
+            <rect x="37" y="48" width="19" height="11" rx="4" fill="#0f172a" stroke="#facc15" strokeWidth="1.2" />
+            <rect x="64" y="48" width="19" height="11" rx="4" fill="#0f172a" stroke="#facc15" strokeWidth="1.2" />
+            <line x1="56" y1="53" x2="64" y2="53" stroke="#facc15" strokeWidth="2.4" />
           </>
         ) : av.eyeStyle === 'happy' ? (
           <>
-            <path d="M43 56 Q48 50 53 56" fill="none" stroke="#1e1b4b" strokeWidth="3" strokeLinecap="round" />
-            <path d="M67 56 Q72 50 77 56" fill="none" stroke="#1e1b4b" strokeWidth="3" strokeLinecap="round" />
+            <path d="M41 56 Q48 48 55 56" fill="none" stroke="#1e1b4b" strokeWidth="3.2" strokeLinecap="round" />
+            <path d="M65 56 Q72 48 79 56" fill="none" stroke="#1e1b4b" strokeWidth="3.2" strokeLinecap="round" />
           </>
         ) : (
           <>
-            <circle cx="48" cy="55" r="4.4" fill="#1e1b4b" />
-            <circle cx="46.5" cy="53.3" r="1.6" fill="#ffffff" />
-            <circle cx="72" cy="55" r="4.4" fill="#1e1b4b" />
-            <circle cx="70.5" cy="53.3" r="1.6" fill="#ffffff" />
+            <ellipse cx="48" cy="55" rx="6.2" ry="7.4" fill="#ffffff" stroke="#1e1b4b" strokeWidth="1.6" />
+            <ellipse cx="48.5" cy="56" rx="4.4" ry="5.5" fill="#4f46e5" />
+            <circle cx="48.5" cy="56.5" r="2.2" fill="#1e1b4b" />
+            <circle cx="46.2" cy="52.6" r="2.1" fill="#ffffff" />
+            <circle cx="50.5" cy="58.5" r="1.1" fill="#e0e7ff" />
+            <path d="M41.5 51.5 Q48 47.5 54.5 51.5" fill="none" stroke="#1e1b4b" strokeWidth="2.6" strokeLinecap="round" />
+
+            <ellipse cx="72" cy="55" rx="6.2" ry="7.4" fill="#ffffff" stroke="#1e1b4b" strokeWidth="1.6" />
+            <ellipse cx="71.5" cy="56" rx="4.4" ry="5.5" fill="#4f46e5" />
+            <circle cx="71.5" cy="56.5" r="2.2" fill="#1e1b4b" />
+            <circle cx="69.2" cy="52.6" r="2.1" fill="#ffffff" />
+            <circle cx="73.5" cy="58.5" r="1.1" fill="#e0e7ff" />
+            <path d="M65.5 51.5 Q72 47.5 78.5 51.5" fill="none" stroke="#1e1b4b" strokeWidth="2.6" strokeLinecap="round" />
+
             {av.eyeStyle === 'glasses' && (
               <g>
-                <circle cx="48" cy="55" r="8.2" fill="rgba(255,255,255,0.22)" stroke="#334155" strokeWidth="2" />
-                <circle cx="72" cy="55" r="8.2" fill="rgba(255,255,255,0.22)" stroke="#334155" strokeWidth="2" />
-                <line x1="56.2" y1="55" x2="63.8" y2="55" stroke="#334155" strokeWidth="2" />
+                <circle cx="48" cy="55" r="8.8" fill="rgba(255,255,255,0.22)" stroke="#334155" strokeWidth="2" />
+                <circle cx="72" cy="55" r="8.8" fill="rgba(255,255,255,0.22)" stroke="#334155" strokeWidth="2" />
+                <line x1="56.8" y1="55" x2="63.2" y2="55" stroke="#334155" strokeWidth="2" />
               </g>
             )}
           </>

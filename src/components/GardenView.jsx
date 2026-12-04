@@ -3,7 +3,9 @@ import {
   GARDEN_CONSTANTS,
   GARDEN_SEEDS,
   KITCHEN_RECIPES,
+  LIVESTOCK_ANIMALS,
   createInitialGardenState,
+  createInitialLivestockState,
   formatVND,
 } from '../data/gameConfig';
 import { sound } from '../utils/sound';
@@ -50,11 +52,12 @@ function PlantVisual({ seed, progressPct }) {
 
 export default function GardenView({ money, weather, gardenState, onUpdateGame, onClose }) {
   const garden = { ...createInitialGardenState(), ...(gardenState || {}) };
+  const livestock = { ...createInitialLivestockState(), ...(garden.livestock || {}) };
   const kitchenSlots = Array.isArray(garden.kitchenSlots) && garden.kitchenSlots.length === 3
     ? garden.kitchenSlots
     : createInitialGardenState().kitchenSlots;
 
-  const [subTab, setSubTab] = useState('farm'); // 'farm' | 'storage' | 'kitchen' | 'shop' | 'stall'
+  const [subTab, setSubTab] = useState('farm'); // 'farm' | 'livestock' | 'kitchen' | 'meals' | 'shop'
   const [tool, setTool] = useState('plant'); // 'plant' | 'harvest' | 'water' | 'fertilizer'
   const [selectedSeedId, setSelectedSeedId] = useState('cabbage');
   const [isSwiping, setIsSwiping] = useState(false);
@@ -259,32 +262,78 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
     }
   };
 
+  const canMakeRecipe = (recipe, prevGame) => {
+    const g = { ...createInitialGardenState(), ...(prevGame.garden || {}) };
+    const lv = { ...createInitialLivestockState(), ...(g.livestock || {}) };
+    const bucket = prevGame.fishing?.bucket || [];
+
+    if (Array.isArray(recipe.fishSpeciesIds) && recipe.fishSpeciesIds.length > 0) {
+      const hasFish = bucket.some((f) => recipe.fishSpeciesIds.includes(f.speciesId));
+      if (!hasFish) return false;
+    }
+    if (Array.isArray(recipe.productIds) && recipe.productIds.length > 0) {
+      const hasProd = recipe.productIds.some((pid) => Number(lv.products?.[pid] || 0) > 0);
+      if (!hasProd) return false;
+    }
+    if (recipe.ingredients) {
+      const hasIng = Object.entries(recipe.ingredients).every(([sid, need]) => Number(g.harvested?.[sid] || 0) >= need);
+      if (!hasIng) return false;
+    }
+    return true;
+  };
+
   const handleStartCook = (recipe) => {
     if (activeStoveId === null) {
       showToast('Hãy bấm "➕ Chọn món" ở một ô bếp trống trước!', 'error');
       return;
     }
-    const canCook = Object.entries(recipe.ingredients).every(([sid, need]) => (garden.harvested?.[sid] || 0) >= need);
-    if (!canCook) {
-      sound.playFail();
-      showToast(`❌ Thiếu nguyên liệu trong Kho để nấu ${recipe.name}!`, 'error');
-      return;
-    }
-    sound.playTopping();
-    const now = Date.now();
+    let ok = false;
     onUpdateGame((prev) => {
+      if (!canMakeRecipe(recipe, prev)) return prev;
+      ok = true;
+      sound.playTopping();
+      const now = Date.now();
       const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+      const lv = { ...createInitialLivestockState(), ...(g.livestock || {}) };
       const nextHarv = { ...(g.harvested || {}) };
-      Object.entries(recipe.ingredients).forEach(([sid, need]) => {
-        nextHarv[sid] = Math.max(0, (nextHarv[sid] || 0) - need);
-      });
+      const nextProds = { ...(lv.products || {}) };
+      let nextBucket = [...(prev.fishing?.bucket || [])];
+
+      if (recipe.ingredients) {
+        Object.entries(recipe.ingredients).forEach(([sid, need]) => {
+          nextHarv[sid] = Math.max(0, Number(nextHarv[sid] || 0) - need);
+        });
+      }
+      if (Array.isArray(recipe.fishSpeciesIds) && recipe.fishSpeciesIds.length > 0) {
+        const fIdx = nextBucket.findIndex((f) => recipe.fishSpeciesIds.includes(f.speciesId));
+        if (fIdx !== -1) nextBucket.splice(fIdx, 1);
+      }
+      if (Array.isArray(recipe.productIds) && recipe.productIds.length > 0) {
+        const foundPid = recipe.productIds.find((pid) => Number(nextProds[pid] || 0) > 0);
+        if (foundPid) nextProds[foundPid] = Math.max(0, Number(nextProds[foundPid] || 0) - 1);
+      }
+
       const slots = (g.kitchenSlots || createInitialGardenState().kitchenSlots).map((sl) =>
         sl.id === activeStoveId ? { ...sl, recipeId: recipe.id, startedAt: now, doneAt: now + recipe.cookSec * 1000 } : sl
       );
-      return { ...prev, garden: { ...g, harvested: nextHarv, kitchenSlots: slots } };
+      return {
+        ...prev,
+        fishing: { ...(prev.fishing || {}), bucket: nextBucket },
+        garden: {
+          ...g,
+          harvested: nextHarv,
+          livestock: { ...lv, products: nextProds },
+          kitchenSlots: slots,
+        },
+      };
     });
+    if (!ok) {
+      sound.playFail();
+      showToast(`❌ Thiếu nguyên liệu để chế biến ${recipe.name}!`, 'error');
+      return;
+    }
     setActiveStoveId(null);
-    showToast(`🔥 Đang nấu ${recipe.icon} ${recipe.name} trên Bếp #${activeStoveId + 1} (${recipe.cookSec}s)!`, 'success');
+    showToast(`🔥 Đang làm ${recipe.icon} ${recipe.name} trên Bếp #${activeStoveId + 1} (${recipe.cookSec}s)!`, 'success');
   };
 
   const handleCollectCooked = (slot) => {
@@ -293,9 +342,27 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
     sound.playWin();
     onUpdateGame((prev) => {
       const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+      const lv = { ...createInitialLivestockState(), ...(g.livestock || {}) };
       const nextSlots = (g.kitchenSlots || createInitialGardenState().kitchenSlots).map((sl) =>
         sl.id === slot.id ? { ...sl, recipeId: null, startedAt: 0, doneAt: 0 } : sl
       );
+      if (recipe.mealKey) {
+        const curMeal = lv.meals?.[recipe.mealKey] || { name: recipe.name, icon: recipe.icon, staminaGain: 18, qty: 0 };
+        return {
+          ...prev,
+          garden: {
+            ...g,
+            kitchenSlots: nextSlots,
+            livestock: {
+              ...lv,
+              meals: {
+                ...(lv.meals || {}),
+                [recipe.mealKey]: { ...curMeal, qty: Number(curMeal.qty || 0) + 1 },
+              },
+            },
+          },
+        };
+      }
       if (recipe.outputType === 'topping') {
         return {
           ...prev,
@@ -304,16 +371,9 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
           garden: { ...g, kitchenSlots: nextSlots },
         };
       }
-      if (recipe.outputType === 'dog_food') {
-        return {
-          ...prev,
-          garden: { ...g, dogFood: (g.dogFood || 0) + recipe.outputQty, kitchenSlots: nextSlots },
-        };
-      }
-      const stallItem = { uid: `cook_${Date.now()}`, seedId: 'cabbage', name: recipe.name, icon: recipe.icon, price: recipe.stallPrice };
       return {
         ...prev,
-        garden: { ...g, stall: [...(g.stall || []), stallItem].slice(0, GARDEN_CONSTANTS.MAX_STALL_SLOTS), kitchenSlots: nextSlots },
+        garden: { ...g, dogFood: (g.dogFood || 0) + (recipe.outputQty || 1), kitchenSlots: nextSlots },
       };
     });
     showToast(`✅ Đã lấy ${recipe.icon} ${recipe.name} ra khỏi bếp!`, 'success');
@@ -416,13 +476,13 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
           {toast.text}
         </div>
 
-        {/* 5 TAB: Vườn | Kho | Bếp | Shop | Sạp */}
+        {/* 5 TAB: Vườn | Chuồng | Bếp | Món Ăn | Shop */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4, marginBottom: 9 }}>
           <button onClick={() => setSubTab('farm')} style={{ ...tabBtn, background: subTab === 'farm' ? '#16a34a' : '#dcfce7', color: subTab === 'farm' ? '#fff' : '#166534' }}>🌱 Vườn</button>
-          <button onClick={() => setSubTab('storage')} style={{ ...tabBtn, background: subTab === 'storage' ? '#0284c7' : '#e0f2fe', color: subTab === 'storage' ? '#fff' : '#0369a1' }}>📦 Kho ({harvestedCount})</button>
-          <button onClick={() => setSubTab('kitchen')} style={{ ...tabBtn, background: subTab === 'kitchen' ? '#ea580c' : '#ffedd5', color: subTab === 'kitchen' ? '#fff' : '#9a3412' }}>🏠 Bếp</button>
+          <button onClick={() => setSubTab('livestock')} style={{ ...tabBtn, background: subTab === 'livestock' ? '#d97706' : '#fef3c7', color: subTab === 'livestock' ? '#fff' : '#78350f' }}>🐾 Chuồng</button>
+          <button onClick={() => setSubTab('kitchen')} style={{ ...tabBtn, background: subTab === 'kitchen' ? '#ea580c' : '#ffedd5', color: subTab === 'kitchen' ? '#fff' : '#9a3412' }}>🍳 Bếp</button>
+          <button onClick={() => setSubTab('meals')} style={{ ...tabBtn, background: subTab === 'meals' ? '#0284c7' : '#e0f2fe', color: subTab === 'meals' ? '#fff' : '#0369a1' }}>🍣 Món</button>
           <button onClick={() => setSubTab('shop')} style={{ ...tabBtn, background: subTab === 'shop' ? '#16a34a' : '#dcfce7', color: subTab === 'shop' ? '#fff' : '#166534' }}>🛒 Shop</button>
-          <button onClick={() => setSubTab('stall')} style={{ ...tabBtn, background: subTab === 'stall' ? '#16a34a' : '#dcfce7', color: subTab === 'stall' ? '#fff' : '#166534' }}>🏪 Sạp ({(garden.stall || []).length})</button>
         </div>
 
         {/* TAB 1: VƯỜN NÔNG TRẠI (LUÔN HIỆN KHAY CHỌN HẠT GIỐNG + 3 GIAI ĐOẠN + KÉO GẶT) */}
@@ -521,6 +581,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                       }}
                     >
                       <PlantVisual seed={seed} progressPct={isReady ? 100 : pct} />
+                      {seed && !isReady && pot.watered && <span style={{ fontSize: 9, color: '#bae6fd', fontWeight: 800 }}>💧 Đã tưới</span>}
                       <div style={{ fontSize: 9.5, fontWeight: 900, color: isReady ? '#fef08a' : '#fef3c7', marginTop: 2 }}>
                         {!seed ? `Ô #${pot.id + 1}` : isReady ? '✨ Chín! Gặt' : `${seed.name} ${remSec}s`}
                       </div>
@@ -699,7 +760,7 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 165, overflowY: 'auto' }}>
               {KITCHEN_RECIPES.map((r) => {
-                const hasIng = Object.entries(r.ingredients).every(([sid, need]) => (garden.harvested?.[sid] || 0) >= need);
+                const hasIng = canMakeRecipe(r, { garden, fishing: gardenState?._bucketRef ? { bucket: gardenState._bucketRef } : { bucket: [] } });
                 return (
                   <div key={r.id} style={rowStyle}>
                     <div>
@@ -711,6 +772,140 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                 );
               })}
             </div>
+          </div>
+        )}
+
+        {/* TAB CHĂN NUÔI VẬT NUÔI (ĂN ĐÚNG MÓN THÍCH) */}
+        {subTab === 'livestock' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 420, overflowY: 'auto' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 7 }}>
+              {(livestock.pens || []).map((pen) => {
+                const anim = LIVESTOCK_ANIMALS.find((a) => a.id === pen.animalId);
+                const rem = anim && !pen.productReady ? Math.max(0, Math.ceil((pen.readyAt - nowMs) / 1000)) : 0;
+                const ready = Boolean(anim && (pen.productReady || rem <= 0));
+                const canFeedFav = anim && !ready && Number(garden.seeds?.[anim.favoriteFoodId] || 0) > 0;
+                return (
+                  <div key={pen.id} style={{ background: '#fffbeb', border: '2px solid #f59e0b', borderRadius: 12, padding: 8, textAlign: 'center', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 112 }}>
+                    <div style={{ fontSize: 10, fontWeight: 900, color: '#92400e' }}>Chuồng #{pen.id + 1}</div>
+                    {!anim ? (
+                      <>
+                        <div style={{ fontSize: 24 }}>🐾</div>
+                        <div style={{ fontSize: 10, color: '#78350f' }}>Trống — Mua thú ở Shop</div>
+                      </>
+                    ) : (
+                      <>
+                        <div style={{ fontSize: 28 }}>{anim.name.split(' ')[0]}</div>
+                        <div style={{ fontSize: 10.5, fontWeight: 800, color: '#451a03' }}>{anim.name}</div>
+                        <div style={{ fontSize: 9.5, color: '#92400e' }}>Thích: {anim.favoriteFoodLabel}</div>
+                        {ready ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              sound.playWin();
+                              onUpdateGame((prev) => {
+                                const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+                                const lv = { ...createInitialLivestockState(), ...(g.livestock || {}) };
+                                return {
+                                  ...prev,
+                                  garden: {
+                                    ...g,
+                                    livestock: {
+                                      ...lv,
+                                      products: { ...(lv.products || {}), [anim.productId]: Number(lv.products?.[anim.productId] || 0) + 1 },
+                                      pens: lv.pens.map((p) => (p.id === pen.id ? { ...p, productReady: false, fedAt: 0, readyAt: 0 } : p)),
+                                    },
+                                  },
+                                };
+                              });
+                              showToast(`🥚 Thu được +1 ${anim.productIcon} ${anim.productName} từ Chuồng #${pen.id + 1}!`, 'success');
+                            }}
+                            style={{ marginTop: 4, padding: '4px', borderRadius: 6, border: 'none', background: '#16a34a', color: '#fff', fontSize: 10, fontWeight: 900, cursor: 'pointer' }}
+                          >
+                            Thu {anim.productIcon}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={!canFeedFav}
+                            onClick={() => {
+                              sound.playTopping();
+                              const now = Date.now();
+                              onUpdateGame((prev) => {
+                                const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+                                const lv = { ...createInitialLivestockState(), ...(g.livestock || {}) };
+                                if (Number(g.seeds?.[anim.favoriteFoodId] || 0) <= 0) return prev;
+                                return {
+                                  ...prev,
+                                  garden: {
+                                    ...g,
+                                    seeds: { ...g.seeds, [anim.favoriteFoodId]: Math.max(0, Number(g.seeds[anim.favoriteFoodId] || 0) - 1) },
+                                    livestock: {
+                                      ...lv,
+                                      pens: lv.pens.map((p) => (p.id === pen.id ? { ...p, fedAt: now, readyAt: now + anim.growSec * 1000, productReady: false } : p)),
+                                    },
+                                  },
+                                };
+                              });
+                              showToast(`😋 Đã cho ${anim.name} ăn đúng món thích (${anim.favoriteFoodLabel})!`, 'success');
+                            }}
+                            style={{ marginTop: 4, padding: '4px', borderRadius: 6, border: 'none', background: canFeedFav ? '#d97706' : '#cbd5e1', color: '#fff', fontSize: 10, fontWeight: 800, cursor: 'pointer' }}
+                          >
+                            {canFeedFav ? `Cho ăn (${rem > 0 ? `${rem}s` : 'Đói'})` : `Cần ${anim.favoriteFoodLabel}`}
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div style={rowStyle}>
+              <div style={{ fontSize: 11.5, fontWeight: 800, color: '#78350f' }}>
+                🧺 Sản phẩm chăn nuôi: {LIVESTOCK_ANIMALS.map((a) => `${a.productIcon} ${a.productName}: x${livestock.products?.[a.productId] || 0}`).join(' · ')}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB MÓN ĂN CHẾ BIẾN (ĂN HỒI THỂ LỰC HOẶC TẶNG HÀNG XÓM) */}
+        {subTab === 'meals' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 420, overflowY: 'auto' }}>
+            {Object.entries(livestock.meals || {}).map(([mKey, mObj]) => (
+              <div key={mKey} style={rowStyle}>
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: 12 }}>{mObj.icon} {mObj.name} — <strong style={{ color: '#15803d' }}>x{mObj.qty || 0}</strong></div>
+                  <div style={{ fontSize: 10.5, color: '#475569' }}>Dùng ăn hồi +{mObj.staminaGain || 18}% thể lực hoặc đem tặng hàng xóm.</div>
+                </div>
+                <button
+                  type="button"
+                  disabled={Number(mObj.qty || 0) <= 0}
+                  onClick={() => {
+                    sound.playWin();
+                    onUpdateGame((prev) => {
+                      const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+                      const lv = { ...createInitialLivestockState(), ...(g.livestock || {}) };
+                      const curM = lv.meals?.[mKey];
+                      if (!curM || Number(curM.qty || 0) <= 0) return prev;
+                      return {
+                        ...prev,
+                        garden: {
+                          ...g,
+                          livestock: {
+                            ...lv,
+                            meals: { ...lv.meals, [mKey]: { ...curM, qty: curM.qty - 1 } },
+                          },
+                        },
+                      };
+                    });
+                    showToast(`😋 Đã ăn ${mObj.icon} ${mObj.name} (+${mObj.staminaGain || 18}% thể lực)!`, 'success');
+                  }}
+                  style={buyBtn}
+                >
+                  Ăn (+{mObj.staminaGain || 18}%)
+                </button>
+              </div>
+            ))}
           </div>
         )}
 
@@ -825,6 +1020,54 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                 </button>
               )}
             </div>
+
+            {LIVESTOCK_ANIMALS.map((anim) => (
+              <div key={anim.id} style={rowStyle}>
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: 12 }}>
+                    🐾 {anim.name} <span style={{ color: '#d97706' }}>(Thích: {anim.favoriteFoodLabel})</span>
+                  </div>
+                  <div style={{ fontSize: 10.5, color: '#475569' }}>{anim.desc}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (money < anim.buyPrice) {
+                      sound.playFail();
+                      showToast(`❌ Cần ${formatVND(anim.buyPrice)} để mua ${anim.name}!`, 'error');
+                      return;
+                    }
+                    let placed = false;
+                    onUpdateGame((prev) => {
+                      const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
+                      const lv = { ...createInitialLivestockState(), ...(g.livestock || {}) };
+                      const emptyIdx = (lv.pens || []).findIndex((p) => !p.animalId);
+                      if (emptyIdx === -1) return prev;
+                      placed = true;
+                      const nextPens = lv.pens.map((p, idx) =>
+                        idx === emptyIdx ? { ...p, animalId: anim.id, fedAt: 0, readyAt: 0, productReady: false } : p
+                      );
+                      return {
+                        ...prev,
+                        money: prev.money - anim.buyPrice,
+                        garden: { ...g, livestock: { ...lv, pens: nextPens } },
+                      };
+                    });
+                    if (!placed) {
+                      sound.playFail();
+                      showToast('❌ Tất cả chuồng nuôi đã có thú rồi!', 'error');
+                      return;
+                    }
+                    sound.playWin();
+                    setSubTab('livestock');
+                    showToast(`🐾 Đã đón ${anim.name} vào chuồng (-${formatVND(anim.buyPrice)})!`, 'success');
+                  }}
+                  style={{ ...buyBtn, background: '#d97706' }}
+                >
+                  Nuôi ({formatVND(anim.buyPrice)})
+                </button>
+              </div>
+            ))}
 
             {GARDEN_SEEDS.map((s) => (
               <div key={s.id} style={rowStyle}>

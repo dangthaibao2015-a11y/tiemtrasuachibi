@@ -527,8 +527,8 @@ export const FISHING_BAITS = [
 ];
 
 export const FISH_SPECIES = [
-  { id: 'crucian', name: 'Cá Diếc', habitat: 'freshwater', icon: '🐟', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 18000, minWeight: 0.2, maxWeight: 0.8, difficulty: 1 },
-  { id: 'tilapia', name: 'Cá Rô Phi', habitat: 'freshwater', icon: '🐠', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 24000, minWeight: 0.4, maxWeight: 1.4, difficulty: 1 },
+  { id: 'crucian', name: 'Cá Diếc', habitat: 'freshwater', icon: '🐟', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 18000, minWeight: 0.2, maxWeight: 0.8, difficulty: 1 , cookable: true},
+  { id: 'tilapia', name: 'Cá Rô Phi', habitat: 'freshwater', icon: '🐠', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 24000, minWeight: 0.4, maxWeight: 1.4, difficulty: 1 , cookable: true},
   { id: 'shrimp_king', name: 'Tôm Càng Xanh', habitat: 'freshwater', icon: '🦐', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 34000, minWeight: 0.2, maxWeight: 0.7, difficulty: 1 },
   { id: 'guppy_neon', name: 'Cá Bảy Màu', habitat: 'freshwater', icon: '🐟', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 20000, minWeight: 0.05, maxWeight: 0.2, difficulty: 1 },
   { id: 'perch_river', name: 'Cá Rô Đồng', habitat: 'freshwater', icon: '🐟', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 22000, minWeight: 0.15, maxWeight: 0.6, difficulty: 1 },
@@ -545,9 +545,9 @@ export const FISH_SPECIES = [
   { id: 'tetra_glow', name: 'Cá Đèn Neon Sông', habitat: 'freshwater', icon: '🐠', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 30000, minWeight: 0.05, maxWeight: 0.2, difficulty: 1 },
   { id: 'clams_river', name: 'Hến Sông Ngọt', habitat: 'freshwater', icon: '🦪', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 21000, minWeight: 0.06, maxWeight: 0.25, difficulty: 1 },
   { id: 'crab_paddy', name: 'Cua Cáy Đồng', habitat: 'freshwater', icon: '🦀', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 27000, minWeight: 0.1, maxWeight: 0.45, difficulty: 1 },
-  { id: 'catfish', name: 'Cá Trê Vàng', habitat: 'freshwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 58000, minWeight: 1.5, maxWeight: 4.5, difficulty: 2 },
-  { id: 'carp', name: 'Cá Chép Vàng', habitat: 'freshwater', icon: '🎏', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 72000, minWeight: 1.2, maxWeight: 3.8, difficulty: 2 },
-  { id: 'snakehead', name: 'Cá Lóc Bông', habitat: 'freshwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 66000, minWeight: 1.0, maxWeight: 4.2, difficulty: 2 },
+  { id: 'catfish', name: 'Cá Trê Vàng', habitat: 'freshwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 58000, minWeight: 1.5, maxWeight: 4.5, difficulty: 2 , cookable: true},
+  { id: 'carp', name: 'Cá Chép Vàng', habitat: 'freshwater', icon: '🎏', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 72000, minWeight: 1.2, maxWeight: 3.8, difficulty: 2 , cookable: true},
+  { id: 'snakehead', name: 'Cá Lóc Bông', habitat: 'freshwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 66000, minWeight: 1.0, maxWeight: 4.2, difficulty: 2 , cookable: true},
   { id: 'tilapia_red', name: 'Cá Diêu Hồng', habitat: 'freshwater', icon: '🐠', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 62000, minWeight: 0.8, maxWeight: 2.8, difficulty: 2 },
   { id: 'eel_swamp', name: 'Lươn Đồng Vàng', habitat: 'freshwater', icon: '🐍', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 82000, minWeight: 0.4, maxWeight: 1.6, difficulty: 2 },
   { id: 'hemp_carp', name: 'Cá Trắm Cỏ', habitat: 'freshwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 78000, minWeight: 1.8, maxWeight: 6.0, difficulty: 2 },
@@ -593,8 +593,8 @@ export const FISH_SPECIES = [
   { id: 'sea_urchin', name: 'Cầu Gai Biển', habitat: 'saltwater', icon: '🐡', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 35000, minWeight: 0.15, maxWeight: 0.7, difficulty: 1 },
   { id: 'scallop_sea', name: 'Sò Điệp Biển', habitat: 'saltwater', icon: '🦪', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 34000, minWeight: 0.12, maxWeight: 0.5, difficulty: 1 },
   { id: 'baby_squid', name: 'Mực Trứng Biển', habitat: 'saltwater', icon: '🦑', shadow: 'small', rarity: 'Thường', color: '#94a3b8', basePrice: 41000, minWeight: 0.15, maxWeight: 0.6, difficulty: 1 },
-  { id: 'mackerel', name: 'Cá Thu Biển', habitat: 'saltwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 68000, minWeight: 1.5, maxWeight: 5.0, difficulty: 2 },
-  { id: 'squid', name: 'Mực Ống Biển', habitat: 'saltwater', icon: '🦑', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 85000, minWeight: 0.8, maxWeight: 2.6, difficulty: 2 },
+  { id: 'mackerel', name: 'Cá Thu Biển', habitat: 'saltwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 68000, minWeight: 1.5, maxWeight: 5.0, difficulty: 2 , cookable: true},
+  { id: 'squid', name: 'Mực Ống Biển', habitat: 'saltwater', icon: '🦑', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 85000, minWeight: 0.8, maxWeight: 2.6, difficulty: 2 , cookable: true},
   { id: 'puffer', name: 'Cá Nóc Gai Biển', habitat: 'saltwater', icon: '🐡', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 98000, minWeight: 0.9, maxWeight: 3.0, difficulty: 2 },
   { id: 'octopus_reef', name: 'Bạch Tuộc Rạn San Hô', habitat: 'saltwater', icon: '🐙', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 108000, minWeight: 1.2, maxWeight: 4.5, difficulty: 2 },
   { id: 'crab_king_snow', name: 'Cua Tuyết Biển', habitat: 'saltwater', icon: '🦀', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 115000, minWeight: 1.5, maxWeight: 4.8, difficulty: 2 },
@@ -605,7 +605,7 @@ export const FISH_SPECIES = [
   { id: 'pearl_oyster_rare', name: 'Trai Ngọc Biển Sâu', habitat: 'saltwater', icon: '🦪', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 125000, minWeight: 0.5, maxWeight: 2.0, difficulty: 2 },
   { id: 'lionfish_reef', name: 'Cá Sư Tử San Hô', habitat: 'saltwater', icon: '🐡', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 102000, minWeight: 0.8, maxWeight: 2.8, difficulty: 2 },
   { id: 'barracuda_silver', name: 'Cá Nhồng Biển', habitat: 'saltwater', icon: '🐟', shadow: 'medium', rarity: 'Hiếm', color: '#38bdf8', basePrice: 86000, minWeight: 1.5, maxWeight: 5.2, difficulty: 2 },
-  { id: 'tuna', name: 'Cá Ngừ Đại Dương', habitat: 'saltwater', icon: '🐟', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 195000, minWeight: 8.0, maxWeight: 28.0, difficulty: 3 },
+  { id: 'tuna', name: 'Cá Ngừ Đại Dương', habitat: 'saltwater', icon: '🐟', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 195000, minWeight: 8.0, maxWeight: 28.0, difficulty: 3 , cookable: true},
   { id: 'lobster', name: 'Tôm Hùm Alaska', habitat: 'saltwater', icon: '🦞', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 245000, minWeight: 2.0, maxWeight: 7.0, difficulty: 3 },
   { id: 'ray', name: 'Cá Đuối Ó Sao', habitat: 'saltwater', icon: '🛸', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 265000, minWeight: 12.0, maxWeight: 35.0, difficulty: 3 },
   { id: 'dolphin_bottle', name: 'Cá Heo Mũi Chai', habitat: 'saltwater', icon: '🐬', shadow: 'large', rarity: 'Cực hiếm', color: '#a855f7', basePrice: 290000, minWeight: 40.0, maxWeight: 110.0, difficulty: 3 },
@@ -639,6 +639,7 @@ export const GARDEN_SEEDS = [
   { id: 'red_bean_plant', name: 'Đậu Đỏ Quê', icon: '🫘', type: 'topping', seedPrice: 24000, growSec: 85, stallPrice: 50000, harvestQty: 2, cookToppingId: 'red_bean', cookYield: 4, desc: 'Nấu thành +4 Đậu đỏ topping miễn phí!' },
   { id: 'taro_plant', name: 'Khoai Môn Dẻo', icon: '🍠', type: 'topping', seedPrice: 30000, growSec: 100, stallPrice: 65000, harvestQty: 2, cookToppingId: 'taro_ball', cookYield: 4, desc: 'Nấu thành +4 Khoai dẻo topping miễn phí!' },
   { id: 'peach_tree', name: 'Đào Ngâm Tươi', icon: '🍑', type: 'topping', seedPrice: 36000, growSec: 120, stallPrice: 78000, harvestQty: 2, cookToppingId: 'peach', cookYield: 4, desc: 'Nấu thành +4 Đào miếng topping miễn phí!' },
+  { id: 'rice', name: 'Lúa Nếp', icon: '🌾', type: 'crop', seedPrice: 14000, growSec: 50, stallPrice: 32000, harvestQty: 3, desc: 'Trồng trên ruộng, gặt Lúa cho Gà ăn hoặc nấu món.' },
 ];
 
 export const GARDEN_CONSTANTS = {
@@ -780,7 +781,122 @@ export function calculateElegance(avatar, fishingState = null) {
   return score;
 }
 
+export const LIVESTOCK_ANIMALS = [
+  {
+    id: 'chicken',
+    name: 'Gà Ta Thả Vườn',
+    favoriteFoodId: 'rice',
+    favoriteFoodLabel: '🌾 Lúa Nếp',
+    growSec: 30,
+    buyPrice: 65000,
+    productId: 'egg_fresh',
+    productName: 'Trứng Gà Ta',
+    productIcon: '🥚',
+    desc: 'Thích ăn 🌾 Lúa Nếp — lớn cho Trứng Gà Ta để nấu ăn hoặc tặng hàng xóm.',
+  },
+  {
+    id: 'rabbit',
+    name: 'Thỏ Trắng Mũm Mĩm',
+    favoriteFoodId: 'cucumber',
+    favoriteFoodLabel: '🥒 Dưa Leo Sạch',
+    growSec: 35,
+    buyPrice: 95000,
+    productId: 'rabbit_meat',
+    productName: 'Thịt Thỏ Tươi',
+    productIcon: '🍖',
+    desc: 'Thích ăn 🥒 Dưa Leo Sạch — cho Thịt Thỏ Tươi để nấu món hoặc tặng hàng xóm.',
+  },
+  {
+    id: 'pig',
+    name: 'Heo Con Ỉn Ỉn',
+    favoriteFoodId: 'cabbage',
+    favoriteFoodLabel: '🥬 Cải Xanh',
+    growSec: 45,
+    buyPrice: 140000,
+    productId: 'pork_belly',
+    productName: 'Ba Rọi Heo',
+    productIcon: '🥓',
+    desc: 'Thích ăn 🥬 Cải Xanh — cho Ba Rọi Heo để nấu món đậm đà hoặc tặng hàng xóm.',
+  },
+  {
+    id: 'goat',
+    name: 'Dê Núi Nhanh Nhẹn',
+    favoriteFoodId: 'tomato',
+    favoriteFoodLabel: '🍅 Cà Chua Bi',
+    growSec: 50,
+    buyPrice: 180000,
+    productId: 'goat_meat',
+    productName: 'Thịt Dê Tươi',
+    productIcon: '🥩',
+    desc: 'Thích ăn 🍅 Cà Chua Bi — cho Thịt Dê Tươi để chế biến hoặc tặng hàng xóm.',
+  },
+];
+
+export function createInitialLivestockState() {
+  return {
+    pens: [
+      { id: 0, animalId: null, fedAt: 0, readyAt: 0, productReady: false },
+      { id: 1, animalId: null, fedAt: 0, readyAt: 0, productReady: false },
+      { id: 2, animalId: null, fedAt: 0, readyAt: 0, productReady: false },
+    ],
+    products: {}, // { [productId]: qty }
+    meals: {
+      sashimi: { name: 'Sashimi Cá Tươi', icon: '🍣', staminaGain: 22, qty: 0 },
+      dried_fish: { name: 'Cá Khô Một Nắng', icon: '🐟', staminaGain: 18, qty: 0 },
+      braised_fish: { name: 'Cá Kho Tộ', icon: '🍲', staminaGain: 20, qty: 0 },
+      sour_fish_soup: { name: 'Canh Chua Cá', icon: '🥣', staminaGain: 16, qty: 0 },
+      steamed_egg_pork: { name: 'Trứng & Thịt Hấp', icon: '🍳', staminaGain: 24, qty: 0 },
+    },
+  };
+}
+
 export const KITCHEN_RECIPES = [
+  {
+    id: 'cook_sashimi',
+    name: 'Sashimi Cá Ngừ / Thu',
+    icon: '🍣',
+    mealKey: 'sashimi',
+    fishSpeciesIds: ['tuna', 'mackerel'],
+    cookSec: 12,
+    desc: '1 Cá Ngừ/Thu (từ giỏ cá) → +1 Sashimi (+22% thể lực hoặc tặng hàng xóm)',
+  },
+  {
+    id: 'cook_dried_fish',
+    name: 'Cá Khô Một Nắng',
+    icon: '🐟',
+    mealKey: 'dried_fish',
+    fishSpeciesIds: ['crucian', 'tilapia', 'mackerel', 'carp'],
+    cookSec: 15,
+    desc: '1 Cá basic phơi nắng ráo → +1 Cá Khô Một Nắng (+18% thể lực hoặc tặng hàng xóm)',
+  },
+  {
+    id: 'cook_braised_fish',
+    name: 'Cá Kho Tộ Đậm Đà',
+    icon: '🍲',
+    mealKey: 'braised_fish',
+    fishSpeciesIds: ['catfish', 'carp', 'crucian', 'tilapia'],
+    cookSec: 16,
+    desc: '1 Cá Trê/Chép/Diếc/Rô → +1 Cá Kho Tộ (+20% thể lực hoặc tặng hàng xóm)',
+  },
+  {
+    id: 'cook_sour_fish_soup',
+    name: 'Canh Chua Cá Nóng Hổi',
+    icon: '🥣',
+    mealKey: 'sour_fish_soup',
+    fishSpeciesIds: ['snakehead', 'tilapia', 'crucian'],
+    ingredients: { tomato: 1 },
+    cookSec: 16,
+    desc: '1 Cá Lóc/Rô/Diếc + 1 Cà Chua → +1 Canh Chua Cá (+16% thể lực hoặc tặng hàng xóm)',
+  },
+  {
+    id: 'cook_livestock_meal',
+    name: 'Món Ngon Chăn Nuôi',
+    icon: '🍳',
+    mealKey: 'steamed_egg_pork',
+    productIds: ['egg_fresh', 'rabbit_meat', 'pork_belly', 'goat_meat'],
+    cookSec: 14,
+    desc: '1 Sản phẩm chăn nuôi → +1 Món Ngon (+24% thể lực hoặc tặng hàng xóm)',
+  },
   {
     id: 'cook_aloe',
     name: 'Nha Đam Đường Phèn',
@@ -824,16 +940,6 @@ export const KITCHEN_RECIPES = [
     toppingId: 'peach',
     outputQty: 5,
     desc: '1 Đào Ngâm Tươi → +5 Đào miếng topping (0đ)',
-  },
-  {
-    id: 'cook_veggie_box',
-    name: 'Hộp Salad Rau Sạch',
-    icon: '🥗',
-    ingredients: { cabbage: 1, tomato: 1 },
-    cookSec: 18,
-    outputType: 'stall_item',
-    stallPrice: 95000,
-    desc: '1 Cải Xanh + 1 Cà Chua → Bày Sạp bán 95.000đ!',
   },
   {
     id: 'cook_dog_food',
@@ -919,6 +1025,7 @@ export function createInitialGameState() {
     },
     fishing: createInitialFishingState(),
     garden: createInitialGardenState(),
+    livestock: createInitialLivestockState(),
     aquarium: [],
     likes: 0,
     avatar: createInitialAvatar('male'),

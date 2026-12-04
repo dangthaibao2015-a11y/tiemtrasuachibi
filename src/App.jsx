@@ -619,30 +619,32 @@ export default function App() {
     return () => clearTimeout(t);
   }, [phase, urbanAlert]);
 
-  useEffect(() => {
-    if (phase !== 'playing') return;
-    // Phút thứ 3 (elapsed 120s..180s trong ca 300s -> timeLeft 120..180) là giờ cao điểm; ngoài ra điềm đạm để có lúc nghỉ tay
-    const isRushMinute3 = timeLeft <= 180 && timeLeft >= 120;
-    const capForNow = isRushMinute3 ? GAME_CONSTANTS.MAX_QUEUE_SIZE : 2;
-    if (queue.length >= capForNow) return;
+  const isRushMinute3 = phase === 'playing' && timeLeft <= 180 && timeLeft >= 120;
 
+  useEffect(() => {
+    if (phase !== 'playing' || queue.length >= GAME_CONSTANTS.MAX_QUEUE_SIZE) return;
     const priceInfo = evaluatePriceRatio(avgMenuRatio);
     let delay = Math.round(priceInfo.spawnMs * (weather?.spawnFactor || 1));
-    if (!game.hasSign) delay *= 1.35;
-    if (game.trendingBuff > 0) delay *= 0.8;
-    if (game.trendingBuff < 0 || avgRating < 3.2) delay *= 1.4;
+    if (!game.hasSign) delay *= 1.3;
+    if (game.trendingBuff > 0) delay *= 0.72;
+    if (game.trendingBuff < 0 || avgRating < 3.2) delay *= 1.3;
 
-    const actualDelay = isRushMinute3
-      ? queue.length === 0
-        ? Math.max(1500, Math.round(delay * 0.65))
-        : Math.max(3600, Math.round(delay * 1.15))
-      : queue.length === 0
-      ? Math.max(4200, Math.round(delay * 1.45))
-      : Math.max(8500, Math.round(delay * 2.2));
+    if (isRushMinute3) {
+      delay = Math.max(900, Math.round(delay * 0.55));
+    }
+
+    const actualDelay =
+      queue.length === 0
+        ? priceInfo.tier === 'skyhigh'
+          ? Math.round(delay * 0.75)
+          : Math.max(900, Math.round(delay * 0.4))
+        : priceInfo.tier === 'skyhigh'
+        ? Math.round(delay * 1.2)
+        : Math.max(3800, Math.round(delay * 1.45));
 
     const t = setTimeout(() => spawnCustomer(), actualDelay);
     return () => clearTimeout(t);
-  }, [avgMenuRatio, avgRating, game.hasSign, game.trendingBuff, phase, queue.length, spawnCustomer, timeLeft, weather?.spawnFactor]);
+  }, [avgMenuRatio, avgRating, game.hasSign, game.trendingBuff, isRushMinute3, phase, queue.length, spawnCustomer, weather?.spawnFactor]);
 
   useEffect(() => {
     if (phase !== 'playing' || queue.length === 0) return;

@@ -10,7 +10,6 @@ import {
   createInitialFishingState,
   formatVND,
 } from '../data/gameConfig';
-import { syncFishingRoom } from '../utils/neonClient';
 import { sound } from '../utils/sound';
 import ChibiAvatar from './ChibiAvatar';
 import FishSprite from './FishSprite';
@@ -106,7 +105,7 @@ export default function FishingView({
   }, []);
 
   const [tick, setTick] = useState(0);
-  const [bobberPos, setBobberPos] = useState({ x: 162, y: 132 });
+  const [bobberPos, setBobberPos] = useState({ x: 245, y: 134 });
   const timersRef = useRef([]);
   const hookedBitesRef = useRef(0);
 
@@ -299,8 +298,8 @@ export default function FishingView({
     });
 
     const fish = pickFish(rodObj, baitObj, weather, activeZone);
-    const targetX = 135 + Math.round(Math.random() * 95);
-    const targetY = 98 + Math.round(Math.random() * 48);
+    const targetX = 195 + Math.round(Math.random() * 95);
+    const targetY = 104 + Math.round(Math.random() * 48);
     setBobberPos({ x: targetX, y: targetY });
     setActiveFish(fish);
     setNibblePulse(0);
@@ -518,136 +517,6 @@ export default function FishingView({
     setStatusMsg(`💰 Đã bán ${list.length} con cá thu về +${formatVND(total)}!`);
   };
 
-  // Phiên câu chung + đồng bộ người ngồi chung trong khu vực (tối đa 12 người/khu, 3 ghế ngang/bờ: người đầu tiên ngồi Giữa)
-  const FISHING_ROUND_SEC = 22;
-  const [roomInfo, setRoomInfo] = useState(() => {
-    const nowSec = Math.floor(Date.now() / 1000);
-    return {
-      roundId: Math.floor(nowSec / FISHING_ROUND_SEC),
-      secLeft: FISHING_ROUND_SEC - (nowSec % FISHING_ROUND_SEC),
-    };
-  });
-  const [roomPlayers, setRoomPlayers] = useState([]);
-  const [activeShore, setActiveShore] = useState(1);
-
-  useEffect(() => {
-    const iv = setInterval(() => {
-      const nowSec = Math.floor(Date.now() / 1000);
-      setRoomInfo({
-        roundId: Math.floor(nowSec / FISHING_ROUND_SEC),
-        secLeft: FISHING_ROUND_SEC - (nowSec % FISHING_ROUND_SEC),
-      });
-    }, 500);
-    return () => clearInterval(iv);
-  }, []);
-
-  const cleanPlayerUser = String(username || '').trim().toLowerCase().replace(/^@/, '') || 'khach_cau_ca';
-
-  const currentStageLabel =
-    stage === 'casting'
-      ? 'Đang quăng cần'
-      : stage === 'waiting'
-      ? (isFakeNibble ? 'Phao đang rỉa giả' : 'Đang rình cá')
-      : stage === 'bite'
-      ? 'Cá đang cắn [!]'
-      : stage === 'landing'
-      ? `Đang kéo ${activeFish?.name || 'cá'} quẩy đuôi`
-      : stage === 'caught'
-      ? `Vừa câu lên ${activeFish?.name || 'cá'}`
-      : stage === 'escaped'
-      ? 'Vừa sẩy/đứt dây'
-      : 'Đang ngồi ghế';
-
-  useEffect(() => {
-    if (!cleanPlayerUser) return;
-    let mounted = true;
-    const syncNow = async () => {
-      const data = await syncFishingRoom(activeZone, {
-        action: 'heartbeat',
-        username: cleanPlayerUser,
-        shopName: shopName || 'Tiệm Trà Sữa Chibi',
-        roundId: roomInfo.roundId,
-        statusText: currentStageLabel,
-        avatar,
-      });
-      if (!mounted || !data?.ok) return;
-      const list = Array.isArray(data.players) ? data.players : [];
-      setRoomPlayers(list);
-      const me = list.find((p) => p.username === cleanPlayerUser);
-      if (me?.shore) setActiveShore(Number(me.shore));
-    };
-    syncNow();
-    const iv = setInterval(syncNow, 3000);
-    return () => {
-      mounted = false;
-      clearInterval(iv);
-    };
-  }, [activeZone, avatar, cleanPlayerUser, currentStageLabel, roomInfo.roundId, shopName]);
-
-  const handleFlexFish = async (fishObj) => {
-    if (!fishObj) return;
-    sound.playWin();
-    setStatusMsg(`📣 Đã khoe ${fishObj.name} (${fishObj.weight}kg${fishObj.isCrown ? ' 👑' : ''}) với mọi người trong hồ!`);
-    const data = await syncFishingRoom(activeZone, {
-      action: 'flex_fish',
-      username: cleanPlayerUser,
-      shopName: shopName || 'Tiệm Trà Sữa Chibi',
-      roundId: roomInfo.roundId,
-      statusText: `Khoe ${fishObj.name} ${fishObj.weight}kg!`,
-      avatar,
-      flexFish: {
-        speciesId: fishObj.speciesId,
-        name: fishObj.name,
-        icon: fishObj.icon,
-        weight: fishObj.weight,
-        isCrown: fishObj.isCrown,
-        sellPrice: fishObj.sellPrice,
-      },
-    });
-    if (data?.ok && Array.isArray(data.players)) {
-      setRoomPlayers(data.players);
-    }
-  };
-
-  // Sắp xếp 3 chỗ ngồi ngang trên bờ: 0 = Trái, 1 = Giữa (người đầu tiên ngồi ở giữa), 2 = Phải
-  const shorePlayers = roomPlayers.filter((p) => Number(p.shore || 1) === Number(activeShore || 1));
-  const seatAssignments = useMemo(() => {
-    const map = { 0: null, 1: null, 2: null };
-    const sorted = [...shorePlayers].sort((a, b) => Number(a.seatIndex ?? 1) - Number(b.seatIndex ?? 1));
-    if (sorted.length > 0) {
-      const first = sorted[0];
-      if (Number(first.seatIndex) === 1 || sorted.length === 1) {
-        map[1] = first;
-        for (const p of sorted.slice(1)) {
-          const s = Number(p.seatIndex);
-          if (s === 0 && !map[0]) map[0] = p;
-          else if (s === 2 && !map[2]) map[2] = p;
-          else if (!map[0]) map[0] = p;
-          else if (!map[2]) map[2] = p;
-        }
-      } else {
-        for (const p of sorted) {
-          const s = Number(p.seatIndex);
-          if (map[s] === null) map[s] = p;
-          else if (!map[1]) map[1] = p;
-          else if (!map[0]) map[0] = p;
-          else if (!map[2]) map[2] = p;
-        }
-      }
-    }
-    if (!map[1]) {
-      map[1] = {
-        username: cleanPlayerUser,
-        shopName: shopName || 'Tiệm Trà Sữa Chibi',
-        seatIndex: 1,
-        statusText: currentStageLabel,
-        avatar,
-        flexFish: null,
-      };
-    }
-    return map;
-  }, [avatar, cleanPlayerUser, currentStageLabel, shopName, shorePlayers]);
-
   const bucketTotal = (fishing.bucket || []).reduce((s, x) => s + x.sellPrice, 0);
   const isBusy = stage === 'casting' || stage === 'waiting' || stage === 'bite' || stage === 'landing';
   const isLanding = stage === 'landing';
@@ -665,12 +534,12 @@ export default function FishingView({
   const curBobX = bobberPos.x + struggleX;
   const curBobY = bobberPos.y + struggleY;
 
-  const rodBaseX = 278;
-  const rodBaseY = 204;
-  const rodMidX = isLanding ? 252 : 264;
-  const rodMidY = isLanding ? 146 : 154;
-  const rodTipX = isLanding ? 224 + Math.sin(tick * 1.4) * 6 : stage === 'casting' ? 210 : 244;
-  const rodTipY = isLanding ? 130 + Math.sin(tick * 1.5) * 9 : 108;
+  const rodBaseX = 66;
+  const rodBaseY = 192;
+  const rodMidX = isLanding ? 104 : 96;
+  const rodMidY = isLanding ? 144 : 150;
+  const rodTipX = isLanding ? 146 + Math.sin(tick * 1.4) * 6 : stage === 'casting' ? 162 : 134;
+  const rodTipY = isLanding ? 124 + Math.sin(tick * 1.5) * 9 : 104;
   const rodColor = rodObj.id === 'golden' ? '#facc15' : rodObj.id === 'carbon' ? '#1e293b' : '#b45309';
 
   const ambient1X = 45 + ((tick * 0.65) % 245);
@@ -692,7 +561,7 @@ export default function FishingView({
         <div>
           <h2 style={{ margin: 0, fontSize: 16, color: '#0369a1' }}>🎣 Hồ Câu Cá · {weather?.label}</h2>
           <div style={{ fontSize: 11, color: '#0c4a6e' }}>
-            {rodObj.icon} {rodObj.name} ({rodData.durability}/{rodData.maxDurability}) · {baitObj.icon} x{baitCount} · {umbrellaObj.icon} · <strong>Phiên #{roomInfo.roundId} ({roomInfo.secLeft}s)</strong> · 👥 {roomPlayers.length}/12
+            {rodObj.icon} {rodObj.name} ({rodData.durability}/{rodData.maxDurability}) · {baitObj.icon} x{baitCount} · {umbrellaObj.icon}
           </div>
         </div>
         <button
@@ -806,32 +675,33 @@ export default function FishingView({
             />
           ))}
 
-          <path d="M0 202 Q115 190 230 194 T380 198 L380 245 L0 245 Z" fill="#854d0e" stroke="#451a03" strokeWidth="2.4" />
-          <path d="M0 198 Q115 186 230 190 T380 194 L380 218 Q230 212 115 215 T0 220 Z" fill="#4ade80" />
+          {/* Bờ đất ngồi câu bên trái thoải dần ra hồ bên phải */}
+          <path d="M0 176 Q78 178 124 206 Q152 224 166 245 L0 245 Z" fill="#854d0e" stroke="#451a03" strokeWidth="2.4" />
+          <path d="M0 172 Q76 174 120 201 Q136 211 146 222 Q86 214 0 218 Z" fill="#4ade80" />
 
           {umbrellaObj.id !== 'none' && (
             <g opacity="0.93">
-              <line x1="334" y1="212" x2="322" y2="122" stroke="#475569" strokeWidth="3.8" strokeLinecap="round" />
+              <line x1="28" y1="208" x2="36" y2="116" stroke="#475569" strokeWidth="3.8" strokeLinecap="round" />
               {umbrellaObj.id === 'basic' ? (
                 <g>
-                  <path d="M272 136 Q322 94 374 132 Z" fill="#ef4444" stroke="#7f1d1d" strokeWidth="2.2" />
-                  <path d="M294 134 Q322 100 342 132 Z" fill="#ffffff" />
+                  <path d="M-8 130 Q38 88 86 128 Z" fill="#ef4444" stroke="#7f1d1d" strokeWidth="2.2" />
+                  <path d="M16 128 Q38 94 58 128 Z" fill="#ffffff" />
                 </g>
               ) : (
                 <g>
-                  <path d="M262 134 Q322 86 380 130 Z" fill="#38bdf8" stroke="#0369a1" strokeWidth="2.4" />
-                  <path d="M288 132 Q322 92 350 130 Z" fill="#fef08a" opacity="0.88" />
-                  <circle cx="322" cy="103" r="4" fill="#facc15" />
+                  <path d="M-14 128 Q38 82 92 126 Z" fill="#38bdf8" stroke="#0369a1" strokeWidth="2.4" />
+                  <path d="M12 126 Q38 88 66 126 Z" fill="#fef08a" opacity="0.88" />
+                  <circle cx="38" cy="99" r="4" fill="#facc15" />
                 </g>
               )}
             </g>
           )}
 
-          {/* Cần câu */}
+          {/* Cần câu nằm gọn trong tay nhân vật bên trái vươn sang phải */}
           <g>
-            <path d={`M${rodBaseX} ${rodBaseY} Q${rodMidX} ${rodMidY} ${rodTipX} ${rodTipY}`} fill="none" stroke={rodColor} strokeWidth="4.2" strokeLinecap="round" />
-            <line x1={rodBaseX + 5} y1={rodBaseY + 5} x2={rodBaseX - 6} y2={rodBaseY - 7} stroke="#78350f" strokeWidth="6.5" strokeLinecap="round" />
-            <circle cx={rodBaseX - 8} cy={rodBaseY - 4} r="5.5" fill="#cbd5e1" stroke="#334155" strokeWidth="1.8" />
+            <path d={`M${rodBaseX} ${rodBaseY} Q${rodMidX} ${rodMidY} ${rodTipX} ${rodTipY}`} fill="none" stroke={rodColor} strokeWidth="4.4" strokeLinecap="round" />
+            <line x1={rodBaseX - 6} y1={rodBaseY + 6} x2={rodBaseX + 9} y2={rodBaseY - 7} stroke="#78350f" strokeWidth="6.8" strokeLinecap="round" />
+            <circle cx={rodBaseX + 12} cy={rodBaseY - 6} r="5.5" fill="#cbd5e1" stroke="#334155" strokeWidth="1.8" />
           </g>
 
           {/* Dây câu & Phao */}
@@ -907,106 +777,49 @@ export default function FishingView({
         )}
         )}
 
-        {/* 3 CHỖ NGỒI NGANG TRÊN BỜ: TRÁI (0) - GIỮA (1) - PHẢI (2), TỐI ĐA 3 NGƯỜI/BỜ */}
+        {/* NHÂN VẬT NGỒI BỜ TRÁI CẦM CẦN CÂU HƯỚNG SANG PHẢI */}
         <div
           style={{
             position: 'absolute',
-            left: '44%',
-            right: isDesktop ? 116 : 94,
-            bottom: 4,
+            left: isDesktop ? '14%' : '15%',
+            bottom: isDesktop ? 18 : 10,
             transform: 'translateX(-50%)',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            alignItems: 'end',
-            gap: 4,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
             pointerEvents: 'none',
             zIndex: 4,
           }}
         >
-          {[0, 1, 2].map((seatIdx) => {
-            const occupant = seatAssignments[seatIdx];
-            const isMe = occupant && occupant.username === cleanPlayerUser;
-            const seatLabel = seatIdx === 0 ? 'Trái' : seatIdx === 1 ? 'Giữa' : 'Phải';
-            if (!occupant) {
-              return (
-                <div key={seatIdx} style={{ textAlign: 'center', opacity: 0.6 }}>
-                  <div style={{ fontSize: 9, fontWeight: 800, color: '#ecfdf5', background: 'rgba(15,23,42,0.45)', borderRadius: 99, padding: '1px 6px', display: 'inline-block' }}>
-                    Ghế {seatLabel}
-                  </div>
-                </div>
-              );
-            }
-            return (
-              <div key={seatIdx} style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                {occupant.flexFish && (
-                  <div
-                    className="pop-in"
-                    style={{
-                      position: 'absolute',
-                      top: -40,
-                      whiteSpace: 'nowrap',
-                      background: '#fef9c3',
-                      border: '2px solid #eab308',
-                      borderRadius: 10,
-                      padding: '2px 6px',
-                      fontSize: 9.5,
-                      fontWeight: 900,
-                      color: '#713f12',
-                      boxShadow: '0 4px 10px rgba(0,0,0,0.28)',
-                      zIndex: 6,
-                    }}
-                  >
-                    {occupant.flexFish.icon} {occupant.flexFish.name} {occupant.flexFish.weight}kg{occupant.flexFish.isCrown ? '👑' : ''}
-                  </div>
-                )}
-                {isMe && eatBubble && (
-                  <div
-                    className="pop-in"
-                    style={{
-                      position: 'absolute',
-                      top: -22,
-                      whiteSpace: 'nowrap',
-                      background: '#fff',
-                      border: '2px solid #f97316',
-                      borderRadius: 10,
-                      padding: '2px 6px',
-                      fontSize: 9.5,
-                      fontWeight: 900,
-                      color: '#9a3412',
-                      boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
-                      zIndex: 6,
-                    }}
-                  >
-                    {eatBubble}
-                  </div>
-                )}
-                <ChibiAvatar
-                  avatar={occupant.avatar || avatar}
-                  size={isDesktop ? 92 : 66}
-                  pose="back_sitting"
-                  reeling={isMe && isLanding}
-                  sweating={isMe && stamina < 40}
-                />
-                <div
-                  style={{
-                    marginTop: -4,
-                    fontSize: 9,
-                    fontWeight: 900,
-                    color: isMe ? '#fef08a' : '#ffffff',
-                    background: isMe ? 'rgba(154,52,18,0.88)' : 'rgba(15,23,42,0.75)',
-                    borderRadius: 99,
-                    padding: '1px 6px',
-                    maxWidth: '100%',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {isMe ? 'Bạn' : `@${occupant.username}`} · {seatLabel}
-                </div>
-              </div>
-            );
-          })}
+          {eatBubble && (
+            <div
+              className="pop-in"
+              style={{
+                position: 'absolute',
+                top: -24,
+                left: 0,
+                whiteSpace: 'nowrap',
+                background: '#fff',
+                border: '2px solid #f97316',
+                borderRadius: 10,
+                padding: '2px 7px',
+                fontSize: 10,
+                fontWeight: 900,
+                color: '#9a3412',
+                boxShadow: '0 3px 8px rgba(0,0,0,0.2)',
+                zIndex: 6,
+              }}
+            >
+              {eatBubble}
+            </div>
+          )}
+          <ChibiAvatar
+            avatar={avatar}
+            size={isDesktop ? 116 : 82}
+            pose="side_left_sitting"
+            reeling={isLanding}
+            sweating={stamina < 40}
+          />
         </div>
 
         {/* THANH THỂ LỰC */}
@@ -1166,65 +979,27 @@ export default function FishingView({
               <div style={{ fontSize: isDesktop ? 13.5 : 10.5, fontWeight: 700, color: '#334155', marginTop: isDesktop ? 4 : 2 }}>
                 ⚖️ <strong>{activeFish.weight}kg</strong> · 💰 <strong style={{ color: '#15803d' }}>{formatVND(activeFish.sellPrice)}</strong>
               </div>
-              <div style={{ display: 'flex', gap: 6, marginTop: isDesktop ? 10 : 6 }}>
-                <button
-                  type="button"
-                  onClick={() => handleFlexFish(activeFish)}
-                  style={{
-                    flex: 1,
-                    padding: isDesktop ? '8px 10px' : '5px 7px',
-                    borderRadius: 9,
-                    border: 'none',
-                    background: '#eab308',
-                    color: '#422006',
-                    fontWeight: 900,
-                    fontSize: isDesktop ? 12.5 : 10.5,
-                    cursor: 'pointer',
-                  }}
-                >
-                  📣 Khoe cá
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCloseCaughtModal}
-                  style={{
-                    flex: 1,
-                    padding: isDesktop ? '8px 10px' : '5px 7px',
-                    borderRadius: 9,
-                    border: 'none',
-                    background: '#0284c7',
-                    color: '#fff',
-                    fontWeight: 900,
-                    fontSize: isDesktop ? 12.5 : 10.5,
-                    cursor: 'pointer',
-                  }}
-                >
-                  🧺 Vào giỏ
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={handleCloseCaughtModal}
+                style={{
+                  marginTop: isDesktop ? 10 : 6,
+                  width: '100%',
+                  padding: isDesktop ? '8px 12px' : '5px 8px',
+                  borderRadius: 9,
+                  border: 'none',
+                  background: '#0284c7',
+                  color: '#fff',
+                  fontWeight: 900,
+                  fontSize: isDesktop ? 13 : 10.5,
+                  cursor: 'pointer',
+                }}
+              >
+                🧺 Cất vào giỏ
+              </button>
             </div>
           </div>
         )}
-      </div>
-
-      {/* THANH NGƯỜI ĐANG NGỒI CÙNG TRONG KHU CÂU */}
-      <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 9, padding: '5px 8px', marginBottom: 7, fontSize: 11 }}>
-        <strong style={{ color: '#0369a1' }}>👥 Đang câu cùng hồ ({roomPlayers.length}/12):</strong>
-        {roomPlayers.map((p) => (
-          <span
-            key={p.username}
-            style={{
-              background: p.username === cleanPlayerUser ? '#ffedd5' : '#e0f2fe',
-              color: p.username === cleanPlayerUser ? '#9a3412' : '#0369a1',
-              borderRadius: 99,
-              padding: '2px 7px',
-              fontSize: 10,
-              fontWeight: 800,
-            }}
-          >
-            {p.username === cleanPlayerUser ? 'Bạn' : `@${p.username}`} ({p.seatIndex === 1 ? 'Giữa' : p.seatIndex === 0 ? 'Trái' : 'Phải'}): {p.statusText}
-          </span>
-        ))}
       </div>
 
       {baitCount <= 0 && (
@@ -1393,7 +1168,6 @@ export default function FishingView({
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 4 }}>
-                    <button onClick={() => handleFlexFish(f)} style={{ padding: '4px 7px', borderRadius: 6, border: 'none', background: '#eab308', color: '#422006', fontWeight: 800, fontSize: 10.5, cursor: 'pointer' }}>📣 Khoe</button>
                     <button onClick={() => handlePutInAquarium(f.uid)} style={{ padding: '4px 7px', borderRadius: 6, border: 'none', background: '#0284c7', color: '#fff', fontWeight: 800, fontSize: 10.5, cursor: 'pointer' }}>🐠 Thả bể</button>
                     <button onClick={() => handleSellFish(f.uid)} style={{ padding: '4px 8px', borderRadius: 6, border: 'none', background: '#ea580c', color: '#fff', fontWeight: 800, fontSize: 10.5, cursor: 'pointer' }}>Bán</button>
                   </div>
