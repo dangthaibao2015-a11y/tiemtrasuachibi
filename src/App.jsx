@@ -1677,7 +1677,9 @@ export default function App() {
                           cursor: 'pointer',
                           background: drinkCat === c.id ? '#ea580c' : '#ffedd5',
                           color: drinkCat === c.id ? '#fff' : '#7c2d12',
-                          whiteSpace: 'nowrap',
+                          whiteSpace: 'normal',
+                          minWidth: 0,
+                          lineHeight: 1.15,
                         }}
                       >
                         {c.label}{hasHintInTab && drinkCat !== c.id ? ' •' : ''}

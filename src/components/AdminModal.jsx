@@ -148,13 +148,13 @@ export default function AdminModal({
         {/* Chỉnh tiền / ngày / mật khẩu cho tài khoản */}
         <div style={boxStyle}>
           <div style={{ fontSize: 11.5, fontWeight: 800, color: '#7c2d12', marginBottom: 6 }}>👤 Chỉnh Tài Khoản</div>
-          <div style={{ display: 'flex', gap: 5, marginBottom: 6 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 6 }}>
             <input
               type="text"
               placeholder="Tên tài khoản (vd: quan_01)"
               value={targetUser}
               onChange={(e) => setTargetUser(e.target.value)}
-              style={{ ...inputStyle, flex: 1 }}
+              style={{ ...inputStyle, flex: '1 1 120px', minWidth: 0 }}
             />
             <button
               type="button"
@@ -174,13 +174,13 @@ export default function AdminModal({
             </button>
           </div>
 
-          <div style={{ display: 'flex', gap: 5, marginBottom: 6, alignItems: 'center' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 6, alignItems: 'center' }}>
             <input
               type="number"
               step={10000}
               value={deltaAmount}
               onChange={(e) => setDeltaAmount(Number(e.target.value || 0))}
-              style={{ ...inputStyle, flex: 1 }}
+              style={{ ...inputStyle, flex: '1 1 120px', minWidth: 0 }}
             />
             <button
               type="button"
@@ -192,13 +192,13 @@ export default function AdminModal({
             </button>
           </div>
 
-          <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
             <input
               type="number"
               step={10000}
               value={exactMoney}
               onChange={(e) => setExactMoney(Number(e.target.value || 0))}
-              style={{ ...inputStyle, flex: 1 }}
+              style={{ ...inputStyle, flex: '1 1 120px', minWidth: 0 }}
             />
             <button
               type="button"
