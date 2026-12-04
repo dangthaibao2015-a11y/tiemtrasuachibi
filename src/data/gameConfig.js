@@ -490,6 +490,33 @@ export const FISHING_RODS = [
   },
 ];
 
+export const FISHING_LINES = [
+  {
+    id: 'nylon_basic',
+    name: 'Dây Cước Thường',
+    icon: '🧵',
+    price: 0,
+    snapByShadow: { small: 0.05, medium: 0.18, large: 0.45, boss: 0.65 },
+    desc: 'Dây cơ bản: Nhỏ 5% · Vừa 18% · Lớn 45% · Boss 65% đứt.',
+  },
+  {
+    id: 'braided_pro',
+    name: 'Dây Dù Bền',
+    icon: '🪢',
+    price: 180000,
+    snapByShadow: { small: 0, medium: 0.08, large: 0.30, boss: 0.45 },
+    desc: 'Dây dù chịu lực: Nhỏ 0% · Vừa 8% · Lớn 30% · Boss 45% đứt.',
+  },
+  {
+    id: 'titanium_max',
+    name: 'Dây Siêu Chịu Lực',
+    icon: '⛓️',
+    price: 450000,
+    snapByShadow: { small: 0, medium: 0.05, large: 0.20, boss: 0.30 },
+    desc: 'Dây xịn nhất: Nhỏ 0% · Vừa 5% · Lớn 20% · Boss 30% đứt.',
+  },
+];
+
 export const FISHING_BAITS = [
   {
     id: 'normal',
@@ -1116,6 +1143,8 @@ export function createInitialFishingState() {
       super: 0,
     },
     equippedBait: 'normal',
+    ownedLines: { nylon_basic: true },
+    equippedLine: 'nylon_basic',
     zone: 'freshwater',
     ownedUmbrellas: {
       none: true,

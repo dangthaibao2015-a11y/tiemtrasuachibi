@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FISHING_BAITS,
+  FISHING_LINES,
   FISHING_RODS,
   FISHING_SNACKS,
   FISHING_STAMINA,
@@ -81,6 +82,7 @@ export default function FishingView({
   const rodObj = FISHING_RODS.find((r) => r.id === fishing.equippedRod) || FISHING_RODS[0];
   const rodData = fishing.ownedRods?.[rodObj.id] || { durability: rodObj.maxDurability, maxDurability: rodObj.maxDurability };
   const baitObj = FISHING_BAITS.find((b) => b.id === fishing.equippedBait) || FISHING_BAITS[0];
+  const lineObj = FISHING_LINES.find((l) => l.id === fishing.equippedLine) || FISHING_LINES[0];
   const baitCount = fishing.baits?.[baitObj.id] || 0;
   const umbrellaObj = FISHING_UMBRELLAS.find((u) => u.id === fishing.equippedUmbrella) || FISHING_UMBRELLAS[0];
 
@@ -348,11 +350,8 @@ export default function FishingView({
         setStage('landing');
         setStatusMsg(`🔥 Đang kéo lên! ${activeFish.name} đang vẫy đuôi mạnh — coi chừng đứt dây!`);
 
-        const rodResist = rodObj.id === 'golden' ? 0.05 : rodObj.id === 'carbon' ? 0.1 : 0.16;
-        const thrashSnapChance = Math.min(
-          0.42,
-          Math.max(0.08, (activeFish.difficulty - 1) * 0.085 + 0.08 - rodResist * 0.5)
-        );
+        const shadowKey = activeFish.shadow || 'small';
+        const thrashSnapChance = Number(lineObj.snapByShadow?.[shadowKey] ?? 0.15);
         const willSnapWhileThrashing = Math.random() < thrashSnapChance;
         const snapDelayMs = willSnapWhileThrashing ? 550 + Math.floor(Math.random() * 1150) : null;
 
@@ -561,7 +560,7 @@ export default function FishingView({
         <div>
           <h2 style={{ margin: 0, fontSize: 16, color: '#0369a1' }}>🎣 Hồ Câu Cá · {weather?.label}</h2>
           <div style={{ fontSize: 11, color: '#0c4a6e' }}>
-            {rodObj.icon} {rodObj.name} ({rodData.durability}/{rodData.maxDurability}) · {baitObj.icon} x{baitCount} · {umbrellaObj.icon}
+            {rodObj.icon} {rodObj.name} ({rodData.durability}/{rodData.maxDurability}) · {lineObj.icon} {lineObj.name} · {baitObj.icon} x{baitCount} · {umbrellaObj.icon}
           </div>
         </div>
         <button
@@ -1067,6 +1066,67 @@ export default function FishingView({
                 </div>
                 <button disabled={isBusy || isEq} onClick={() => handleBuyOrEquipUmbrella(u)} style={{ padding: '4px 8px', borderRadius: 6, border: 'none', background: isEq ? '#94a3b8' : owned ? '#0284c7' : '#16a34a', color: '#fff', fontWeight: 800, fontSize: 10.5, cursor: 'pointer', whiteSpace: 'nowrap' }}>
                   {isEq ? 'Đang cắm' : owned ? 'Cắm dù' : formatVND(u.price)}
+                </button>
+              </div>
+            );
+          })}
+
+          <div style={{ fontSize: 11.5, fontWeight: 800, color: '#0369a1', marginTop: 2 }}>🧵 Dây Câu (tỉ lệ đứt theo cỡ bóng cá):</div>
+          {FISHING_LINES.map((ln) => {
+            const ownedLn = ln.id === 'nylon_basic' || Boolean(fishing.ownedLines?.[ln.id]);
+            const isEqLn = fishing.equippedLine === ln.id;
+            return (
+              <div key={ln.id} style={itemRow}>
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: 12 }}>{ln.icon} {ln.name} {isEqLn && <span style={{ color: '#16a34a' }}>(Đang lắp)</span>}</div>
+                  <div style={{ fontSize: 10.5, color: '#475569' }}>{ln.desc}</div>
+                </div>
+                <button
+                  type="button"
+                  disabled={isBusy || isEqLn}
+                  onClick={() => {
+                    if (ownedLn) {
+                      sound.playTopping();
+                      onUpdateGame((prev) => ({
+                        ...prev,
+                        fishing: { ...createInitialFishingState(), ...(prev.fishing || {}), equippedLine: ln.id },
+                      }));
+                      setStatusMsg(`Đã lắp ${ln.icon} ${ln.name}!`);
+                      return;
+                    }
+                    if (money < ln.price) {
+                      sound.playFail();
+                      setStatusMsg(`Không đủ ${formatVND(ln.price)} để mua ${ln.name}!`);
+                      return;
+                    }
+                    sound.playWin();
+                    onUpdateGame((prev) => {
+                      const f = { ...createInitialFishingState(), ...(prev.fishing || {}) };
+                      return {
+                        ...prev,
+                        money: prev.money - ln.price,
+                        fishing: {
+                          ...f,
+                          equippedLine: ln.id,
+                          ownedLines: { ...(f.ownedLines || { nylon_basic: true }), [ln.id]: true },
+                        },
+                      };
+                    });
+                    setStatusMsg(`🧵 Đã mua & lắp ${ln.name} (-${formatVND(ln.price)})!`);
+                  }}
+                  style={{
+                    padding: '4px 8px',
+                    borderRadius: 6,
+                    border: 'none',
+                    background: isEqLn ? '#94a3b8' : ownedLn ? '#0284c7' : '#16a34a',
+                    color: '#fff',
+                    fontWeight: 800,
+                    fontSize: 10.5,
+                    cursor: isBusy || isEqLn ? 'default' : 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {isEqLn ? 'Đang lắp' : ownedLn ? 'Lắp dây' : formatVND(ln.price)}
                 </button>
               </div>
             );
