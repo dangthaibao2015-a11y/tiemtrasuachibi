@@ -32,6 +32,8 @@ export async function ensureSchema(sql) {
     )
   `;
   await sql`ALTER TABLE shop_users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE`;
+  // last_seen_at: chỉ dùng cho trạng thái online (heartbeat). KHÔNG đụng updated_at để không làm đổi version bản lưu.
+  await sql`ALTER TABLE shop_users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ`;
   await sql`
     CREATE TABLE IF NOT EXISTS casino_table_players (
       username VARCHAR(40) PRIMARY KEY,

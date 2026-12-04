@@ -250,7 +250,24 @@ export default function App() {
   const pushTimerRef = useRef(null);
   const [syncTick, setSyncTick] = useState(0);
 
-  const comparable = (g) => JSON.stringify({ ...g, syncedAt: 0 });
+  // So sánh nội dung game: sắp key ổn định (Postgres jsonb đổi thứ tự key) và bỏ qua
+  // các field không phải tiến trình chơi (syncedAt, activity do heartbeat ghi).
+  const canon = (v) => {
+    if (Array.isArray(v)) return v.map(canon);
+    if (v && typeof v === 'object') {
+      const o = {};
+      Object.keys(v).sort().forEach((k) => { o[k] = canon(v[k]); });
+      return o;
+    }
+    return v;
+  };
+  const comparable = (g) => {
+    const { syncedAt, activity, ...rest } = g || {};
+    return JSON.stringify(canon(rest));
+  };
+
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
 
   const resetSyncRefs = useCallback(() => {
     hydratedRef.current = false;
@@ -259,16 +276,34 @@ export default function App() {
     if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
   }, []);
 
-  const applyRemoteGame = useCallback((remoteState, remoteTs) => {
+  const applyRemoteGame = useCallback((remoteState, remoteTs, isInitial = false) => {
     const merged = normalizeGameState(remoteState, createInitialGameState());
     serverUpdatedAtRef.current = remoteTs;
     lastSyncedJsonRef.current = comparable(merged);
     setGame(merged);
     if (merged.shopName) {
-      setNameInput(merged.shopName);
-      setPhase((p) => (p === 'naming' ? 'prep' : p));
+      if (isInitial) {
+        // Chỉ lần nạp đầu mới được chuyển màn "đặt tên" -> "chuẩn bị"
+        setNameInput(merged.shopName);
+        setPhase((p) => (p === 'naming' ? 'prep' : p));
+      } else if (phaseRef.current !== 'naming') {
+        // Đang ở màn đổi tên thì KHÔNG đụng vào chữ người chơi đang gõ
+        setNameInput(merged.shopName);
+      }
     }
   }, []);
+
+  // Server báo có bản mới hơn: nếu NỘI DUNG không đổi (chỉ đổi version do heartbeat / đổi MK...)
+  // thì giữ nguyên state đang chơi, chỉ cập nhật mốc version rồi lưu tiếp. Nội dung khác mới nạp.
+  const handleRemote = useCallback((remoteState, remoteTs) => {
+    const merged = normalizeGameState(remoteState, createInitialGameState());
+    if (comparable(merged) === lastSyncedJsonRef.current) {
+      serverUpdatedAtRef.current = remoteTs;
+      if (comparable(gameRef.current) !== lastSyncedJsonRef.current) setSyncTick((t) => t + 1);
+      return;
+    }
+    applyRemoteGame(remoteState, remoteTs, false);
+  }, [applyRemoteGame]);
 
   const pushToNeon = useCallback(async () => {
     if (!username || !neonReady || !hydratedRef.current || pushingRef.current) return;
@@ -283,8 +318,8 @@ export default function App() {
         serverUpdatedAtRef.current = result.updatedAt;
         lastSyncedJsonRef.current = snapJson;
       } else if (result.status === 'conflict') {
-        // Thiết bị khác đã lưu bản mới hơn -> lấy bản server, KHÔNG đè
-        applyRemoteGame(result.latest.gameState, Number(result.latest.updatedAt || 0));
+        // Server đã đổi sau mốc ta giữ -> không đè. Nội dung khác thì nạp bản server, chỉ đổi version thì lưu lại tiếp.
+        handleRemote(result.latest.gameState, Number(result.latest.updatedAt || 0));
       }
     } finally {
       pushingRef.current = false;
@@ -293,7 +328,7 @@ export default function App() {
         setSyncTick((t) => t + 1);
       }
     }
-  }, [username, neonReady, applyRemoteGame]);
+  }, [username, neonReady, handleRemote]);
 
   // Luôn lưu local; chỉ đẩy lên server khi người chơi thật sự đổi state SAU khi đã hydrate
   useEffect(() => {
@@ -324,11 +359,11 @@ export default function App() {
       if (!hydratedRef.current) {
         // Lần đầu sau khi mở / đăng nhập: server luôn thắng
         hydratedRef.current = true;
-        applyRemoteGame(remote.gameState, remote.updatedAt);
+        applyRemoteGame(remote.gameState, remote.updatedAt, true);
         return;
       }
       if (remote.updatedAt > serverUpdatedAtRef.current) {
-        applyRemoteGame(remote.gameState, remote.updatedAt);
+        handleRemote(remote.gameState, remote.updatedAt);
       }
     };
 
@@ -347,7 +382,7 @@ export default function App() {
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVis);
     };
-  }, [neonReady, username, applyRemoteGame]);
+  }, [neonReady, username, applyRemoteGame, handleRemote]);
 
   const resetCup = useCallback(() => {
     setPourLevel(0);

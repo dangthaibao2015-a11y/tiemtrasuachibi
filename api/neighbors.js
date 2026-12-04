@@ -34,7 +34,7 @@ export default async function handler(req, res) {
           await sql`
             UPDATE shop_users
             SET game_state = jsonb_set(COALESCE(game_state, '{}'::jsonb), '{activity}', ${JSON.stringify(act)}::jsonb, true),
-                updated_at = NOW()
+                last_seen_at = NOW()
             WHERE username = ${u}
           `;
         }
@@ -191,9 +191,9 @@ export default async function handler(req, res) {
 
     const qUser = String((req.query && req.query.username) || '').trim().toLowerCase();
     const rows = await sql`
-      SELECT username, shop_name, day, money, rating_sum, rating_count, game_state, updated_at
+      SELECT username, shop_name, day, money, rating_sum, rating_count, game_state, updated_at, last_seen_at
       FROM shop_users
-      ORDER BY updated_at DESC
+      ORDER BY GREATEST(updated_at, COALESCE(last_seen_at, updated_at)) DESC
       LIMIT 30
     `;
     const logRows = qUser
@@ -219,7 +219,10 @@ export default async function handler(req, res) {
       stolenItem,
       neighbors: rows.map((r) => {
         const st = r.game_state && typeof r.game_state === 'object' ? r.game_state : {};
-        const lastMs = r.updated_at ? new Date(r.updated_at).getTime() : 0;
+        const lastMs = Math.max(
+          r.updated_at ? new Date(r.updated_at).getTime() : 0,
+          r.last_seen_at ? new Date(r.last_seen_at).getTime() : 0
+        );
         const diffSec = Math.max(0, Math.floor((Date.now() - lastMs) / 1000));
         const isOnline = diffSec <= 120;
         return {
