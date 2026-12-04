@@ -49,6 +49,7 @@ import {
   setSavedSessionUser,
   syncNeighbors,
   syncSaveToNeon,
+  fetchSaveFromNeon,
 } from './utils/neonClient';
 import { sound } from './utils/sound';
 
@@ -235,67 +236,99 @@ export default function App() {
     checkNeonHealth().then((h) => setNeonReady(Boolean(h && h.ok)));
   }, []);
 
-  const isApplyingRemoteRef = useRef(false);
-  const localSyncedAtRef = useRef(Number(game.syncedAt || 0));
-  const lastPushedJsonRef = useRef('');
+  // ===== ĐỒNG BỘ PC <-> MOBILE (Neon là nguồn chuẩn) =====
+  // Nguyên tắc:
+  // 1) Chưa tải xong bản server thì TUYỆT ĐỐI không ghi lên server (tránh máy cũ đè máy mới).
+  // 2) Version = updated_at do SERVER đặt, không dùng đồng hồ của thiết bị.
+  // 3) Ghi kèm baseUpdatedAt; server từ chối (409) nếu đã có bản mới hơn -> client nạp bản server về.
+  const gameRef = useRef(game);
+  gameRef.current = game;
+  const hydratedRef = useRef(false);          // đã tải bản server lần đầu cho tài khoản hiện tại chưa
+  const serverUpdatedAtRef = useRef(0);       // mốc version server mà máy này đang giữ
+  const lastSyncedJsonRef = useRef('');       // nội dung game đã khớp với server
+  const pushingRef = useRef(false);
+  const pushTimerRef = useRef(null);
+  const [syncTick, setSyncTick] = useState(0);
 
-  useEffect(() => {
-    const curSync = Number(game.syncedAt || 0);
-    if (isApplyingRemoteRef.current) {
-      isApplyingRemoteRef.current = false;
-      localSyncedAtRef.current = Math.max(localSyncedAtRef.current, curSync);
-      try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify(game));
-      } catch {}
-      return;
+  const comparable = (g) => JSON.stringify({ ...g, syncedAt: 0 });
+
+  const resetSyncRefs = useCallback(() => {
+    hydratedRef.current = false;
+    serverUpdatedAtRef.current = 0;
+    lastSyncedJsonRef.current = '';
+    if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
+  }, []);
+
+  const applyRemoteGame = useCallback((remoteState, remoteTs) => {
+    const merged = normalizeGameState(remoteState, createInitialGameState());
+    serverUpdatedAtRef.current = remoteTs;
+    lastSyncedJsonRef.current = comparable(merged);
+    setGame(merged);
+    if (merged.shopName) {
+      setNameInput(merged.shopName);
+      setPhase((p) => (p === 'naming' ? 'prep' : p));
     }
+  }, []);
 
-    const stampedAt = Math.max(Date.now(), localSyncedAtRef.current + 1);
-    const stampedGame = { ...game, syncedAt: stampedAt };
-    localSyncedAtRef.current = stampedAt;
+  const pushToNeon = useCallback(async () => {
+    if (!username || !neonReady || !hydratedRef.current || pushingRef.current) return;
+    const snapshot = gameRef.current;
+    const snapJson = comparable(snapshot);
+    if (snapJson === lastSyncedJsonRef.current) return;
 
+    pushingRef.current = true;
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(stampedGame));
+      const result = await syncSaveToNeon(username, { ...snapshot, syncedAt: Date.now() }, serverUpdatedAtRef.current);
+      if (result.status === 'ok') {
+        serverUpdatedAtRef.current = result.updatedAt;
+        lastSyncedJsonRef.current = snapJson;
+      } else if (result.status === 'conflict') {
+        // Thiết bị khác đã lưu bản mới hơn -> lấy bản server, KHÔNG đè
+        applyRemoteGame(result.latest.gameState, Number(result.latest.updatedAt || 0));
+      }
+    } finally {
+      pushingRef.current = false;
+      // Trong lúc đang gửi mà state lại đổi -> gửi tiếp
+      if (hydratedRef.current && comparable(gameRef.current) !== lastSyncedJsonRef.current) {
+        setSyncTick((t) => t + 1);
+      }
+    }
+  }, [username, neonReady, applyRemoteGame]);
+
+  // Luôn lưu local; chỉ đẩy lên server khi người chơi thật sự đổi state SAU khi đã hydrate
+  useEffect(() => {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(game));
     } catch {
       // ignore
     }
+    if (!username || !neonReady || !hydratedRef.current) return;
+    if (comparable(game) === lastSyncedJsonRef.current) return;
+    if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
+    pushTimerRef.current = setTimeout(pushToNeon, 350);
+    return () => {
+      if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
+    };
+  }, [game, neonReady, username, pushToNeon, syncTick]);
 
-    if (username && neonReady) {
-      const payloadComparable = JSON.stringify({ ...stampedGame, syncedAt: 0 });
-      if (payloadComparable !== lastPushedJsonRef.current) {
-        lastPushedJsonRef.current = payloadComparable;
-        syncSaveToNeon(username, stampedGame);
-      }
-    }
-  }, [game, neonReady, username]);
-
-  // Đồng bộ dữ liệu từ Neon DB (nguồn chuẩn nhất giữa PC và điện thoại)
+  // Kéo bản mới nhất từ Neon: lần đầu (hydrate) + định kỳ + khi quay lại tab / app
   useEffect(() => {
     if (!username || !neonReady) return;
     let cancelled = false;
 
     const pullLatestFromNeon = async () => {
-      try {
-        const res = await fetch(`/api/save?username=${encodeURIComponent(username)}`, { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (cancelled || !data?.ok || !data.gameState) return;
-        const remoteTs = Number(data.updatedAt || data.gameState.syncedAt || 0);
-        const merged = normalizeGameState(data.gameState, createInitialGameState());
-        const remoteComparable = JSON.stringify({ ...merged, syncedAt: 0 });
+      if (pushingRef.current) return;
+      const remote = await fetchSaveFromNeon(username);
+      if (cancelled || !remote || pushingRef.current) return;
 
-        if (remoteTs > localSyncedAtRef.current && remoteComparable !== lastPushedJsonRef.current) {
-          merged.syncedAt = remoteTs;
-          isApplyingRemoteRef.current = true;
-          localSyncedAtRef.current = remoteTs;
-          lastPushedJsonRef.current = remoteComparable;
-          setGame(merged);
-          if (merged.shopName) {
-            setNameInput(merged.shopName);
-          }
-        }
-      } catch {
-        // ignore network hiccup
+      if (!hydratedRef.current) {
+        // Lần đầu sau khi mở / đăng nhập: server luôn thắng
+        hydratedRef.current = true;
+        applyRemoteGame(remote.gameState, remote.updatedAt);
+        return;
+      }
+      if (remote.updatedAt > serverUpdatedAtRef.current) {
+        applyRemoteGame(remote.gameState, remote.updatedAt);
       }
     };
 
@@ -314,7 +347,7 @@ export default function App() {
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVis);
     };
-  }, [neonReady, username]);
+  }, [neonReady, username, applyRemoteGame]);
 
   const resetCup = useCallback(() => {
     setPourLevel(0);
@@ -1084,6 +1117,7 @@ export default function App() {
 
   const handleAuthSuccess = (userObj) => {
     const adminFlag = Boolean(userObj.isAdmin);
+    resetSyncRefs();
     setUsername(userObj.username);
     setIsAdmin(adminFlag);
     setSavedSessionUser(userObj.username);
@@ -1120,6 +1154,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    resetSyncRefs();
     setUsername('');
     setIsAdmin(false);
     setSavedSessionUser('');

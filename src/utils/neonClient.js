@@ -58,17 +58,35 @@ export async function changeNeonPassword(username, currentPassword, newPassword)
   return data;
 }
 
-export async function syncSaveToNeon(username, gameState) {
-  if (!username) return false;
+export async function fetchSaveFromNeon(username) {
+  try {
+    const res = await fetch(`/api/save?username=${encodeURIComponent(username)}`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data?.ok || !data.gameState) return null;
+    return { gameState: data.gameState, updatedAt: Number(data.updatedAt || 0) };
+  } catch {
+    return null;
+  }
+}
+
+// Trả về: { status: 'ok', updatedAt } | { status: 'conflict', latest } | { status: 'error' }
+export async function syncSaveToNeon(username, gameState, baseUpdatedAt) {
+  if (!username) return { status: 'error' };
   try {
     const res = await fetch('/api/save', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, gameState }),
+      body: JSON.stringify({ username, gameState, baseUpdatedAt }),
     });
-    return res.ok;
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 409 && data?.latest?.gameState) {
+      return { status: 'conflict', latest: data.latest };
+    }
+    if (!res.ok || !data?.ok) return { status: 'error' };
+    return { status: 'ok', updatedAt: Number(data.updatedAt || 0) };
   } catch {
-    return false;
+    return { status: 'error' };
   }
 }
 

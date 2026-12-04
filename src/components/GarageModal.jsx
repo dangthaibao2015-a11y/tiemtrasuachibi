@@ -212,9 +212,9 @@ export default function GarageModal({ money, avatar, fishingState, garageState, 
   };
 
   return (
-    <div style={overlayStyle}>
-      <div style={modalStyle} className="pop-in">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+    <div style={overlayStyle} className="garage-overlay">
+      <div style={modalStyle} className="pop-in garage-modal">
+        <div className="garage-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 17.5, color: '#0f172a' }}>🏎️ Gara Trưng Bày Xe (8 Chỗ)</h2>
             <div style={{ fontSize: 11.5, color: '#334155', marginTop: 2 }}>
@@ -225,18 +225,19 @@ export default function GarageModal({ money, avatar, fishingState, garageState, 
         </div>
 
         {/* GARA 8 CHỖ TRƯNG BÀY */}
-        <div style={{ background: 'linear-gradient(180deg, #1e293b 0%, #0f172a 100%)', border: '2.5px solid #f59e0b', borderRadius: 14, padding: 10, marginBottom: 8 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, fontSize: 11, fontWeight: 800, color: '#fde047' }}>
+        <div className="garage-slotsbox" style={{ background: 'linear-gradient(180deg, #1e293b 0%, #0f172a 100%)', border: '2.5px solid #f59e0b', borderRadius: 14, padding: 10, marginBottom: 8 }}>
+          <div className="garage-slotsbox-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, fontSize: 11, fontWeight: 800, color: '#fde047' }}>
             <span>🏟️ Bục Trưng Bày 8 Xe (Bấm chọn 1 ô để gán xe)</span>
             <span style={{ color: '#cbd5e1' }}>Đang chọn: Ô #{selectedSlotIdx + 1}</span>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 7 }}>
+          <div className="garage-slots" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 7 }}>
             {displaySlots.map((vid, idx) => {
               const vObj = vid ? VEHICLES_CATALOG.find((x) => x.id === vid) : null;
               const isSel = selectedSlotIdx === idx;
               return (
                 <div
                   key={idx}
+                  className="garage-slot"
                   onClick={() => setSelectedSlotIdx(idx)}
                   style={{
                     background: isSel ? '#334155' : '#1e293b',
@@ -278,6 +279,7 @@ export default function GarageModal({ money, avatar, fishingState, garageState, 
                       <img
                         src={`/vehicles/${vObj.id}.svg`}
                         alt={vObj.name}
+                        className="garage-slot-img"
                         style={{ width: 96, height: 52, objectFit: 'contain', display: 'block' }}
                         onError={(e) => {
                           e.currentTarget.style.display = 'none';
@@ -299,7 +301,7 @@ export default function GarageModal({ money, avatar, fishingState, garageState, 
         </div>
 
         {/* Bộ lọc loại xe */}
-        <div style={{ display: 'flex', gap: 5, overflowX: 'auto', marginBottom: 7 }}>
+        <div className="garage-tabs" style={{ display: 'flex', gap: 5, overflowX: 'auto', marginBottom: 7 }}>
           {CAT_TABS.map((t) => (
             <button
               key={t.id}
@@ -323,16 +325,17 @@ export default function GarageModal({ money, avatar, fishingState, garageState, 
         </div>
 
         {/* Danh sách xe đạp / xe máy & mô-tô / xe hơi & siêu xe */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 230, overflowY: 'auto', marginBottom: 8 }}>
+        <div className="garage-list" style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 230, overflowY: 'auto', marginBottom: 8 }}>
           {visibleVehicles.map((veh) => {
             const isOwned = ownedIds.includes(veh.id);
             const canAfford = money >= veh.price;
             return (
-              <div key={veh.id} style={rowStyle}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+              <div key={veh.id} style={rowStyle} className="garage-row">
+                <div className="garage-row-main" style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                   <img
                     src={`/vehicles/${veh.id}.svg`}
                     alt={veh.name}
+                    className="garage-row-img"
                     style={{ width: 102, height: 54, objectFit: 'contain', display: 'block', flexShrink: 0 }}
                     onError={(e) => {
                       e.currentTarget.style.display = 'none';
@@ -351,6 +354,7 @@ export default function GarageModal({ money, avatar, fishingState, garageState, 
                 </div>
                 <button
                   type="button"
+                  className="garage-buy"
                   onClick={() => handleBuyVehicle(veh)}
                   style={{
                     padding: '6px 10px',
@@ -371,7 +375,7 @@ export default function GarageModal({ money, avatar, fishingState, garageState, 
           })}
         </div>
 
-        <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '6px 9px', fontSize: 11, fontWeight: 700, color: '#92400e' }}>
+        <div className="garage-notice" style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '6px 9px', fontSize: 11, fontWeight: 700, color: '#92400e' }}>
           📢 {notice}
         </div>
       </div>
