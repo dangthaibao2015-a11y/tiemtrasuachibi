@@ -9,35 +9,143 @@ const CAT_TABS = [
   { id: 'car', label: '🏎️ Xe Hơi/Siêu Xe' },
 ];
 
+function WheelDetail({ cx, cy, r, spokeCount = 6, rimColor = '#e2e8f0', isAlloy = false }) {
+  const spokes = Array.from({ length: spokeCount }, (_, i) => {
+    const angle = (i * Math.PI * 2) / spokeCount;
+    const x2 = cx + Math.cos(angle) * (r - 2.2);
+    const y2 = cy + Math.sin(angle) * (r - 2.2);
+    return <line key={i} x1={cx} y1={cy} x2={x2} y2={y2} stroke={rimColor} strokeWidth={isAlloy ? '2.1' : '1.2'} strokeLinecap="round" />;
+  });
+  return (
+    <g>
+      <circle cx={cx + 1} cy={cy + 2.5} r={r} fill="rgba(2,6,23,0.35)" />
+      <circle cx={cx} cy={cy} r={r} fill="#0f172a" stroke="#334155" strokeWidth="2.2" />
+      <circle cx={cx} cy={cy} r={r - 2.6} fill="none" stroke={rimColor} strokeWidth="1.3" opacity="0.85" />
+      {spokes}
+      <circle cx={cx} cy={cy} r={isAlloy ? 3.5 : 2.3} fill={rimColor} stroke="#0f172a" strokeWidth="1" />
+    </g>
+  );
+}
+
 function VehicleSvg({ vehicle }) {
   const c = vehicle.color || '#0284c7';
+  const vid = vehicle.id || '';
+  const gradId = `vgrad_${vid.replace(/[^a-zA-Z0-9_]/g, '')}`;
+
   if (vehicle.category === 'bicycle') {
+    const isCarbon = vid.includes('carbon');
+    const isTouring = vid.includes('touring');
     return (
-      <svg viewBox="0 0 90 54" width="76" height="46" role="img" aria-label={vehicle.name}>
-        <circle cx="20" cy="38" r="11" fill="none" stroke="#1e293b" strokeWidth="3" />
-        <circle cx="70" cy="38" r="11" fill="none" stroke="#1e293b" strokeWidth="3" />
-        <path d="M20 38 L40 20 L64 20 L70 38 M40 20 L46 38 L20 38 M64 20 L58 12" fill="none" stroke={c} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-        <line x1="35" y1="19" x2="46" y2="19" stroke="#0f172a" strokeWidth="3" strokeLinecap="round" />
+      <svg viewBox="0 0 112 62" width="96" height="54" role="img" aria-label={vehicle.name}>
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={isCarbon ? '#475569' : '#bae6fd'} />
+            <stop offset="50%" stopColor={c} />
+            <stop offset="100%" stopColor="#09090b" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="56" cy="57" rx="44" ry="3.5" fill="rgba(15,23,42,0.22)" />
+        <WheelDetail cx="24" cy="43" r={isCarbon ? 13 : 12.5} spokeCount={isCarbon ? 8 : 10} rimColor={isCarbon ? '#facc15' : '#e2e8f0'} isAlloy={isCarbon} />
+        <WheelDetail cx="86" cy="43" r={isCarbon ? 13 : 12.5} spokeCount={isCarbon ? 8 : 10} rimColor={isCarbon ? '#facc15' : '#e2e8f0'} isAlloy={isCarbon} />
+        {/* Khung sườn xe đạp có độ dày & bóng */}
+        <path
+          d={isCarbon
+            ? 'M24 43 L48 22 L78 24 L86 43 M48 22 L54 43 L24 43 M78 24 L73 13'
+            : 'M24 43 L46 25 L75 25 L86 43 M46 25 L52 43 L24 43 M75 25 L70 15'}
+          fill="none"
+          stroke={`url(#${gradId})`}
+          strokeWidth={isCarbon ? '4.4' : '3.2'}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Yên xe & tay lái */}
+        <path d="M40 21 Q47 18 54 21" fill="none" stroke="#1e293b" strokeWidth="3.6" strokeLinecap="round" />
+        <path d={isCarbon ? 'M71 13 Q78 12 81 17' : 'M66 15 Q74 14 76 19'} fill="none" stroke="#0f172a" strokeWidth="2.8" strokeLinecap="round" />
+        {isTouring && <rect x="18" y="23" width="14" height="3" rx="1.5" fill="#64748b" />}
+        {isCarbon && <circle cx="54" cy="43" r="3" fill="#facc15" />}
       </svg>
     );
   }
+
   if (vehicle.category === 'motorcycle') {
+    const isCruiser = vid.includes('brelay') || vid.includes('harley');
+    const isSport = vid.includes('ducati') || vid.includes('underbone');
     return (
-      <svg viewBox="0 0 96 54" width="82" height="46" role="img" aria-label={vehicle.name}>
-        <circle cx="22" cy="39" r="10.5" fill="#1e293b" stroke="#94a3b8" strokeWidth="2.5" />
-        <circle cx="74" cy="39" r="10.5" fill="#1e293b" stroke="#94a3b8" strokeWidth="2.5" />
-        <path d="M24 33 L42 22 L66 22 L74 39" fill="none" stroke={c} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M40 22 L54 16 L66 22" fill={c} stroke="#0f172a" strokeWidth="2" />
-        <line x1="62" y1="22" x2="58" y2="11" stroke="#cbd5e1" strokeWidth="2.6" strokeLinecap="round" />
+      <svg viewBox="0 0 120 64" width="104" height="56" role="img" aria-label={vehicle.name}>
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.38" />
+            <stop offset="35%" stopColor={c} />
+            <stop offset="100%" stopColor="#09090b" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="60" cy="59" rx="48" ry="3.8" fill="rgba(15,23,42,0.25)" />
+        <WheelDetail cx="25" cy="45" r="12.5" spokeCount={5} rimColor="#cbd5e1" isAlloy />
+        <WheelDetail cx="91" cy="45" r="12.5" spokeCount={5} rimColor="#cbd5e1" isAlloy />
+        {/* Ống xả crom & khối động cơ */}
+        <path d={isCruiser ? 'M50 43 L92 44' : 'M48 42 L84 40'} fill="none" stroke="#e2e8f0" strokeWidth="3.2" strokeLinecap="round" />
+        <rect x="46" y="32" width="18" height="11" rx="3" fill="#475569" stroke="#0f172a" strokeWidth="1.8" />
+        {/* Thân xe / bình xăng / yếm */}
+        {isCruiser ? (
+          <path d="M26 36 L44 25 Q60 20 74 25 L91 45" fill="none" stroke={`url(#${gradId})`} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+        ) : (
+          <path d="M26 38 L42 26 L68 23 L84 28 L91 45" fill="none" stroke={`url(#${gradId})`} strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
+        )}
+        <ellipse cx={isSport ? 64 : 58} cy="24" rx={isCruiser ? 11 : 10} ry="5.5" fill={`url(#${gradId})`} stroke="#0f172a" strokeWidth="1.8" />
+        {/* Yên xe & tay lái + đèn pha */}
+        <path d="M36 28 Q47 25 54 28" fill="none" stroke="#1e293b" strokeWidth="4.2" strokeLinecap="round" />
+        <line x1="74" y1="24" x2="69" y2="13" stroke="#94a3b8" strokeWidth="2.8" strokeLinecap="round" />
+        <circle cx={isSport ? 85 : 80} cy={isSport ? 28 : 23} r="3.4" fill="#fef08a" stroke="#0f172a" strokeWidth="1.4" />
       </svg>
     );
   }
+
+  const isSupercar = vid.includes('lambo') || vid.includes('porsche') || vid.includes('hypercar');
+  const isRolls = vid.includes('rolls');
   return (
-    <svg viewBox="0 0 104 54" width="88" height="46" role="img" aria-label={vehicle.name}>
-      <path d="M14 34 L22 18 L42 14 L68 14 L84 22 L92 34 Z" fill={c} stroke="#0f172a" strokeWidth="2.2" strokeLinejoin="round" />
-      <path d="M27 20 L42 16 L64 16 L76 22 Z" fill="#e0f2fe" opacity="0.88" />
-      <circle cx="28" cy="38" r="8.5" fill="#0f172a" stroke="#e2e8f0" strokeWidth="2.5" />
-      <circle cx="76" cy="38" r="8.5" fill="#0f172a" stroke="#e2e8f0" strokeWidth="2.5" />
+    <svg viewBox="0 0 128 64" width="110" height="56" role="img" aria-label={vehicle.name}>
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.42" />
+          <stop offset="30%" stopColor={c} />
+          <stop offset="100%" stopColor="#0f172a" />
+        </linearGradient>
+        <linearGradient id={`${gradId}_win`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#e0f2fe" />
+          <stop offset="100%" stopColor="#38bdf8" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="64" cy="58" rx="52" ry="4" fill="rgba(15,23,42,0.28)" />
+      {/* Thân xe hơi / siêu xe có đường gân & bóng phản chiếu */}
+      <path
+        d={isSupercar
+          ? 'M10 42 L16 30 L38 22 L62 17 L88 21 L112 31 L118 42 Z'
+          : isRolls
+          ? 'M10 43 L13 24 L36 16 L86 16 L112 24 L118 43 Z'
+          : 'M12 43 L18 28 L42 18 L76 18 L98 28 L116 36 L116 43 Z'}
+        fill={`url(#${gradId})`}
+        stroke="#0f172a"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+      {/* Cửa sổ & cột kính */}
+      <path
+        d={isSupercar
+          ? 'M39 24 L60 19 L83 22 L92 30 L34 30 Z'
+          : 'M36 20 L74 20 L92 29 L31 29 Z'}
+        fill={`url(#${gradId}_win)`}
+        stroke="#0f172a"
+        strokeWidth="1.6"
+      />
+      {/* Đường nẹp cửa & tay nắm */}
+      <line x1="62" y1="20" x2="62" y2="43" stroke="rgba(15,23,42,0.35)" strokeWidth="1.4" />
+      <line x1="16" y1="36" x2="112" y2="36" stroke="rgba(255,255,255,0.28)" strokeWidth="1.5" />
+      {/* Đèn pha & đèn hậu */}
+      <rect x="108" y="31" width="7" height="4.5" rx="1.5" fill="#fef08a" stroke="#0f172a" strokeWidth="1.1" />
+      <rect x="12" y="31" width="6" height="4.5" rx="1.5" fill="#ef4444" stroke="#0f172a" strokeWidth="1.1" />
+      {isRolls && <line x1="115" y1="24" x2="115" y2="31" stroke="#facc15" strokeWidth="2" />}
+      <WheelDetail cx="33" cy="45" r="10.5" spokeCount={6} rimColor={isSupercar ? '#facc15' : '#e2e8f0'} isAlloy />
+      <WheelDetail cx="95" cy="45" r="10.5" spokeCount={6} rimColor={isSupercar ? '#facc15' : '#e2e8f0'} isAlloy />
     </svg>
   );
 }
@@ -167,7 +275,16 @@ export default function GarageModal({ money, avatar, fishingState, garageState, 
                   </div>
                   {vObj ? (
                     <>
-                      <VehicleSvg vehicle={vObj} />
+                      <img
+                        src={`/vehicles/${vObj.id}.svg`}
+                        alt={vObj.name}
+                        style={{ width: 96, height: 52, objectFit: 'contain', display: 'block' }}
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                          if (e.currentTarget.nextSibling) e.currentTarget.nextSibling.style.display = 'block';
+                        }}
+                      />
+                      <div style={{ display: 'none' }}><VehicleSvg vehicle={vObj} /></div>
                       <div style={{ fontSize: 9.5, fontWeight: 800, color: '#fef08a', textAlign: 'center', lineHeight: 1.15 }}>
                         {vObj.name}
                       </div>
@@ -213,7 +330,16 @@ export default function GarageModal({ money, avatar, fishingState, garageState, 
             return (
               <div key={veh.id} style={rowStyle}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                  <VehicleSvg vehicle={veh} />
+                  <img
+                    src={`/vehicles/${veh.id}.svg`}
+                    alt={veh.name}
+                    style={{ width: 102, height: 54, objectFit: 'contain', display: 'block', flexShrink: 0 }}
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                      if (e.currentTarget.nextSibling) e.currentTarget.nextSibling.style.display = 'block';
+                    }}
+                  />
+                  <div style={{ display: 'none' }}><VehicleSvg vehicle={veh} /></div>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 800, fontSize: 12, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
                       <span>{veh.icon} {veh.name}</span>

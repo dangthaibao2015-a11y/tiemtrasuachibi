@@ -804,18 +804,26 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                 <span>🐾 Số ô chuồng: <strong>{enclosures.length}</strong> (mỗi ô 4 chỗ = <strong>{enclosures.length * 4} con</strong>) · 3 trạng thái: 1.Nhỏ → 2.Đang lớn → 3.Thu hoạch</span>
                 <button
                   type="button"
+                  disabled={enclosures.length >= 4}
                   onClick={() => {
                     const penCost = 180000;
+                    if (enclosures.length >= 4) {
+                      sound.playFail();
+                      showToast('❌ Đã đạt tối đa 4 ô chuồng (16 chỗ nuôi)!', 'error');
+                      return;
+                    }
                     if (money < penCost) {
                       sound.playFail();
                       showToast(`❌ Cần ${formatVND(penCost)} để mua thêm 1 ô chuồng (4 chỗ)!`, 'error');
                       return;
                     }
-                    sound.playWin();
+                    let bought = false;
                     onUpdateGame((prev) => {
                       const g = { ...createInitialGardenState(), ...(prev.garden || {}) };
                       const lv = { ...createInitialLivestockState(), ...(g.livestock || {}) };
                       const curEnc = Array.isArray(lv.enclosures) ? lv.enclosures : [];
+                      if (curEnc.length >= 4) return prev;
+                      bought = true;
                       const nextEnc = [
                         ...curEnc,
                         {
@@ -829,11 +837,17 @@ export default function GardenView({ money, weather, gardenState, onUpdateGame, 
                         garden: { ...g, livestock: { ...lv, enclosures: nextEnc } },
                       };
                     });
+                    if (!bought) {
+                      sound.playFail();
+                      showToast('❌ Đã đạt tối đa 4 ô chuồng (16 chỗ nuôi)!', 'error');
+                      return;
+                    }
+                    sound.playWin();
                     showToast('🏡 Đã mua thêm +1 ô chuồng (4 chỗ nuôi) (-180.000đ)!', 'success');
                   }}
-                  style={{ padding: '4px 8px', borderRadius: 7, border: 'none', background: '#d97706', color: '#fff', fontSize: 10.5, fontWeight: 900, cursor: 'pointer' }}
+                  style={{ padding: '4px 8px', borderRadius: 7, border: 'none', background: enclosures.length >= 4 ? '#94a3b8' : '#d97706', color: '#fff', fontSize: 10.5, fontWeight: 900, cursor: enclosures.length >= 4 ? 'not-allowed' : 'pointer' }}
                 >
-                  + Mua ô chuồng (180k)
+                  {enclosures.length >= 4 ? 'Tối đa 4 chuồng' : '+ Mua ô chuồng (180k)'}
                 </button>
               </div>
 
