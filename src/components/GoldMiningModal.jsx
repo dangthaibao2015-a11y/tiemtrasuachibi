@@ -108,10 +108,10 @@ function generateMiningField() {
     }
 
     let x = 60 + Math.random() * 480;
-    let y = 135 + Math.random() * 210;
+    let y = 140 + Math.random() * 205;
     for (let attempt = 0; attempt < 25; attempt++) {
       const tx = 55 + Math.random() * 490;
-      const ty = 130 + Math.random() * 215;
+      const ty = 138 + Math.random() * 205;
       const tooClose = items.some(
         (existing) => Math.hypot(existing.x - tx, existing.y - ty) < existing.radius + node.radius + 14
       );
@@ -211,27 +211,28 @@ const styles = {
     border: '2px solid #b45309',
     cursor: 'pointer',
     userSelect: 'none',
-    background: 'linear-gradient(180deg, #bae6fd 0%, #bae6fd 52px, #92400e 56px, #451a03 55%, #1c1917 100%)',
+    background: 'linear-gradient(180deg, #bae6fd 0%, #bae6fd 58px, #92400e 62px, #451a03 58%, #1c1917 100%)',
   },
   surfaceBar: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    height: 54,
+    height: 60,
     background: 'linear-gradient(180deg, #bae6fd, #bbf7d0)',
     borderBottom: '4px solid #b45309',
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
+    padding: '0 14px',
     zIndex: 2,
   },
   rigPill: {
     background: '#78350f',
     color: '#fef3c7',
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: 800,
-    padding: '4px 12px',
+    padding: '4px 11px',
     borderRadius: 999,
     boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
   },
@@ -263,6 +264,120 @@ const styles = {
     gap: 10,
   },
 };
+
+// Thằng chibi ngồi gập người (hunched/crouched) trên mặt đất, gồng/dồn lực kéo tời
+function ChibiHunchedMiner({ hookState, isGripping }) {
+  const isPulling = hookState === 'RETRACT';
+  const isDropping = hookState === 'EXTEND';
+  const torsoTilt = isPulling ? -14 : isDropping ? 18 : 10;
+  const headDrop = isPulling ? 8 : isDropping ? 12 : 7;
+
+  return (
+    <g transform={`translate(300, 48)`}>
+      {/* Đệm / bệ ngồi gập người */}
+      <rect x="-24" y="4" width="48" height="7" rx="3.5" fill="#92400e" />
+
+      {/* Chân ngồi gập đầu gối sát thân */}
+      <path
+        d="M -8 5 L -22 -3 L -14 -12"
+        fill="none"
+        stroke="#1e293b"
+        strokeWidth="4.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <ellipse cx="-14" cy="-13" rx="5.5" ry="3.2" fill="#334155" />
+
+      {/* Thân + đầu gập về phía trước */}
+      <g
+        transform={`translate(0, 3) rotate(${torsoTilt})`}
+        style={{ transition: 'transform 140ms ease-out' }}
+      >
+        {/* Áo bảo hộ chibi */}
+        <rect x="-11" y="-22" width="22" height="20" rx="7" fill="#ea580c" stroke="#7c2d12" strokeWidth="2" />
+        {/* Dây đeo chéo */}
+        <line x1="-6" y1="-21" x2="4" y2="-3" stroke="#fde047" strokeWidth="2.2" />
+        <line x1="6" y1="-21" x2="-4" y2="-3" stroke="#fde047" strokeWidth="2.2" />
+
+        {/* Đầu gập cúi xuống */}
+        <g transform={`translate(4, ${-28 + headDrop})`}>
+          {/* Mặt chibi */}
+          <circle cx="0" cy="0" r="10.5" fill="#fde68a" stroke="#78350f" strokeWidth="2" />
+          {/* Mũ bảo hộ vàng */}
+          <path d="M -11.5 -2 A 11.5 9 0 0 1 11.5 -2 Z" fill="#facc15" stroke="#854d0e" strokeWidth="2" />
+          <path d="M 5 -2 L 15 -1" stroke="#854d0e" strokeWidth="2.5" strokeLinecap="round" />
+
+          {/* Biểu cảm gập người dồn lực / ngạc nhiên */}
+          {isPulling ? (
+            <>
+              <line x1="-5" y1="0" x2="-1" y2="2" stroke="#1e293b" strokeWidth="2" strokeLinecap="round" />
+              <line x1="-5" y1="3" x2="-1" y2="1" stroke="#1e293b" strokeWidth="2" strokeLinecap="round" />
+              <line x1="2" y1="2" x2="6" y2="0" stroke="#1e293b" strokeWidth="2" strokeLinecap="round" />
+              <line x1="2" y1="1" x2="6" y2="3" stroke="#1e293b" strokeWidth="2" strokeLinecap="round" />
+              <path d="M -2 6 Q 1 4 4 6" fill="none" stroke="#991b1b" strokeWidth="1.8" strokeLinecap="round" />
+            </>
+          ) : (
+            <>
+              <circle cx="-2.5" cy="1.5" r="1.7" fill="#0f172a" />
+              <circle cx="4.5" cy="1.5" r="1.7" fill="#0f172a" />
+              <path d="M -1 5.5 Q 1.5 7.5 4 5.5" fill="none" stroke="#7c2d12" strokeWidth="1.7" strokeLinecap="round" />
+            </>
+          )}
+        </g>
+
+        {/* Tay gập giữ dây tời */}
+        <path
+          d={
+            isPulling
+              ? 'M -2 -16 L -12 -9 L -4 -2'
+              : 'M 3 -15 L 11 -8 L 3 -1'
+          }
+          fill="none"
+          stroke="#fde68a"
+          strokeWidth="4.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+
+      {/* Cụm ròng rọc / đầu tời ngay tại điểm thả dây (0, 0) */}
+      <circle cx="0" cy="0" r="7.5" fill="#f59e0b" stroke="#78350f" strokeWidth="2.5" />
+      <circle cx="0" cy="0" r="2.5" fill={isGripping ? '#ef4444' : '#fef3c7'} />
+    </g>
+  );
+}
+
+// Đầu móc kẹp (claw / hook) xoay theo góc dây và mở ngàm khi thả / kẹp khi thu
+function ClawHookHead({ x, y, angleDeg, hookState, hasCaught }) {
+  const isOpen = hookState === 'EXTEND' || (hookState === 'SWING' && !hasCaught);
+  const jawSpread = hasCaught ? 14 : isOpen ? 34 : 18;
+
+  return (
+    <g transform={`translate(${x}, ${y}) rotate(${-angleDeg})`}>
+      {/* Khớp nối kẹp */}
+      <circle cx="0" cy="0" r="5.5" fill="#eab308" stroke="#422006" strokeWidth="2" />
+      <rect x="-3" y="3" width="6" height="6" rx="2" fill="#94a3b8" stroke="#0f172a" strokeWidth="1.8" />
+
+      {/* Ngàm kẹp trái */}
+      <path
+        d={`M -2 8 Q ${-8 - jawSpread * 0.35} 15 ${-6 - jawSpread * 0.25} 23 L ${-2 - jawSpread * 0.1} 20 Q ${-4 - jawSpread * 0.2} 15 0 9 Z`}
+        fill="#e2e8f0"
+        stroke="#0f172a"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+
+      {/* Ngàm kẹp phải */}
+      <path
+        d={`M 2 8 Q ${8 + jawSpread * 0.35} 15 ${6 + jawSpread * 0.25} 23 L ${2 + jawSpread * 0.1} 20 Q ${4 + jawSpread * 0.2} 15 0 9 Z`}
+        fill="#e2e8f0"
+        stroke="#0f172a"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+    </g>
+  );
+}
 
 export function GoldMiningModal({
   isOpen = true,
@@ -464,7 +579,7 @@ export function GoldMiningModal({
         <div onClick={handleDropHook} style={styles.mineBox}>
           <div style={styles.surfaceBar}>
             <div style={styles.rigPill}>
-              👷 Máy Đào Vàng (Bấm vào màn hình để thả móc)
+              Bấm màn hình / Space thả kẹp
             </div>
           </div>
 
@@ -473,16 +588,30 @@ export function GoldMiningModal({
             preserveAspectRatio="none"
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 3 }}
           >
+            {/* Dây cáp nối từ đầu tời xuống đầu kẹp */}
             <line
               x1={300}
               y1={48}
               x2={hookTipX}
               y2={hookTipY}
               stroke="#1e293b"
-              strokeWidth="3.5"
+              strokeWidth="3.2"
             />
-            <circle cx={300} cy={48} r="7" fill="#f59e0b" stroke="#78350f" strokeWidth="2.5" />
-            <circle cx={hookTipX} cy={hookTipY} r="8" fill="#f8fafc" stroke="#0f172a" strokeWidth="2.5" />
+
+            {/* Đầu kẹp / móc ở cuối dây */}
+            <ClawHookHead
+              x={hookTipX}
+              y={hookTipY}
+              angleDeg={angle}
+              hookState={hookState}
+              hasCaught={Boolean(caughtNode)}
+            />
+
+            {/* Chibi ngồi gập người điều khiển tời */}
+            <ChibiHunchedMiner
+              hookState={hookState}
+              isGripping={Boolean(caughtNode)}
+            />
           </svg>
 
           {caughtNode && (
@@ -490,7 +619,7 @@ export function GoldMiningModal({
               style={{
                 position: 'absolute',
                 left: `${(hookTipX / 600) * 100}%`,
-                top: `${(hookTipY / 360) * 100}%`,
+                top: `${((hookTipY + 24) / 360) * 100}%`,
                 transform: 'translate(-50%, -50%)',
                 pointerEvents: 'none',
                 zIndex: 4,
