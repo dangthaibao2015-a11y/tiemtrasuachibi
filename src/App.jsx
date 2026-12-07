@@ -9,6 +9,7 @@ import ChibiCustomer from './components/ChibiCustomer';
 import DaySummaryModal from './components/DaySummaryModal';
 import FishingView from './components/FishingView';
 import GarageModal from './components/GarageModal';
+import GoldMiningModal from './components/GoldMiningModal';
 import GardenView from './components/GardenView';
 import NeighborsModal from './components/NeighborsModal';
 import GamblingModal from './components/GamblingModal';
@@ -76,6 +77,7 @@ function normalizeGameState(rawState, baseState) {
     ...base,
     ...s,
     syncedAt: Number(s.syncedAt || 0),
+    goldPhan: Number(s.goldPhan || 0),
     iceStock: s.iceStock ?? base.iceStock,
     stock: { ...base.stock, ...(s.stock || {}) },
     unlockedToppings: { ...base.unlockedToppings, ...(s.unlockedToppings || {}) },
@@ -121,6 +123,7 @@ export default function App() {
   const [showGambling, setShowGambling] = useState(false);
   const [showReviews, setShowReviews] = useState(false);
   const [showGarage, setShowGarage] = useState(false);
+  const [showGoldMine, setShowGoldMine] = useState(false);
   const [showGarden, setShowGarden] = useState(false);
   const [showAquarium, setShowAquarium] = useState(false);
   const [showNeighbors, setShowNeighbors] = useState(false);
@@ -1300,6 +1303,7 @@ export default function App() {
           </span>
           <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
             <button onClick={() => setShowGarage(true)} style={{ ...subNavBtn, background: '#0284c7', color: '#fff' }}>🏎️ Gara</button>
+            <button onClick={() => setShowGoldMine(true)} style={{ ...subNavBtn, background: '#fef08a', color: '#854d0e' }}>⛏️ Đào Vàng</button>
             <button onClick={() => setShowGarden(true)} style={{ ...subNavBtn, background: '#dcfce7', color: '#166534' }}>
               🪴 Vườn & Sạp
             </button>
@@ -1891,6 +1895,15 @@ export default function App() {
           garageState={game.garage}
           onUpdateGame={setGame}
           onClose={() => setShowGarage(false)}
+        />
+      )}
+
+      {showGoldMine && (
+        <GoldMiningModal
+          money={game.money}
+          goldPhan={game.goldPhan || 0}
+          onUpdateGame={setGame}
+          onClose={() => setShowGoldMine(false)}
         />
       )}
 
