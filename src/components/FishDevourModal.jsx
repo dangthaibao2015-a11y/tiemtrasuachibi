@@ -91,10 +91,10 @@ function createFishNpc(width, height, playerMass, options = {}) {
     candidatePool = mid.length > 0 ? mid : FISH_SPECIES.slice(5, 16);
   } else {
     const ratioRoll = Math.random();
-    if (ratioRoll < 0.54) {
+    if (ratioRoll < 0.56) {
       const smaller = FISH_SPECIES.filter((s) => s.baseMass <= playerMass * 0.95);
       candidatePool = smaller.length > 0 ? smaller : [FISH_SPECIES[0], FISH_SPECIES[1]];
-    } else if (ratioRoll < 0.76) {
+    } else if (ratioRoll < 0.8) {
       const bigger = FISH_SPECIES.filter((s) => s.baseMass > playerMass * 0.95 && s.baseMass <= playerMass * 4.0);
       candidatePool = bigger.length > 0 ? bigger : FISH_SPECIES.slice(1, 7);
     } else {
@@ -156,14 +156,9 @@ function drawFishSvg({
   const scaleX = dir < 0 ? -1 : 1;
   const w = radius * 2.7;
   const h = radius * 2.15;
-  const strokeCol = isPlayer
-    ? '#fef08a'
-    : isDanger
-    ? '#fca5a5'
-    : canEat
-    ? '#86efac'
-    : 'rgba(15, 23, 42, 0.55)';
-  const strokeW = isPlayer || isDanger ? '2.8' : '2';
+  // Toàn bộ viền (line) cá đều màu đen thuần #000000
+  const strokeCol = '#000000';
+  const strokeW = isPlayer || isDanger ? '2.4' : '2';
 
   return (
     <svg
@@ -270,7 +265,7 @@ function drawFishSvg({
             stroke={strokeCol}
             strokeWidth={strokeW}
           />
-          <polygon points="21,-2.5 45,0 21,2.5" fill="#e2e8f0" stroke="#1e293b" strokeWidth="1.4" />
+          <polygon points="21,-2.5 45,0 21,2.5" fill="#e2e8f0" stroke="#000000" strokeWidth="1.6" />
         </>
       )}
 
@@ -306,16 +301,16 @@ function drawFishSvg({
 
       {/* Hoa văn / sọc trang trí */}
       {shape === 'shark' || shape === 'whale' ? (
-        <path d="M -5 -10 L -2 0 L -5 10" fill="none" stroke={accentColor} strokeWidth="2.4" opacity="0.72" />
+        <path d="M -5 -10 L -2 0 L -5 10" fill="none" stroke="#000000" strokeWidth="2.2" opacity="0.65" />
       ) : shape === 'ray' ? (
         <>
-          <circle cx="-4" cy="-7" r="2.2" fill={accentColor} opacity="0.75" />
-          <circle cx="5" cy="-4" r="2.2" fill={accentColor} opacity="0.75" />
-          <circle cx="-4" cy="7" r="2.2" fill={accentColor} opacity="0.75" />
-          <circle cx="5" cy="4" r="2.2" fill={accentColor} opacity="0.75" />
+          <circle cx="-4" cy="-7" r="2.2" fill={accentColor} stroke="#000000" strokeWidth="0.8" opacity="0.85" />
+          <circle cx="5" cy="-4" r="2.2" fill={accentColor} stroke="#000000" strokeWidth="0.8" opacity="0.85" />
+          <circle cx="-4" cy="7" r="2.2" fill={accentColor} stroke="#000000" strokeWidth="0.8" opacity="0.85" />
+          <circle cx="5" cy="4" r="2.2" fill={accentColor} stroke="#000000" strokeWidth="0.8" opacity="0.85" />
         </>
       ) : (
-        <circle cx="-5" cy="-2" r="3.4" fill={accentColor} opacity="0.48" />
+        <circle cx="-5" cy="-2" r="3.4" fill={accentColor} stroke="#000000" strokeWidth="0.9" opacity="0.6" />
       )}
 
       {/* Vây ngực */}
@@ -324,13 +319,13 @@ function drawFishSvg({
           d="M 2 3 L -7 14 L 7 11 Z"
           fill={finColor}
           stroke={strokeCol}
-          strokeWidth="1.6"
+          strokeWidth="1.8"
         />
       )}
 
       {/* Mắt cá */}
-      <circle cx={shape === 'sword' ? '11' : '14'} cy="-4" r="4.4" fill="#ffffff" />
-      <circle cx={shape === 'sword' ? '12.3' : '15.3'} cy="-4" r="2.2" fill="#0f172a" />
+      <circle cx={shape === 'sword' ? '11' : '14'} cy="-4" r="4.4" fill="#ffffff" stroke="#000000" strokeWidth="1.2" />
+      <circle cx={shape === 'sword' ? '12.3' : '15.3'} cy="-4" r="2.2" fill="#000000" />
       <circle cx={shape === 'sword' ? '13' : '16'} cy="-5" r="0.9" fill="#ffffff" />
     </svg>
   );
@@ -542,6 +537,8 @@ export function FishDevourModal({
   const roundEndedRef = useRef(null);
   roundEndedRef.current = roundEnded;
 
+  const rootRef = useRef(null);
+
   const gameRef = useRef({
     px: 640,
     py: 360,
@@ -556,7 +553,7 @@ export function FishDevourModal({
     hurtFlash: 0,
     tailPhase: 0,
     spawnTimer: 0,
-    bossTimer: 9,
+    bossTimer: 11,
     npcs: [],
     popups: [],
   });
@@ -573,21 +570,22 @@ export function FishDevourModal({
     const cx = w * 0.5;
     const cy = h * 0.5;
     const initialNpcs = [];
-    const totalInit = 38;
+    // Giảm số cá khởi tạo xuống 16 con để màn hình thoáng và dễ né cá lớn
+    const totalInit = 16;
 
     for (let i = 0; i < totalInit; i++) {
       let tierBucket = 'small';
-      if (i >= totalInit * 0.5 && i < totalInit * 0.8) {
+      if (i >= Math.floor(totalInit * 0.55) && i < Math.floor(totalInit * 0.85)) {
         tierBucket = 'medium';
-      } else if (i >= totalInit * 0.8) {
+      } else if (i >= Math.floor(totalInit * 0.85)) {
         tierBucket = 'giant';
       }
 
       // Rải đều khắp màn hình nhưng chừa vùng an toàn quanh tâm khởi điểm của người chơi
       let x = 90 + Math.random() * Math.max(140, w - 180);
       let y = 92 + Math.random() * Math.max(140, h - 170);
-      if (Math.hypot(x - cx, y - cy) < 125) {
-        x = x < cx ? Math.max(85, x - 140) : Math.min(w - 85, x + 140);
+      if (Math.hypot(x - cx, y - cy) < 140) {
+        x = x < cx ? Math.max(85, x - 160) : Math.min(w - 85, x + 160);
       }
 
       initialNpcs.push(
@@ -604,15 +602,15 @@ export function FishDevourModal({
       pDir: 1,
       massG: START_MASS_G,
       eatenCount: 0,
-      pointerX: cx + 80,
-      pointerY: cy,
+      pointerX: null,
+      pointerY: null,
       keys: new Set(),
       dashUntil: 0,
       dashCooldownUntil: 0,
       hurtFlash: 0,
       tailPhase: 0,
-      spawnTimer: 0.35,
-      bossTimer: 6.5,
+      spawnTimer: 0.9,
+      bossTimer: 10.5,
       npcs: initialNpcs,
       popups: [],
     };
@@ -647,6 +645,9 @@ export function FishDevourModal({
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', ' '].includes(k)) {
         e.preventDefault();
       }
+      // Khi dùng bàn phím thì tắt khóa theo con trỏ chuột
+      gameRef.current.pointerX = null;
+      gameRef.current.pointerY = null;
       gameRef.current.keys.add(k);
       if (e.code === 'Space' || e.code === 'ShiftLeft') {
         triggerDash();
@@ -698,29 +699,28 @@ export function FishDevourModal({
           g.py += (moveY / len) * speed * dt;
           if (Math.abs(moveX) > 0.05) g.pDir = moveX > 0 ? 1 : -1;
         } else if (typeof g.pointerX === 'number' && typeof g.pointerY === 'number') {
+          // Bám trực tiếp tâm con trỏ chuột (không còn trễ đuổi theo)
           const dx = g.pointerX - g.px;
-          const dy = g.pointerY - g.py;
-          const dist = Math.hypot(dx, dy);
-          if (dist > 6) {
-            const step = Math.min(dist, speed * dt);
-            g.px += (dx / dist) * step;
-            g.py += (dy / dist) * step;
-            if (Math.abs(dx) > 4) g.pDir = dx > 0 ? 1 : -1;
+          if (Math.abs(dx) > 1.5) {
+            g.pDir = dx > 0 ? 1 : -1;
           }
+          g.px = g.pointerX;
+          g.py = g.pointerY;
         }
 
         g.px = Math.max(pRadius + 8, Math.min(w - pRadius - 8, g.px));
         g.py = Math.max(72 + pRadius, Math.min(h - 56 - pRadius, g.py));
 
+        // Giới hạn tối đa 22 con cá trên màn hình để giữ không gian thoáng
         g.spawnTimer -= dt;
-        if (g.spawnTimer <= 0 && g.npcs.length < 52) {
-          g.spawnTimer = 0.32 + Math.random() * 0.32;
+        if (g.spawnTimer <= 0 && g.npcs.length < 22) {
+          g.spawnTimer = 0.8 + Math.random() * 0.6;
           g.npcs.push(createFishNpc(w, h, g.massG));
         }
 
         g.bossTimer -= dt;
-        if (g.bossTimer <= 0) {
-          g.bossTimer = 8.0 + Math.random() * 4.5;
+        if (g.bossTimer <= 0 && g.npcs.length < 24) {
+          g.bossTimer = 11.0 + Math.random() * 5.0;
           const boss = createFishNpc(w, h, g.massG, { forceBoss: true });
           g.npcs.push(boss);
           setBossWarning(`⚠️ Cảnh báo: ${boss.name} (${formatMass(boss.mass)}) đang bơi ngang!`);
@@ -784,6 +784,10 @@ export function FishDevourModal({
               const pushAngle = Math.atan2(g.py - nextY, g.px - nextX);
               g.px = Math.max(pRadius + 10, Math.min(w - pRadius - 10, g.px + Math.cos(pushAngle) * 58));
               g.py = Math.max(76 + pRadius, Math.min(h - 60 - pRadius, g.py + Math.sin(pushAngle) * 58));
+              if (typeof g.pointerX === 'number') {
+                g.pointerX = g.px;
+                g.pointerY = g.py;
+              }
 
               if (g.massG < MIN_MASS_G) {
                 roundEndedRef.current = 'exhausted';
@@ -849,14 +853,18 @@ export function FishDevourModal({
   };
 
   const handlePointerMove = (e) => {
-    gameRef.current.pointerX = e.clientX;
-    gameRef.current.pointerY = e.clientY;
+    const rect = rootRef.current?.getBoundingClientRect();
+    const x = rect ? e.clientX - rect.left : e.clientX;
+    const y = rect ? e.clientY - rect.top : e.clientY;
+    gameRef.current.pointerX = x;
+    gameRef.current.pointerY = y;
   };
 
   const tailAngle = Math.sin(renderState.tailPhase) * 20;
 
   return (
     <div
+      ref={rootRef}
       style={styles.root}
       onPointerMove={handlePointerMove}
       onPointerDown={handlePointerMove}
@@ -938,17 +946,19 @@ export function FishDevourModal({
               pointerEvents: 'none',
               zIndex: canEat ? 5 : 7,
               display: 'flex',
-              flexDirection: 'column',
               alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
             <div
               style={{
+                position: 'absolute',
+                bottom: '100%',
+                marginBottom: 2,
                 fontSize: 10,
                 fontWeight: 800,
                 padding: '1px 6px',
                 borderRadius: 999,
-                marginBottom: 2,
                 whiteSpace: 'nowrap',
                 color: '#ffffff',
                 background: isDanger ? 'rgba(220, 38, 38, 0.82)' : 'rgba(22, 163, 74, 0.75)',
@@ -982,18 +992,20 @@ export function FishDevourModal({
           pointerEvents: 'none',
           zIndex: 8,
           display: 'flex',
-          flexDirection: 'column',
           alignItems: 'center',
+          justifyContent: 'center',
           opacity: renderState.hurtFlash > 0.2 ? 0.65 : 1,
         }}
       >
         <div
           style={{
+            position: 'absolute',
+            bottom: '100%',
+            marginBottom: 4,
             fontSize: 11,
             fontWeight: 900,
             padding: '2px 7px',
             borderRadius: 999,
-            marginBottom: 3,
             whiteSpace: 'nowrap',
             color: '#0f172a',
             background: '#fef08a',
