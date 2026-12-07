@@ -10,6 +10,7 @@ import DaySummaryModal from './components/DaySummaryModal';
 import FishingView from './components/FishingView';
 import GarageModal from './components/GarageModal';
 import GoldMiningModal from './components/GoldMiningModal';
+import FishDevourModal from './components/FishDevourModal';
 import GardenView from './components/GardenView';
 import NeighborsModal from './components/NeighborsModal';
 import GamblingModal from './components/GamblingModal';
@@ -124,6 +125,7 @@ export default function App() {
   const [showReviews, setShowReviews] = useState(false);
   const [showGarage, setShowGarage] = useState(false);
   const [showGoldMine, setShowGoldMine] = useState(false);
+  const [showFishGame, setShowFishGame] = useState(false);
   const [showGarden, setShowGarden] = useState(false);
   const [showAquarium, setShowAquarium] = useState(false);
   const [showNeighbors, setShowNeighbors] = useState(false);
@@ -1304,6 +1306,7 @@ export default function App() {
           <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
             <button onClick={() => setShowGarage(true)} style={{ ...subNavBtn, background: '#0284c7', color: '#fff' }}>🏎️ Gara</button>
             <button onClick={() => setShowGoldMine(true)} style={{ ...subNavBtn, background: '#fef08a', color: '#854d0e' }}>⛏️ Đào Vàng</button>
+            <button onClick={() => setShowFishGame(true)} style={{ ...subNavBtn, background: '#0369a1', color: '#fff' }}>🐟 Ăn Cá</button>
             <button onClick={() => setShowGarden(true)} style={{ ...subNavBtn, background: '#dcfce7', color: '#166534' }}>
               🪴 Vườn & Sạp
             </button>
@@ -1904,6 +1907,14 @@ export default function App() {
           goldPhan={game.goldPhan || 0}
           onUpdateGame={setGame}
           onClose={() => setShowGoldMine(false)}
+        />
+      )}
+
+      {showFishGame && (
+        <FishDevourModal
+          money={game.money}
+          onUpdateGame={setGame}
+          onClose={() => setShowFishGame(false)}
         />
       )}
 
