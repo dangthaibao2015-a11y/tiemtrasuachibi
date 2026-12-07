@@ -76,35 +76,60 @@ export function calculateFishCashValue(massG) {
   return Math.round((safeMass * BASE_RATE_PER_G * stage.mult) / 100) * 100;
 }
 
+// Đánh giá độ khó của từng cá NPC dựa trên cơ chế thử thách:
+// 1. Ngưỡng ăn an toàn: người chơi phải >= npc.mass * 1.18 (không còn chuyện vừa bằng hoặc nhỉnh nhẹ là nuốt trọn)
+// 2. Cá "Giáp / Gai / Săn Mồi" (puffer, hunter, boss hoặc cá >= 72% khối lượng người chơi): cắn nhiều cọc mới nuốt nổi, nếu lướt/đâm vội khi chưa đủ áp đảo sẽ bị phản đòn!
+function evaluateNpcChallenge(npc, playerMass) {
+  const eatThreshold = npc.mass * 1.18;
+  const canEat = playerMass >= eatThreshold;
+  const isArmored =
+    npc.kind === 'puffer' ||
+    npc.kind === 'boss' ||
+    (npc.kind === 'hunter' && npc.mass >= playerMass * 0.65);
+  const bitesRequired = isArmored ? 2 : 1;
+  const isDanger = playerMass < npc.mass * 1.04;
+  return {
+    canEat,
+    eatThreshold,
+    bitesRequired,
+    isArmored,
+    isDanger,
+  };
+}
+
 function createFishNpc(width, height, playerMass, options = {}) {
   const { forceBoss = false, tierBucket = null, initialPos = null } = options;
   let candidatePool = FISH_SPECIES;
 
   if (forceBoss || tierBucket === 'giant') {
-    candidatePool = FISH_SPECIES.filter((s) => s.baseMass >= Math.max(1500, playerMass * 1.5));
-    if (candidatePool.length === 0) candidatePool = FISH_SPECIES.slice(-5);
+    candidatePool = FISH_SPECIES.filter((s) => s.baseMass >= Math.max(1200, playerMass * 1.35));
+    if (candidatePool.length === 0) candidatePool = FISH_SPECIES.slice(-6);
   } else if (tierBucket === 'small') {
-    const smaller = FISH_SPECIES.filter((s) => s.baseMass <= Math.max(140, playerMass * 0.95));
-    candidatePool = smaller.length > 0 ? smaller : FISH_SPECIES.slice(0, 6);
+    const smaller = FISH_SPECIES.filter((s) => s.baseMass <= Math.max(95, playerMass * 0.72));
+    candidatePool = smaller.length > 0 ? smaller : FISH_SPECIES.slice(0, 5);
   } else if (tierBucket === 'medium') {
-    const mid = FISH_SPECIES.filter((s) => s.baseMass > playerMass * 0.9 && s.baseMass <= Math.max(2500, playerMass * 4.5));
-    candidatePool = mid.length > 0 ? mid : FISH_SPECIES.slice(5, 16);
+    const mid = FISH_SPECIES.filter(
+      (s) => s.baseMass > playerMass * 0.72 && s.baseMass <= Math.max(2600, playerMass * 3.8)
+    );
+    candidatePool = mid.length > 0 ? mid : FISH_SPECIES.slice(5, 18);
   } else {
     const ratioRoll = Math.random();
-    if (ratioRoll < 0.56) {
-      const smaller = FISH_SPECIES.filter((s) => s.baseMass <= playerMass * 0.95);
+    if (ratioRoll < 0.44) {
+      const smaller = FISH_SPECIES.filter((s) => s.baseMass <= playerMass * 0.75);
       candidatePool = smaller.length > 0 ? smaller : [FISH_SPECIES[0], FISH_SPECIES[1]];
-    } else if (ratioRoll < 0.8) {
-      const bigger = FISH_SPECIES.filter((s) => s.baseMass > playerMass * 0.95 && s.baseMass <= playerMass * 4.0);
-      candidatePool = bigger.length > 0 ? bigger : FISH_SPECIES.slice(1, 7);
+    } else if (ratioRoll < 0.74) {
+      const bigger = FISH_SPECIES.filter(
+        (s) => s.baseMass > playerMass * 0.75 && s.baseMass <= playerMass * 3.6
+      );
+      candidatePool = bigger.length > 0 ? bigger : FISH_SPECIES.slice(2, 10);
     } else {
-      const giant = FISH_SPECIES.filter((s) => s.baseMass > playerMass * 1.6);
-      candidatePool = giant.length > 0 ? giant : FISH_SPECIES.slice(-5);
+      const giant = FISH_SPECIES.filter((s) => s.baseMass > playerMass * 1.35);
+      candidatePool = giant.length > 0 ? giant : FISH_SPECIES.slice(-6);
     }
   }
 
   const spec = candidatePool[Math.floor(Math.random() * candidatePool.length)];
-  const variance = 0.78 + Math.random() * 0.52;
+  const variance = 0.82 + Math.random() * 0.48;
   const mass = Math.max(12, Math.round(spec.baseMass * variance));
   const radius = Math.max(13, Math.min(72, Math.round(11 + Math.pow(mass, 0.35) * 2.4)));
 
@@ -119,6 +144,9 @@ function createFishNpc(width, height, playerMass, options = {}) {
     : 76 + Math.random() * Math.max(120, height - 140);
   const dir = initialPos ? (Math.random() < 0.5 ? -1 : 1) : fromLeft ? 1 : -1;
 
+  // Cá nhỏ có xu hướng bơi lách/thoát nhanh hơn khi người chơi áp sát
+  const agility = spec.baseMass <= 160 ? 1.25 : spec.kind === 'hunter' || spec.kind === 'boss' ? 1.15 : 0.95;
+
   return {
     id: `npc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     speciesId: spec.id,
@@ -129,10 +157,13 @@ function createFishNpc(width, height, playerMass, options = {}) {
     radius,
     x,
     y,
-    vx: dir * spec.speed * (0.85 + Math.random() * 0.35),
-    vy: (Math.random() - 0.5) * 46,
+    vx: dir * spec.speed * (0.9 + Math.random() * 0.38),
+    vy: (Math.random() - 0.5) * 58,
     dir,
     aggro: spec.aggro,
+    agility,
+    hpBites: 1,
+    biteCooldown: 0,
     wobblePhase: Math.random() * Math.PI * 2,
     bodyColor: spec.bodyColor,
     finColor: spec.finColor,
@@ -512,7 +543,9 @@ export function FishDevourModal({
 
   const [massG, setMassG] = useState(START_MASS_G);
   const [eatenCount, setEatenCount] = useState(0);
-  const [statusMsg, setStatusMsg] = useState('Bơi săn cá nhỏ hơn để tăng khối lượng và quy đổi tiền!');
+  const [statusMsg, setStatusMsg] = useState(
+    'Thử thách: chỉ ăn được cá nhẹ hơn ít nhất 18%! Cá lớn sẽ truy đuổi & tiêu hao khối lượng.'
+  );
   const [bossWarning, setBossWarning] = useState(null);
   const [dashReady, setDashReady] = useState(true);
   const [roundEnded, setRoundEnded] = useState(null);
@@ -552,6 +585,7 @@ export function FishDevourModal({
     dashCooldownUntil: 0,
     hurtFlash: 0,
     tailPhase: 0,
+    staminaDrainTimer: 0,
     spawnTimer: 0,
     bossTimer: 11,
     npcs: [],
@@ -575,17 +609,17 @@ export function FishDevourModal({
 
     for (let i = 0; i < totalInit; i++) {
       let tierBucket = 'small';
-      if (i >= Math.floor(totalInit * 0.55) && i < Math.floor(totalInit * 0.85)) {
+      if (i >= Math.floor(totalInit * 0.5) && i < Math.floor(totalInit * 0.8)) {
         tierBucket = 'medium';
-      } else if (i >= Math.floor(totalInit * 0.85)) {
+      } else if (i >= Math.floor(totalInit * 0.8)) {
         tierBucket = 'giant';
       }
 
       // Rải đều khắp màn hình nhưng chừa vùng an toàn quanh tâm khởi điểm của người chơi
       let x = 90 + Math.random() * Math.max(140, w - 180);
       let y = 92 + Math.random() * Math.max(140, h - 170);
-      if (Math.hypot(x - cx, y - cy) < 140) {
-        x = x < cx ? Math.max(85, x - 160) : Math.min(w - 85, x + 160);
+      if (Math.hypot(x - cx, y - cy) < 150) {
+        x = x < cx ? Math.max(85, x - 170) : Math.min(w - 85, x + 170);
       }
 
       initialNpcs.push(
@@ -609,6 +643,7 @@ export function FishDevourModal({
       dashCooldownUntil: 0,
       hurtFlash: 0,
       tailPhase: 0,
+      staminaDrainTimer: 0,
       spawnTimer: 0.9,
       bossTimer: 10.5,
       npcs: initialNpcs,
@@ -619,7 +654,9 @@ export function FishDevourModal({
     setRoundEnded(null);
     setBossWarning(null);
     setDashReady(true);
-    setStatusMsg('Bơi săn cá nhỏ hơn để tăng khối lượng và quy đổi tiền!');
+    setStatusMsg(
+      'Thử thách: chỉ ăn được cá nhẹ hơn ít nhất 18%! Cá lớn sẽ truy đuổi & tiêu hao khối lượng.'
+    );
   }, []);
 
   useEffect(() => {
@@ -632,10 +669,10 @@ export function FishDevourModal({
     const now = performance.now();
     const g = gameRef.current;
     if (now < g.dashCooldownUntil) return;
-    g.dashUntil = now + 260;
-    g.dashCooldownUntil = now + 1500;
+    g.dashUntil = now + 240;
+    g.dashCooldownUntil = now + 1850;
     setDashReady(false);
-    setTimeout(() => setDashReady(true), 1500);
+    setTimeout(() => setDashReady(true), 1850);
   }, []);
 
   useEffect(() => {
@@ -664,7 +701,7 @@ export function FishDevourModal({
     };
   }, [isOpen, triggerDash]);
 
-  // Vòng lặp mô phỏng đại dương 60fps
+  // Vòng lặp mô phỏng đại dương 60fps với cơ chế thử thách cao hơn
   useEffect(() => {
     if (isOpen === false) return;
     let rafId;
@@ -677,12 +714,24 @@ export function FishDevourModal({
       const h = window.innerHeight;
       const g = gameRef.current;
 
-      g.tailPhase += dt * (now < g.dashUntil ? 26 : 13);
+      const isDashing = now < g.dashUntil;
+      g.tailPhase += dt * (isDashing ? 28 : 13);
       if (g.hurtFlash > 0) g.hurtFlash = Math.max(0, g.hurtFlash - dt * 2.5);
 
       const pRadius = Math.max(18, Math.min(76, Math.round(13 + Math.pow(g.massG, 0.36) * 2.55)));
 
       if (!roundEndedRef.current) {
+        // Thử thách trao đổi chất: cá càng to càng tốn năng lượng duy trì (mỗi 2.2 giây hao nhẹ khối lượng)
+        if (g.massG > START_MASS_G) {
+          g.staminaDrainTimer += dt;
+          if (g.staminaDrainTimer >= 2.2) {
+            g.staminaDrainTimer = 0;
+            const metabLoss = Math.max(2, Math.round(g.massG * 0.018));
+            g.massG = Math.max(START_MASS_G, g.massG - metabLoss);
+            setMassG(g.massG);
+          }
+        }
+
         let moveX = 0;
         let moveY = 0;
         if (g.keys.has('arrowleft') || g.keys.has('a')) moveX -= 1;
@@ -690,8 +739,9 @@ export function FishDevourModal({
         if (g.keys.has('arrowup') || g.keys.has('w')) moveY -= 1;
         if (g.keys.has('arrowdown') || g.keys.has('s')) moveY += 1;
 
-        const baseSpeed = Math.max(155, 265 - Math.log10(g.massG + 10) * 24);
-        const speed = baseSpeed * (now < g.dashUntil ? 2.15 : 1);
+        // Cá càng lớn bơi càng nặng nề hơn
+        const baseSpeed = Math.max(135, 250 - Math.log10(g.massG + 10) * 32);
+        const speed = baseSpeed * (isDashing ? 1.85 : 1);
 
         if (moveX !== 0 || moveY !== 0) {
           const len = Math.hypot(moveX, moveY) || 1;
@@ -699,13 +749,21 @@ export function FishDevourModal({
           g.py += (moveY / len) * speed * dt;
           if (Math.abs(moveX) > 0.05) g.pDir = moveX > 0 ? 1 : -1;
         } else if (typeof g.pointerX === 'number' && typeof g.pointerY === 'number') {
-          // Bám trực tiếp tâm con trỏ chuột (không còn trễ đuổi theo)
           const dx = g.pointerX - g.px;
-          if (Math.abs(dx) > 1.5) {
-            g.pDir = dx > 0 ? 1 : -1;
+          const dy = g.pointerY - g.py;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 1) {
+            if (Math.abs(dx) > 1.5) g.pDir = dx > 0 ? 1 : -1;
+            // Khi đang lướt (Dash) thì tăng tốc vượt mức trỏ chuột
+            if (isDashing) {
+              const step = Math.max(dist, speed * dt);
+              g.px += (dx / dist) * Math.min(dist + 26, step);
+              g.py += (dy / dist) * Math.min(dist + 26, step);
+            } else {
+              g.px = g.pointerX;
+              g.py = g.pointerY;
+            }
           }
-          g.px = g.pointerX;
-          g.py = g.pointerY;
         }
 
         g.px = Math.max(pRadius + 8, Math.min(w - pRadius - 8, g.px));
@@ -714,45 +772,93 @@ export function FishDevourModal({
         // Giới hạn tối đa 22 con cá trên màn hình để giữ không gian thoáng
         g.spawnTimer -= dt;
         if (g.spawnTimer <= 0 && g.npcs.length < 22) {
-          g.spawnTimer = 0.8 + Math.random() * 0.6;
+          g.spawnTimer = 0.75 + Math.random() * 0.55;
           g.npcs.push(createFishNpc(w, h, g.massG));
         }
 
         g.bossTimer -= dt;
         if (g.bossTimer <= 0 && g.npcs.length < 24) {
-          g.bossTimer = 11.0 + Math.random() * 5.0;
+          g.bossTimer = 10.0 + Math.random() * 4.5;
           const boss = createFishNpc(w, h, g.massG, { forceBoss: true });
           g.npcs.push(boss);
-          setBossWarning(`⚠️ Cảnh báo: ${boss.name} (${formatMass(boss.mass)}) đang bơi ngang!`);
+          setBossWarning(`⚠️ Cảnh báo: ${boss.name} (${formatMass(boss.mass)}) đang săn mồi!`);
           setTimeout(() => setBossWarning(null), 3200);
         }
 
         const remaining = [];
         for (const npc of g.npcs) {
-          npc.wobblePhase += dt * 4.2;
-          let nextX = npc.x + npc.vx * dt;
-          let nextY = npc.y + npc.vy * dt + Math.sin(npc.wobblePhase) * 18 * dt;
+          npc.wobblePhase += dt * 4.6;
+          if (npc.biteCooldown > 0) npc.biteCooldown = Math.max(0, npc.biteCooldown - dt);
 
-          if (npc.mass > g.massG * 1.15 && npc.aggro > 0.3) {
-            const toPx = g.px - nextX;
-            const toPy = g.py - nextY;
-            const d = Math.hypot(toPx, toPy);
-            if (d > 1 && d < 320) {
-              nextY += (toPy / d) * 35 * npc.aggro * dt;
-            }
+          let vx = npc.vx;
+          let vy = npc.vy + Math.sin(npc.wobblePhase) * 22 * dt;
+
+          const toPx = g.px - npc.x;
+          const toPy = g.py - npc.y;
+          const d = Math.hypot(toPx, toPy) || 1;
+          const challenge = evaluateNpcChallenge(npc, g.massG);
+
+          // Cá lớn / săn mồi chủ động truy đuổi người chơi
+          if (!challenge.canEat && npc.mass >= g.massG * 1.05 && d < 390) {
+            const chaseForce = (55 + npc.aggro * 95) * npc.agility;
+            vx += (toPx / d) * chaseForce * dt;
+            vy += (toPy / d) * chaseForce * dt;
+          } else if (challenge.canEat && d < 210 && npc.mass < g.massG * 0.55) {
+            // Cá nhỏ cảnh giác và né khi người chơi lại gần
+            const fleeForce = 68 * npc.agility;
+            vx -= (toPx / d) * fleeForce * dt;
+            vy -= (toPy / d) * fleeForce * dt;
           }
 
+          // Giới hạn vận tốc NPC để giữ nhịp bơi ổn định
+          const maxNpcSpeed = Math.max(95, Math.hypot(npc.vx, npc.vy) * 1.45);
+          const curSpeed = Math.hypot(vx, vy);
+          if (curSpeed > maxNpcSpeed) {
+            vx = (vx / curSpeed) * maxNpcSpeed;
+            vy = (vy / curSpeed) * maxNpcSpeed;
+          }
+
+          let nextX = npc.x + vx * dt;
+          let nextY = npc.y + vy * dt;
+
           if (nextY < 74 + npc.radius || nextY > h - 60 - npc.radius) {
-            npc.vy = -npc.vy;
+            vy = -vy;
+            npc.vy = -Math.abs(npc.vy || 35) * (nextY < 74 + npc.radius ? -1 : 1);
             nextY = Math.max(74 + npc.radius, Math.min(h - 60 - npc.radius, nextY));
           }
 
           const distToPlayer = Math.hypot(nextX - g.px, nextY - g.py);
-          const hitDist = pRadius + npc.radius * 0.78;
+          // Hitbox chặt chẽ hơn (0.68) để tránh ăn hụt hoặc chạm mép oan uổng
+          const hitDist = pRadius + npc.radius * 0.68;
 
           if (distToPlayer < hitDist) {
-            if (g.massG >= npc.mass * 0.98) {
-              const gainG = Math.max(8, Math.round(npc.mass * 0.36));
+            if (challenge.canEat) {
+              // Cá giáp/gai/săn mồi cần cắn nhiều lần mới nuốt gọn
+              if (challenge.bitesRequired > 1 && npc.hpBites < challenge.bitesRequired && npc.biteCooldown === 0) {
+                npc.hpBites += 1;
+                npc.biteCooldown = 0.55;
+                const chipGain = Math.max(5, Math.round(npc.mass * 0.12));
+                g.massG += chipGain;
+                setMassG(g.massG);
+                setStatusMsg(`🛡️ ${npc.name} có lớp giáp! Cắn thêm 1 lần nữa để nuốt gọn (+${formatMass(chipGain)})!`);
+                g.popups.push({
+                  id: `pop_${now}_${Math.random()}`,
+                  x: nextX,
+                  y: nextY - 14,
+                  text: `GIÁP +${formatMass(chipGain)}`,
+                  color: '#93c5fd',
+                  life: 0.9,
+                });
+                // Bật nhẹ NPC ra để người chơi căn cú cắn quyết định
+                const bounceAngle = Math.atan2(nextY - g.py, nextX - g.px);
+                nextX += Math.cos(bounceAngle) * 34;
+                nextY += Math.sin(bounceAngle) * 34;
+                remaining.push({ ...npc, x: nextX, y: nextY, vx, vy });
+                continue;
+              }
+
+              // Lợi nhuận chia đều hơn (26% khối lượng mồi) để leo cấp có tính toán
+              const gainG = Math.max(6, Math.round(npc.mass * 0.26));
               g.massG += gainG;
               g.eatenCount += 1;
               setMassG(g.massG);
@@ -768,7 +874,8 @@ export function FishDevourModal({
               });
               continue;
             } else {
-              const lossG = Math.max(15, Math.round(g.massG * 0.28));
+              // Không đủ ngưỡng ăn: mất khối lượng nặng hơn (35%) và bị hất văng mạnh hơn
+              const lossG = Math.max(18, Math.round(g.massG * 0.35));
               g.massG = Math.max(0, g.massG - lossG);
               g.hurtFlash = 1;
               setMassG(g.massG);
@@ -782,8 +889,8 @@ export function FishDevourModal({
               });
 
               const pushAngle = Math.atan2(g.py - nextY, g.px - nextX);
-              g.px = Math.max(pRadius + 10, Math.min(w - pRadius - 10, g.px + Math.cos(pushAngle) * 58));
-              g.py = Math.max(76 + pRadius, Math.min(h - 60 - pRadius, g.py + Math.sin(pushAngle) * 58));
+              g.px = Math.max(pRadius + 10, Math.min(w - pRadius - 10, g.px + Math.cos(pushAngle) * 72));
+              g.py = Math.max(76 + pRadius, Math.min(h - 60 - pRadius, g.py + Math.sin(pushAngle) * 72));
               if (typeof g.pointerX === 'number') {
                 g.pointerX = g.px;
                 g.pointerY = g.py;
@@ -794,17 +901,20 @@ export function FishDevourModal({
                 setRoundEnded('exhausted');
                 setStatusMsg('Cá của bạn đã kiệt sức vì đụng cá lớn! Có thể rút tiền phần còn lại hoặc bơi lại.');
               } else {
-                setStatusMsg(`💥 Va chạm ${npc.name} lớn hơn! Mất ${formatMass(lossG)}, né cá to nhé!`);
+                const reqText = formatMass(Math.ceil(challenge.eatThreshold));
+                setStatusMsg(
+                  `💥 Chưa đủ sức nuốt ${npc.name} (cần ≥ ${reqText})! Mất ${formatMass(lossG)}!`
+                );
               }
-              remaining.push({ ...npc, x: nextX, y: nextY });
+              remaining.push({ ...npc, x: nextX, y: nextY, vx, vy });
               continue;
             }
           }
 
-          const outLeft = npc.vx < 0 && nextX < -npc.radius - 60;
-          const outRight = npc.vx > 0 && nextX > w + npc.radius + 60;
+          const outLeft = vx < 0 && nextX < -npc.radius - 60;
+          const outRight = vx > 0 && nextX > w + npc.radius + 60;
           if (!outLeft && !outRight) {
-            remaining.push({ ...npc, x: nextX, y: nextY });
+            remaining.push({ ...npc, x: nextX, y: nextY, vx, vy });
           }
         }
         g.npcs = remaining;
@@ -933,8 +1043,9 @@ export function FishDevourModal({
       {bossWarning && <div style={styles.alertBanner}>{bossWarning}</div>}
 
       {renderState.npcs.map((npc) => {
-        const canEat = massG >= npc.mass * 0.98;
-        const isDanger = !canEat;
+        const challenge = evaluateNpcChallenge(npc, massG);
+        const { canEat, isDanger, isArmored, bitesRequired } = challenge;
+        const leftBites = Math.max(0, bitesRequired - (npc.hpBites - 1));
         return (
           <div
             key={npc.id}
@@ -961,14 +1072,19 @@ export function FishDevourModal({
                 borderRadius: 999,
                 whiteSpace: 'nowrap',
                 color: '#ffffff',
-                background: isDanger ? 'rgba(220, 38, 38, 0.82)' : 'rgba(22, 163, 74, 0.75)',
+                background: isDanger
+                  ? 'rgba(220, 38, 38, 0.86)'
+                  : canEat
+                  ? 'rgba(22, 163, 74, 0.82)'
+                  : 'rgba(217, 119, 6, 0.88)',
               }}
             >
               {npc.name} • {formatMass(npc.mass)}
+              {canEat && isArmored && leftBites > 1 ? ` • 🛡️x${leftBites}` : !canEat && !isDanger ? ' • CẦN LỚN HƠN' : ''}
             </div>
             {drawFishSvg({
               radius: npc.radius,
-              dir: npc.vx >= 0 ? 1 : -1,
+              dir: vxOrDir(npc.vx),
               bodyColor: npc.bodyColor,
               finColor: npc.finColor,
               accentColor: npc.accentColor,
@@ -1127,6 +1243,10 @@ export function FishDevourModal({
       )}
     </div>
   );
+}
+
+function vxOrDir(vx) {
+  return vx >= 0 ? 1 : -1;
 }
 
 export default FishDevourModal;
