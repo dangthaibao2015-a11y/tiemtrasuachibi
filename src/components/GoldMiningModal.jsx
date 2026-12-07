@@ -22,10 +22,8 @@ function generateMiningField() {
 
   for (let i = 0; i < totalNodes; i++) {
     const roll = Math.random() * 100;
-    // Tỷ lệ: 20% cạm bẫy | 30% đá/đất rỗng | 50% vàng (phân - chỉ - cây)
     let node;
     if (roll < 20) {
-      // Cạm bẫy 20%
       const trapRoll = Math.random() * 100;
       if (trapRoll < 55) {
         node = {
@@ -35,7 +33,7 @@ function generateMiningField() {
           icon: '🪤',
           radius: 17,
           speedFactor: 0.9,
-          penaltyRate: 0.08, // Trừ 8% tiền
+          penaltyRate: 0.08,
           penaltyDesc: 'Trừ 8% tiền mặt',
         };
       } else if (trapRoll < 88) {
@@ -46,7 +44,7 @@ function generateMiningField() {
           icon: '💣',
           radius: 21,
           speedFactor: 0.72,
-          penaltyRate: 0.28, // Trừ 28% tiền
+          penaltyRate: 0.28,
           penaltyDesc: 'Trừ 28% tiền mặt',
         };
       } else {
@@ -57,12 +55,11 @@ function generateMiningField() {
           icon: '🌋',
           radius: 25,
           speedFactor: 0.55,
-          penaltyRate: 0.7, // Lớn nhất mất 70% tiền
+          penaltyRate: 0.7,
           penaltyDesc: 'MẤT 70% TIỀN MẶT!',
         };
       }
     } else if (roll < 50) {
-      // Đá / sỏi thường 30%
       node = {
         id: `node_${i}_${Math.random().toString(36).slice(2, 6)}`,
         kind: 'rock',
@@ -73,10 +70,9 @@ function generateMiningField() {
         phanValue: 0,
       };
     } else {
-      // Vàng 50% (tính theo phân - chỉ - cây)
       const goldRoll = Math.random() * 100;
       if (goldRoll < 52) {
-        const phan = 1 + Math.floor(Math.random() * 4); // 1 - 4 phân
+        const phan = 1 + Math.floor(Math.random() * 4);
         node = {
           id: `node_${i}_${Math.random().toString(36).slice(2, 6)}`,
           kind: 'gold_phan',
@@ -87,7 +83,7 @@ function generateMiningField() {
           phanValue: phan,
         };
       } else if (goldRoll < 86) {
-        const chi = 1 + Math.floor(Math.random() * 3); // 1 - 3 chỉ (10 - 30 phân)
+        const chi = 1 + Math.floor(Math.random() * 3);
         node = {
           id: `node_${i}_${Math.random().toString(36).slice(2, 6)}`,
           kind: 'gold_chi',
@@ -98,7 +94,7 @@ function generateMiningField() {
           phanValue: chi * 10,
         };
       } else {
-        const cay = Math.random() < 0.8 ? 1 : 2; // 1 - 2 cây (100 - 200 phân)
+        const cay = Math.random() < 0.8 ? 1 : 2;
         node = {
           id: `node_${i}_${Math.random().toString(36).slice(2, 6)}`,
           kind: 'gold_cay',
@@ -111,7 +107,6 @@ function generateMiningField() {
       }
     }
 
-    // Đặt vị trí ngẫu nhiên không chồng lấn quá sát
     let x = 60 + Math.random() * 480;
     let y = 135 + Math.random() * 210;
     for (let attempt = 0; attempt < 25; attempt++) {
@@ -133,6 +128,142 @@ function generateMiningField() {
   return items;
 }
 
+const styles = {
+  backdrop: {
+    position: 'fixed',
+    inset: 0,
+    zIndex: 9999,
+    background: 'rgba(2, 6, 23, 0.78)',
+    backdropFilter: 'blur(4px)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 12,
+    overflowY: 'auto',
+  },
+  card: {
+    background: '#fffbeb',
+    borderRadius: 18,
+    maxWidth: 780,
+    width: '100%',
+    maxHeight: '92vh',
+    overflowY: 'auto',
+    padding: 16,
+    boxShadow: '0 24px 60px rgba(0, 0, 0, 0.45)',
+    border: '2px solid #f59e0b',
+    color: '#451a03',
+  },
+  header: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    borderBottom: '1px solid #fde68a',
+    paddingBottom: 10,
+    marginBottom: 10,
+  },
+  title: {
+    margin: 0,
+    fontSize: 17,
+    fontWeight: 900,
+    color: '#451a03',
+  },
+  sub: {
+    fontSize: 11.5,
+    color: '#92400e',
+    marginTop: 2,
+  },
+  badgeGold: {
+    fontSize: 12,
+    fontWeight: 800,
+    background: '#fef08a',
+    color: '#713f12',
+    padding: '5px 10px',
+    borderRadius: 9,
+    border: '1px solid #facc15',
+  },
+  badgeMoney: {
+    fontSize: 12,
+    fontWeight: 800,
+    background: '#dcfce7',
+    color: '#14532d',
+    padding: '5px 10px',
+    borderRadius: 9,
+    border: '1px solid #86efac',
+  },
+  closeBtn: {
+    padding: '6px 12px',
+    borderRadius: 9,
+    border: 'none',
+    background: '#e2e8f0',
+    color: '#0f172a',
+    fontSize: 12,
+    fontWeight: 800,
+    cursor: 'pointer',
+  },
+  mineBox: {
+    position: 'relative',
+    width: '100%',
+    height: 360,
+    borderRadius: 14,
+    overflow: 'hidden',
+    border: '2px solid #b45309',
+    cursor: 'pointer',
+    userSelect: 'none',
+    background: 'linear-gradient(180deg, #bae6fd 0%, #bae6fd 52px, #92400e 56px, #451a03 55%, #1c1917 100%)',
+  },
+  surfaceBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 54,
+    background: 'linear-gradient(180deg, #bae6fd, #bbf7d0)',
+    borderBottom: '4px solid #b45309',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2,
+  },
+  rigPill: {
+    background: '#78350f',
+    color: '#fef3c7',
+    fontSize: 12,
+    fontWeight: 800,
+    padding: '4px 12px',
+    borderRadius: 999,
+    boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
+  },
+  logBar: {
+    background: '#fef3c7',
+    border: '1px solid #fcd34d',
+    borderRadius: 10,
+    padding: '8px 12px',
+    marginTop: 10,
+    fontSize: 12,
+    fontWeight: 800,
+    color: '#451a03',
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  shopBox: {
+    background: '#ffffff',
+    borderRadius: 14,
+    padding: 12,
+    marginTop: 10,
+    border: '1px solid #fde68a',
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+};
+
 export function GoldMiningModal({
   isOpen = true,
   onClose,
@@ -141,14 +272,13 @@ export function GoldMiningModal({
   onUpdateGame,
 }) {
   const [nodes, setNodes] = useState(() => generateMiningField());
-  const [angle, setAngle] = useState(0); // -70 đến +70 độ
-  const [hookState, setHookState] = useState('SWING'); // SWING | EXTEND | RETRACT
+  const [angle, setAngle] = useState(0);
+  const [hookState, setHookState] = useState('SWING');
   const [hookLen, setHookLen] = useState(36);
   const [caughtNode, setCaughtNode] = useState(null);
   const [logBanner, setLogBanner] = useState(
     'Bấm THẢ MÓC (hoặc phím Space) để đào vàng! Coi chừng cạm bẫy (20%)!'
   );
-  const [sellPhanInput, setSellPhanInput] = useState(1);
 
   const dirRef = useRef(1);
   const angleRef = useRef(0);
@@ -165,21 +295,13 @@ export function GoldMiningModal({
   onUpdateRef.current = onUpdateGame;
 
   useEffect(() => {
-    setSellPhanInput((prev) => {
-      if (goldPhan <= 0) return 1;
-      return Math.min(Math.max(1, prev), goldPhan);
-    });
-  }, [goldPhan]);
-
-  // Vòng lặp điều khiển móc câu
-  useEffect(() => {
     if (isOpen === false) return;
     let rafId;
     let lastTs = performance.now();
 
     const ORIGIN_X = 300;
     const ORIGIN_Y = 48;
-    const MAX_LEN = 340;
+    const MAX_LEN = 335;
 
     const tick = (ts) => {
       const dt = Math.min((ts - lastTs) / 1000, 0.05);
@@ -205,7 +327,6 @@ export function GoldMiningModal({
         const tipX = ORIGIN_X + Math.sin(rad) * nextLen;
         const tipY = ORIGIN_Y + Math.cos(rad) * nextLen;
 
-        // Kiểm tra chạm vật phẩm
         const hit = nodesRef.current.find(
           (n) => Math.hypot(n.x - tipX, n.y - tipY) <= n.radius + 10
         );
@@ -216,7 +337,7 @@ export function GoldMiningModal({
           setNodes((prev) => prev.filter((item) => item.id !== hit.id));
           stateRef.current = 'RETRACT';
           setHookState('RETRACT');
-        } else if (nextLen >= MAX_LEN || tipX <= 15 || tipX >= 585 || tipY >= 365) {
+        } else if (nextLen >= MAX_LEN || tipX <= 15 || tipX >= 585 || tipY >= 355) {
           stateRef.current = 'RETRACT';
           setHookState('RETRACT');
         }
@@ -241,9 +362,7 @@ export function GoldMiningModal({
                 goldPhan: (prev.goldPhan || 0) + finished.phanValue,
               }));
               setLogBanner(
-                `🎉 Đào trúng ${finished.label} (+${formatGoldWeight(
-                  finished.phanValue
-                )})!`
+                `🎉 Đào trúng ${finished.label} (+${formatGoldWeight(finished.phanValue)})!`
               );
             } else if (finished.kind.startsWith('trap_')) {
               const curMoney = Math.max(0, moneyRef.current || 0);
@@ -253,9 +372,7 @@ export function GoldMiningModal({
                 money: Math.max(0, (prev.money || 0) - lostAmount),
               }));
               setLogBanner(
-                `💥 DÍNH ${finished.label.toUpperCase()} (${
-                  finished.penaltyDesc
-                }) -> Mất ${lostAmount.toLocaleString('vi-VN')}đ!`
+                `💥 DÍNH ${finished.label.toUpperCase()} (${finished.penaltyDesc}) -> Mất ${lostAmount.toLocaleString('vi-VN')}đ!`
               );
             } else {
               setLogBanner('🪨 Kéo trúng đá cuội (30% rỗng), không có giá trị!');
@@ -324,77 +441,65 @@ export function GoldMiningModal({
   const hookTipY = 48 + Math.cos(rad) * hookLen;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
-      <div className="bg-amber-50 rounded-2xl max-w-3xl w-full p-5 shadow-2xl border-2 border-amber-400 space-y-3">
+    <div style={styles.backdrop} onClick={onClose}>
+      <div style={styles.card} onClick={(e) => e.stopPropagation()}>
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-2.5">
+        <div style={styles.header}>
           <div>
-            <h2 className="text-lg font-extrabold text-amber-950">
-              ⛏️ MỎ ĐÀO VÀNG CHIBI • PHÂN - CHỈ - CÂY
-            </h2>
-            <p className="text-[11px] text-amber-800">
+            <h2 style={styles.title}>⛏️ MỎ ĐÀO VÀNG CHIBI • PHÂN - CHỈ - CÂY</h2>
+            <div style={styles.sub}>
               10 phân = 1 chỉ ({(GOLD_PRICE_PER_PHAN * 10).toLocaleString('vi-VN')}đ) • 10 chỉ = 1 cây ({(GOLD_PRICE_PER_PHAN * 100).toLocaleString('vi-VN')}đ)
-            </p>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold bg-yellow-200 text-amber-950 px-2.5 py-1 rounded-lg border border-yellow-400">
-              Kho vàng: {formatGoldWeight(goldPhan)}
-            </span>
-            <span className="text-xs font-mono font-bold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-lg">
-              {Math.round(money).toLocaleString('vi-VN')}đ
-            </span>
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold"
-            >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <span style={styles.badgeGold}>Kho vàng: {formatGoldWeight(goldPhan)}</span>
+            <span style={styles.badgeMoney}>{Math.round(money).toLocaleString('vi-VN')}đ</span>
+            <button type="button" onClick={onClose} style={styles.closeBtn}>
               Đóng
             </button>
           </div>
         </div>
 
         {/* Khu vực hầm mỏ */}
-        <div
-          onClick={handleDropHook}
-          className="relative w-full h-[370px] rounded-xl overflow-hidden border-2 border-amber-700 cursor-pointer select-none bg-gradient-to-b from-sky-200 via-amber-800 to-stone-900"
-        >
-          {/* Mặt đất & máy tời */}
-          <div className="absolute top-0 inset-x-0 h-[56px] bg-gradient-to-b from-sky-200 to-emerald-200 border-b-4 border-amber-700 flex items-center justify-center">
-            <div className="bg-amber-900 text-amber-100 text-xs font-extrabold px-3 py-1 rounded-full shadow">
+        <div onClick={handleDropHook} style={styles.mineBox}>
+          <div style={styles.surfaceBar}>
+            <div style={styles.rigPill}>
               👷 Máy Đào Vàng (Bấm vào màn hình để thả móc)
             </div>
           </div>
 
-          {/* Dây cáp & móc câu */}
-          <svg className="absolute inset-0 w-full h-full pointer-events-none">
+          <svg
+            viewBox="0 0 600 360"
+            preserveAspectRatio="none"
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 3 }}
+          >
             <line
               x1={300}
               y1={48}
               x2={hookTipX}
               y2={hookTipY}
               stroke="#1e293b"
-              strokeWidth="3"
+              strokeWidth="3.5"
             />
-            <circle cx={300} cy={48} r="6" fill="#f59e0b" stroke="#78350f" strokeWidth="2" />
-            <circle cx={hookTipX} cy={hookTipY} r="7" fill="#e2e8f0" stroke="#0f172a" strokeWidth="2" />
+            <circle cx={300} cy={48} r="7" fill="#f59e0b" stroke="#78350f" strokeWidth="2.5" />
+            <circle cx={hookTipX} cy={hookTipY} r="8" fill="#f8fafc" stroke="#0f172a" strokeWidth="2.5" />
           </svg>
 
-          {/* Vật phẩm đang được kéo lên */}
           {caughtNode && (
             <div
               style={{
-                left: hookTipX - caughtNode.radius,
-                top: hookTipY - caughtNode.radius,
-                width: caughtNode.radius * 2,
-                height: caughtNode.radius * 2,
+                position: 'absolute',
+                left: `${(hookTipX / 600) * 100}%`,
+                top: `${(hookTipY / 360) * 100}%`,
+                transform: 'translate(-50%, -50%)',
+                pointerEvents: 'none',
+                zIndex: 4,
               }}
-              className="absolute flex flex-col items-center justify-center pointer-events-none"
             >
-              <span className="text-2xl drop-shadow">{caughtNode.icon}</span>
+              <span style={{ fontSize: 24 }}>{caughtNode.icon}</span>
             </div>
           )}
 
-          {/* Các mỏ vàng, đá và cạm bẫy dưới lòng đất */}
           {nodes.map((node) => {
             const isTrap = node.kind.startsWith('trap_');
             const isGold = node.kind.startsWith('gold_');
@@ -402,21 +507,43 @@ export function GoldMiningModal({
               <div
                 key={node.id}
                 style={{
-                  left: node.x - node.radius,
-                  top: node.y - node.radius,
+                  position: 'absolute',
+                  left: `${(node.x / 600) * 100}%`,
+                  top: `${(node.y / 360) * 100}%`,
                   width: node.radius * 2,
                   height: node.radius * 2,
-                }}
-                className={`absolute rounded-full flex flex-col items-center justify-center shadow-md ${
-                  isGold
-                    ? 'bg-yellow-400/25 border border-yellow-300/70'
+                  transform: 'translate(-50%, -50%)',
+                  borderRadius: '999px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: isGold
+                    ? 'rgba(250, 204, 21, 0.25)'
                     : isTrap
-                    ? 'bg-red-500/25 border border-red-400/70'
-                    : 'bg-slate-400/20 border border-slate-300/40'
-                }`}
+                    ? 'rgba(239, 68, 68, 0.25)'
+                    : 'rgba(148, 163, 184, 0.22)',
+                  border: isGold
+                    ? '1.5px solid rgba(253, 224, 71, 0.85)'
+                    : isTrap
+                    ? '1.5px solid rgba(248, 113, 113, 0.85)'
+                    : '1.5px solid rgba(203, 213, 225, 0.5)',
+                  zIndex: 2,
+                }}
               >
-                <span className="text-xl leading-none">{node.icon}</span>
-                <span className="text-[9px] font-extrabold text-white bg-black/60 px-1 rounded mt-0.5 whitespace-nowrap">
+                <span style={{ fontSize: 20, lineHeight: 1 }}>{node.icon}</span>
+                <span
+                  style={{
+                    fontSize: 9.5,
+                    fontWeight: 800,
+                    color: '#ffffff',
+                    background: 'rgba(0, 0, 0, 0.68)',
+                    padding: '1px 5px',
+                    borderRadius: 5,
+                    marginTop: 2,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
                   {node.label}
                 </span>
               </div>
@@ -424,14 +551,33 @@ export function GoldMiningModal({
           })}
 
           {nodes.length === 0 && hookState === 'SWING' && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'rgba(0,0,0,0.55)',
+                zIndex: 5,
+              }}
+            >
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   handleNewMine();
                 }}
-                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm shadow-lg"
+                style={{
+                  padding: '10px 16px',
+                  borderRadius: 12,
+                  border: 'none',
+                  background: '#f59e0b',
+                  color: '#fff',
+                  fontWeight: 900,
+                  fontSize: 13.5,
+                  cursor: 'pointer',
+                }}
               >
                 ⛏️ Đào hết mỏ rồi! Bấm mở hầm mới
               </button>
@@ -440,14 +586,24 @@ export function GoldMiningModal({
         </div>
 
         {/* Thanh thông báo trạng thái */}
-        <div className="bg-amber-100 border border-amber-300 rounded-lg px-3 py-2 text-xs font-bold text-amber-950 flex flex-wrap items-center justify-between gap-2">
+        <div style={styles.logBar}>
           <span>{logBanner}</span>
-          <div className="flex items-center gap-2">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <button
               type="button"
               disabled={hookState !== 'SWING'}
               onClick={handleDropHook}
-              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-40 text-white font-extrabold"
+              style={{
+                padding: '6px 12px',
+                borderRadius: 9,
+                border: 'none',
+                background: '#d97706',
+                color: '#fff',
+                fontWeight: 800,
+                fontSize: 12,
+                cursor: hookState === 'SWING' ? 'pointer' : 'not-allowed',
+                opacity: hookState === 'SWING' ? 1 : 0.45,
+              }}
             >
               🪝 Thả móc
             </button>
@@ -455,7 +611,17 @@ export function GoldMiningModal({
               type="button"
               disabled={hookState !== 'SWING'}
               onClick={handleNewMine}
-              className="px-3 py-1.5 rounded-lg bg-stone-700 hover:bg-stone-800 disabled:opacity-40 text-white font-bold"
+              style={{
+                padding: '6px 12px',
+                borderRadius: 9,
+                border: 'none',
+                background: '#44403c',
+                color: '#fff',
+                fontWeight: 800,
+                fontSize: 12,
+                cursor: hookState === 'SWING' ? 'pointer' : 'not-allowed',
+                opacity: hookState === 'SWING' ? 1 : 0.45,
+              }}
             >
               Đổi hầm mới
             </button>
@@ -463,9 +629,9 @@ export function GoldMiningModal({
         </div>
 
         {/* Quầy bán vàng ra tiền */}
-        <div className="bg-white rounded-xl p-3 border border-amber-200 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-slate-700">
-            <div className="font-extrabold text-slate-900">
+        <div style={styles.shopBox}>
+          <div style={{ fontSize: 12, color: '#334155' }}>
+            <div style={{ fontWeight: 900, color: '#0f172a', fontSize: 13 }}>
               🏪 Tiệm Kim Hoàn (Quy đổi vàng ra tiền)
             </div>
             <div>
@@ -474,12 +640,22 @@ export function GoldMiningModal({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
             <button
               type="button"
               disabled={goldPhan < 1}
               onClick={() => handleSellGold(1)}
-              className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white text-xs font-bold"
+              style={{
+                padding: '6px 10px',
+                borderRadius: 8,
+                border: 'none',
+                background: '#f59e0b',
+                color: '#fff',
+                fontSize: 11.5,
+                fontWeight: 800,
+                cursor: goldPhan >= 1 ? 'pointer' : 'not-allowed',
+                opacity: goldPhan >= 1 ? 1 : 0.4,
+              }}
             >
               Bán 1 phân (+85k)
             </button>
@@ -487,7 +663,17 @@ export function GoldMiningModal({
               type="button"
               disabled={goldPhan < 10}
               onClick={() => handleSellGold(10)}
-              className="px-2.5 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white text-xs font-bold"
+              style={{
+                padding: '6px 10px',
+                borderRadius: 8,
+                border: 'none',
+                background: '#ea580c',
+                color: '#fff',
+                fontSize: 11.5,
+                fontWeight: 800,
+                cursor: goldPhan >= 10 ? 'pointer' : 'not-allowed',
+                opacity: goldPhan >= 10 ? 1 : 0.4,
+              }}
             >
               Bán 1 chỉ (+850k)
             </button>
@@ -495,7 +681,17 @@ export function GoldMiningModal({
               type="button"
               disabled={goldPhan < 100}
               onClick={() => handleSellGold(100)}
-              className="px-2.5 py-1.5 rounded-lg bg-yellow-600 hover:bg-yellow-700 disabled:opacity-40 text-white text-xs font-bold"
+              style={{
+                padding: '6px 10px',
+                borderRadius: 8,
+                border: 'none',
+                background: '#ca8a04',
+                color: '#fff',
+                fontSize: 11.5,
+                fontWeight: 800,
+                cursor: goldPhan >= 100 ? 'pointer' : 'not-allowed',
+                opacity: goldPhan >= 100 ? 1 : 0.4,
+              }}
             >
               Bán 1 cây (+8.5tr)
             </button>
@@ -503,7 +699,17 @@ export function GoldMiningModal({
               type="button"
               disabled={goldPhan <= 0}
               onClick={() => handleSellGold(goldPhan)}
-              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-extrabold"
+              style={{
+                padding: '6px 12px',
+                borderRadius: 8,
+                border: 'none',
+                background: '#16a34a',
+                color: '#fff',
+                fontSize: 11.5,
+                fontWeight: 900,
+                cursor: goldPhan > 0 ? 'pointer' : 'not-allowed',
+                opacity: goldPhan > 0 ? 1 : 0.4,
+              }}
             >
               Bán hết ({(goldPhan * GOLD_PRICE_PER_PHAN).toLocaleString('vi-VN')}đ)
             </button>
